@@ -874,7 +874,8 @@
       "cannotCancel": "Trabalho em andamento ou concluído não pode ser cancelado.",
       "dockNotFound": "Doca não encontrada.",
       "dockRunning": "A doca {dock} está com o trabalho {job} em andamento."
-    }
+    },
+    "layout3d": "Layout 3D"
   },
   "vehicles": {
     "title": "Veículos e placas",
@@ -2069,7 +2070,8 @@
       "override": "Liberar com ressalva / passar por cima de bloqueio"
     },
     "warehouse": {
-      "operate": "Operar docas, trabalhos e pátio do armazém"
+      "operate": "Operar docas, trabalhos e pátio do armazém",
+      "layout": "Desenhar o layout do armazém (endereços e docas)"
     },
     "vehicles": {
       "operate": "Operar cegonhas, rampas e pátio de veículos"
@@ -4780,6 +4782,226 @@
       "tooMany": "Muitos códigos pedidos. Espere 15 minutos e tente de novo.",
       "tripNotFound": "Viagem não encontrada.",
       "notNow": "Isso não está disponível agora para esta viagem."
+    }
+  },
+  "layout": {
+    "title": "Layout 3D do armazém",
+    "area": "Armazém",
+    "noLayoutYet": "sem desenho",
+    "noAreas": "Esta unidade não tem armazém cadastrado. Cadastre uma área do tipo armazém ou câmara fria em Cadastros › Áreas.",
+    "modes": {
+      "build": "Montar",
+      "view": "Visualizar 3D"
+    },
+    "save": "Salvar e aplicar",
+    "saved": "Layout salvo: {created} endereços novos, {removed} retirados, {docks} docas atualizadas.",
+    "savedBy": "Salvo por {name} em {date}",
+    "dirty": "Alterações não salvas ({n})",
+    "reload": "Recarregar",
+    "unsaved3d": "Você está vendo o desenho ainda não salvo. As cargas aparecem só nos endereços que já existem.",
+    "lotsOutside": "{n} lotes no armazém estão sem endereço do desenho e não aparecem no 3D.",
+    "readOnly": "Somente leitura: você precisa da permissão de desenhar o layout.",
+    "canvas": "Planta do armazém",
+    "canvasHint": "Arraste para mover · roda do mouse para zoom · Shift+clique seleciona vários · R gira · Del apaga · Ctrl+Z desfaz",
+    "moveHint": "Setas movem 0,5 m (Shift: 5 m)",
+    "fit": "Ajustar à tela",
+    "close": "Fechar",
+    "multi": "{n} itens selecionados",
+    "addresses": "Endereços",
+    "addressCount": "{n} endereços · {pallets} posições de palete",
+    "library": {
+      "title": "Biblioteca",
+      "hint": "Clique num item para colocá-lo no centro da planta.",
+      "structures": "Estruturas",
+      "docks": "Docas e circulação",
+      "zones": "Áreas de chão",
+      "items": {
+        "rack": "Porta-paletes",
+        "block": "Blocado (chão)",
+        "dockIn": "Doca de entrada",
+        "dockOut": "Doca de saída",
+        "aisle": "Corredor",
+        "safety": "Faixa de segurança",
+        "column": "Pilar",
+        "receiving": "Recebimento",
+        "shipping": "Expedição",
+        "picking": "Picking",
+        "quarantine": "Quarentena",
+        "returns": "Devolução",
+        "office": "Administrativo",
+        "charging": "Recarga de empilhadeiras"
+      }
+    },
+    "summary": {
+      "title": "Resumo",
+      "addresses": "Endereços",
+      "pallets": "Posições de palete"
+    },
+    "counts": {
+      "rack": "Porta-paletes",
+      "column": "Pilares",
+      "safety": "Faixas de segurança",
+      "dock_in": "Docas de entrada",
+      "dock_out": "Docas de saída",
+      "dock_both": "Docas mistas",
+      "floor_storage": "Blocados",
+      "floor_receiving": "Áreas de recebimento",
+      "floor_shipping": "Áreas de expedição",
+      "floor_quarantine": "Quarentena",
+      "floor_returns": "Devolução",
+      "floor_picking": "Picking",
+      "floor_staging": "Pulmão",
+      "zone_aisle": "Corredores",
+      "zone_office": "Administrativo",
+      "zone_charging": "Recarga",
+      "zone_other": "Outras áreas"
+    },
+    "types": {
+      "rack": "Porta-paletes",
+      "floor": "Área de chão",
+      "dock": "Doca",
+      "zone": "Área",
+      "column": "Pilar",
+      "safety": "Faixa de segurança"
+    },
+    "purposes": {
+      "storage": "Armazenagem (blocado)",
+      "receiving": "Recebimento",
+      "shipping": "Expedição",
+      "quarantine": "Quarentena",
+      "returns": "Devolução",
+      "picking": "Picking",
+      "staging": "Pulmão"
+    },
+    "zoneKinds": {
+      "aisle": "Corredor",
+      "office": "Administrativo",
+      "charging": "Recarga",
+      "other": "Outra"
+    },
+    "zone": {
+      "kind": "Tipo de área"
+    },
+    "dir": {
+      "in": "Entrada",
+      "out": "Saída",
+      "both": "Entrada e saída",
+      "inShort": "ENT",
+      "outShort": "SAÍ",
+      "bothShort": "E/S"
+    },
+    "rack": {
+      "title": "Rua {n}",
+      "street": "Rua",
+      "modules": "Módulos",
+      "levels": "Níveis",
+      "perLevel": "Paletes por nível",
+      "sides": "Lados",
+      "single": "Simples (1 lado)",
+      "double": "Duplo (lados A e B)"
+    },
+    "floor": {
+      "label": "Nome",
+      "purpose": "Uso",
+      "prefix": "Prefixo dos endereços",
+      "lanes": "Faixas (endereços)",
+      "capacity": "Paletes por faixa",
+      "stack": "Empilhamento máximo"
+    },
+    "dock": {
+      "code": "Código da doca",
+      "codeHint": "Use o código de uma doca cadastrada para ligar; um código novo cria a doca.",
+      "label": "Nome",
+      "direction": "Sentido",
+      "kind": "Tipo",
+      "truck": "Caminhão",
+      "container": "Contêiner",
+      "short": "Sigla"
+    },
+    "size": {
+      "length": "Comprimento (m)",
+      "depth": "Profundidade (m)",
+      "rotation": "Rotação",
+      "footprint": "Ocupa no chão"
+    },
+    "building": {
+      "title": "Prédio",
+      "width": "Largura (m)",
+      "depth": "Profundidade (m)",
+      "height": "Pé-direito (m)",
+      "area": "Área",
+      "hint": "Selecione um item na planta para editar. Sem nada selecionado, você ajusta o prédio."
+    },
+    "actions": {
+      "rotate": "Girar 90°",
+      "duplicate": "Duplicar",
+      "delete": "Apagar",
+      "view3d": "Ver em 3D"
+    },
+    "flows": {
+      "title": "Fluxos",
+      "hint": "Fluxos são só desenho: mostram o caminho das cargas e a distância percorrida.",
+      "draw": "Desenhar fluxo",
+      "drawing": "Desenhando fluxo de {kind}: clique nos pontos do caminho.",
+      "finish": "Concluir (Enter)",
+      "editHint": "Arraste os pontos para ajustar o caminho.",
+      "kind": "Tipo de fluxo",
+      "length": "Distância",
+      "points": "Pontos",
+      "kinds": {
+        "receiving": "Recebimento",
+        "putaway": "Armazenagem",
+        "replenishment": "Reabastecimento",
+        "picking": "Separação",
+        "shipping": "Expedição",
+        "returns": "Devolução"
+      }
+    },
+    "kpi": {
+      "racks": "ruas de porta-paletes",
+      "pallets": "posições de palete",
+      "occupancy": "ocupação",
+      "occupied": "paletes no armazém",
+      "docks": "docas",
+      "area": "área do prédio"
+    },
+    "3d": {
+      "colors": "Cor das cargas",
+      "color": {
+        "real": "Padrão",
+        "client": "Por cliente",
+        "status": "Por situação"
+      },
+      "realHint": "Só aparecem cargas do inventário com endereço no armazém. Clique num palete para ver os lotes.",
+      "camera": "Câmera",
+      "overview": "Visão geral",
+      "top": "Vista de cima",
+      "mouse": "Botão esquerdo gira · direito arrasta · roda aproxima",
+      "byStreet": "Ocupação por rua e área",
+      "focus": "Focar no 3D",
+      "levelsShort": "níveis",
+      "noWebgl": "Este navegador não consegue mostrar 3D (WebGL desligado).",
+      "pallets": "{n} de {cap} paletes",
+      "lotLine": "{packages} vol. · {pallets} pal.",
+      "estimated": "paletes estimados",
+      "dangerous": "Perigosa",
+      "held": "Retida",
+      "statusOk": "Liberada"
+    },
+    "errors": {
+      "areaNotFound": "Armazém não encontrado.",
+      "stale": "Outra pessoa salvou este layout enquanto você editava. Recarregue para ver a versão atual.",
+      "occupiedRemoved": "Há carga em endereços que você tirou do desenho: {codes}. Mova as cargas antes.",
+      "duplicateAddress": "O desenho gera endereços repetidos: {codes}.",
+      "codeTaken": "Estes códigos já são usados por outro tipo de cadastro: {codes}.",
+      "dockCodeTaken": "Estes códigos de doca já são de outra área: {codes}.",
+      "duplicateId": "Item repetido no desenho.",
+      "duplicateStreet": "Já existe outra rua com este número.",
+      "duplicatePrefix": "Já existe outra área com este prefixo.",
+      "outside": "Está fora do prédio.",
+      "tooMany": "O desenho passa de 20.000 posições de palete.",
+      "prefix": "Prefixo: até 12 letras, números ou hífen (ex.: RUA-A-).",
+      "dockCode": "Código da doca: letras, números e hífen."
     }
   }
 }

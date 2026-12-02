@@ -874,7 +874,8 @@
       "cannotCancel": "A job in progress or done can't be cancelled.",
       "dockNotFound": "Dock not found.",
       "dockRunning": "Dock {dock} has job {job} in progress."
-    }
+    },
+    "layout3d": "3D layout"
   },
   "vehicles": {
     "title": "Vehicles and plates",
@@ -2069,7 +2070,8 @@
       "override": "Release with exception / override a block"
     },
     "warehouse": {
-      "operate": "Operate warehouse docks, jobs and yard"
+      "operate": "Operate warehouse docks, jobs and yard",
+      "layout": "Draw the warehouse layout (locations and docks)"
     },
     "vehicles": {
       "operate": "Operate car carriers, ramps and vehicle yard"
@@ -4780,6 +4782,226 @@
       "tooMany": "Too many codes requested. Wait 15 minutes and try again.",
       "tripNotFound": "Trip not found.",
       "notNow": "That isn't available for this trip right now."
+    }
+  },
+  "layout": {
+    "title": "Warehouse 3D layout",
+    "area": "Warehouse",
+    "noLayoutYet": "not drawn",
+    "noAreas": "This site has no warehouse. Add an area of type warehouse or cold room under Registry › Areas.",
+    "modes": {
+      "build": "Build",
+      "view": "View 3D"
+    },
+    "save": "Save and apply",
+    "saved": "Layout saved: {created} new locations, {removed} removed, {docks} docks updated.",
+    "savedBy": "Saved by {name} on {date}",
+    "dirty": "Unsaved changes ({n})",
+    "reload": "Reload",
+    "unsaved3d": "You're viewing the unsaved drawing. Cargo only shows on locations that already exist.",
+    "lotsOutside": "{n} lots in the warehouse have no location from the drawing and don't show in 3D.",
+    "readOnly": "Read only: you need the permission to draw the layout.",
+    "canvas": "Warehouse floor plan",
+    "canvasHint": "Drag to move · wheel to zoom · Shift+click selects several · R rotates · Del deletes · Ctrl+Z undoes",
+    "moveHint": "Arrow keys move 0.5 m (Shift: 5 m)",
+    "fit": "Fit to screen",
+    "close": "Close",
+    "multi": "{n} items selected",
+    "addresses": "Locations",
+    "addressCount": "{n} locations · {pallets} pallet positions",
+    "library": {
+      "title": "Library",
+      "hint": "Click an item to place it in the middle of the plan.",
+      "structures": "Structures",
+      "docks": "Docks and circulation",
+      "zones": "Floor areas",
+      "items": {
+        "rack": "Pallet rack",
+        "block": "Block stack (floor)",
+        "dockIn": "Inbound dock",
+        "dockOut": "Outbound dock",
+        "aisle": "Aisle",
+        "safety": "Safety strip",
+        "column": "Column",
+        "receiving": "Receiving",
+        "shipping": "Shipping",
+        "picking": "Picking",
+        "quarantine": "Quarantine",
+        "returns": "Returns",
+        "office": "Office",
+        "charging": "Forklift charging"
+      }
+    },
+    "summary": {
+      "title": "Summary",
+      "addresses": "Locations",
+      "pallets": "Pallet positions"
+    },
+    "counts": {
+      "rack": "Racks",
+      "column": "Columns",
+      "safety": "Safety strips",
+      "dock_in": "Inbound docks",
+      "dock_out": "Outbound docks",
+      "dock_both": "Two-way docks",
+      "floor_storage": "Block stacks",
+      "floor_receiving": "Receiving areas",
+      "floor_shipping": "Shipping areas",
+      "floor_quarantine": "Quarantine",
+      "floor_returns": "Returns",
+      "floor_picking": "Picking",
+      "floor_staging": "Staging",
+      "zone_aisle": "Aisles",
+      "zone_office": "Office",
+      "zone_charging": "Charging",
+      "zone_other": "Other areas"
+    },
+    "types": {
+      "rack": "Pallet rack",
+      "floor": "Floor area",
+      "dock": "Dock",
+      "zone": "Area",
+      "column": "Column",
+      "safety": "Safety strip"
+    },
+    "purposes": {
+      "storage": "Storage (block stack)",
+      "receiving": "Receiving",
+      "shipping": "Shipping",
+      "quarantine": "Quarantine",
+      "returns": "Returns",
+      "picking": "Picking",
+      "staging": "Staging"
+    },
+    "zoneKinds": {
+      "aisle": "Aisle",
+      "office": "Office",
+      "charging": "Charging",
+      "other": "Other"
+    },
+    "zone": {
+      "kind": "Area type"
+    },
+    "dir": {
+      "in": "Inbound",
+      "out": "Outbound",
+      "both": "Inbound and outbound",
+      "inShort": "IN",
+      "outShort": "OUT",
+      "bothShort": "I/O"
+    },
+    "rack": {
+      "title": "Aisle {n}",
+      "street": "Aisle no.",
+      "modules": "Bays",
+      "levels": "Levels",
+      "perLevel": "Pallets per level",
+      "sides": "Sides",
+      "single": "Single (1 side)",
+      "double": "Double (sides A and B)"
+    },
+    "floor": {
+      "label": "Name",
+      "purpose": "Use",
+      "prefix": "Location prefix",
+      "lanes": "Lanes (locations)",
+      "capacity": "Pallets per lane",
+      "stack": "Max stacking"
+    },
+    "dock": {
+      "code": "Dock code",
+      "codeHint": "Use an existing dock's code to link it; a new code creates the dock.",
+      "label": "Name",
+      "direction": "Direction",
+      "kind": "Type",
+      "truck": "Truck",
+      "container": "Container",
+      "short": "Short name"
+    },
+    "size": {
+      "length": "Length (m)",
+      "depth": "Depth (m)",
+      "rotation": "Rotation",
+      "footprint": "Footprint"
+    },
+    "building": {
+      "title": "Building",
+      "width": "Width (m)",
+      "depth": "Depth (m)",
+      "height": "Clear height (m)",
+      "area": "Area",
+      "hint": "Select an item on the plan to edit it. With nothing selected, you adjust the building."
+    },
+    "actions": {
+      "rotate": "Rotate 90°",
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "view3d": "View in 3D"
+    },
+    "flows": {
+      "title": "Flows",
+      "hint": "Flows are drawing only: they show the cargo path and the distance travelled.",
+      "draw": "Draw flow",
+      "drawing": "Drawing {kind} flow: click the points along the path.",
+      "finish": "Finish (Enter)",
+      "editHint": "Drag the points to adjust the path.",
+      "kind": "Flow type",
+      "length": "Distance",
+      "points": "Points",
+      "kinds": {
+        "receiving": "Receiving",
+        "putaway": "Put-away",
+        "replenishment": "Replenishment",
+        "picking": "Picking",
+        "shipping": "Shipping",
+        "returns": "Returns"
+      }
+    },
+    "kpi": {
+      "racks": "rack aisles",
+      "pallets": "pallet positions",
+      "occupancy": "occupancy",
+      "occupied": "pallets stored",
+      "docks": "docks",
+      "area": "building area"
+    },
+    "3d": {
+      "colors": "Cargo colour",
+      "color": {
+        "real": "Default",
+        "client": "By client",
+        "status": "By status"
+      },
+      "realHint": "Only inventory cargo with a warehouse location appears. Click a pallet to see its lots.",
+      "camera": "Camera",
+      "overview": "Overview",
+      "top": "Top view",
+      "mouse": "Left button orbits · right pans · wheel zooms",
+      "byStreet": "Occupancy by aisle and area",
+      "focus": "Focus in 3D",
+      "levelsShort": "levels",
+      "noWebgl": "This browser can't show 3D (WebGL is off).",
+      "pallets": "{n} of {cap} pallets",
+      "lotLine": "{packages} pkgs · {pallets} pal.",
+      "estimated": "estimated pallets",
+      "dangerous": "Dangerous",
+      "held": "On hold",
+      "statusOk": "Released"
+    },
+    "errors": {
+      "areaNotFound": "Warehouse not found.",
+      "stale": "Someone else saved this layout while you were editing. Reload to see the current version.",
+      "occupiedRemoved": "There is cargo in locations you removed from the drawing: {codes}. Move the cargo first.",
+      "duplicateAddress": "The drawing creates duplicate locations: {codes}.",
+      "codeTaken": "These codes are already used by another record type: {codes}.",
+      "dockCodeTaken": "These dock codes already belong to another area: {codes}.",
+      "duplicateId": "Duplicate item in the drawing.",
+      "duplicateStreet": "Another aisle already has this number.",
+      "duplicatePrefix": "Another area already uses this prefix.",
+      "outside": "It's outside the building.",
+      "tooMany": "The drawing exceeds 20,000 pallet positions.",
+      "prefix": "Prefix: up to 12 letters, digits or hyphens (e.g. RUA-A-).",
+      "dockCode": "Dock code: letters, digits and hyphens."
     }
   }
 }

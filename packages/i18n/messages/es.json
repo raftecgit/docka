@@ -874,7 +874,8 @@
       "cannotCancel": "Un trabajo en curso o terminado no puede cancelarse.",
       "dockNotFound": "Muelle no encontrado.",
       "dockRunning": "El muelle {dock} tiene el trabajo {job} en curso."
-    }
+    },
+    "layout3d": "Layout 3D"
   },
   "vehicles": {
     "title": "Vehículos y placas",
@@ -2069,7 +2070,8 @@
       "override": "Liberar con salvedad / pasar por encima de un bloqueo"
     },
     "warehouse": {
-      "operate": "Operar muelles, trabajos y patio del almacén"
+      "operate": "Operar muelles, trabajos y patio del almacén",
+      "layout": "Dibujar el layout del depósito (ubicaciones y muelles)"
     },
     "vehicles": {
       "operate": "Operar cigüeñas, rampas y patio de vehículos"
@@ -4780,6 +4782,226 @@
       "tooMany": "Demasiados códigos pedidos. Espere 15 minutos y vuelva a intentar.",
       "tripNotFound": "Viaje no encontrado.",
       "notNow": "Eso no está disponible ahora para este viaje."
+    }
+  },
+  "layout": {
+    "title": "Layout 3D del depósito",
+    "area": "Depósito",
+    "noLayoutYet": "sin dibujo",
+    "noAreas": "Esta unidad no tiene depósito registrado. Registre un área de tipo depósito o cámara de frío en Registros › Áreas.",
+    "modes": {
+      "build": "Armar",
+      "view": "Ver en 3D"
+    },
+    "save": "Guardar y aplicar",
+    "saved": "Layout guardado: {created} ubicaciones nuevas, {removed} retiradas, {docks} muelles actualizados.",
+    "savedBy": "Guardado por {name} el {date}",
+    "dirty": "Cambios sin guardar ({n})",
+    "reload": "Recargar",
+    "unsaved3d": "Está viendo el dibujo aún no guardado. Las cargas aparecen solo en las ubicaciones que ya existen.",
+    "lotsOutside": "{n} lotes en el depósito no tienen ubicación del dibujo y no aparecen en el 3D.",
+    "readOnly": "Solo lectura: necesita el permiso de dibujar el layout.",
+    "canvas": "Planta del depósito",
+    "canvasHint": "Arrastre para mover · rueda del mouse para zoom · Shift+clic selecciona varios · R gira · Supr borra · Ctrl+Z deshace",
+    "moveHint": "Las flechas mueven 0,5 m (Shift: 5 m)",
+    "fit": "Ajustar a la pantalla",
+    "close": "Cerrar",
+    "multi": "{n} elementos seleccionados",
+    "addresses": "Ubicaciones",
+    "addressCount": "{n} ubicaciones · {pallets} posiciones de pallet",
+    "library": {
+      "title": "Biblioteca",
+      "hint": "Haga clic en un elemento para colocarlo en el centro de la planta.",
+      "structures": "Estructuras",
+      "docks": "Muelles y circulación",
+      "zones": "Áreas de piso",
+      "items": {
+        "rack": "Rack de pallets",
+        "block": "Bloque (piso)",
+        "dockIn": "Muelle de entrada",
+        "dockOut": "Muelle de salida",
+        "aisle": "Pasillo",
+        "safety": "Franja de seguridad",
+        "column": "Columna",
+        "receiving": "Recepción",
+        "shipping": "Despacho",
+        "picking": "Picking",
+        "quarantine": "Cuarentena",
+        "returns": "Devolución",
+        "office": "Administrativo",
+        "charging": "Carga de montacargas"
+      }
+    },
+    "summary": {
+      "title": "Resumen",
+      "addresses": "Ubicaciones",
+      "pallets": "Posiciones de pallet"
+    },
+    "counts": {
+      "rack": "Racks",
+      "column": "Columnas",
+      "safety": "Franjas de seguridad",
+      "dock_in": "Muelles de entrada",
+      "dock_out": "Muelles de salida",
+      "dock_both": "Muelles mixtos",
+      "floor_storage": "Bloques",
+      "floor_receiving": "Áreas de recepción",
+      "floor_shipping": "Áreas de despacho",
+      "floor_quarantine": "Cuarentena",
+      "floor_returns": "Devolución",
+      "floor_picking": "Picking",
+      "floor_staging": "Pulmón",
+      "zone_aisle": "Pasillos",
+      "zone_office": "Administrativo",
+      "zone_charging": "Carga",
+      "zone_other": "Otras áreas"
+    },
+    "types": {
+      "rack": "Rack",
+      "floor": "Área de piso",
+      "dock": "Muelle",
+      "zone": "Área",
+      "column": "Columna",
+      "safety": "Franja de seguridad"
+    },
+    "purposes": {
+      "storage": "Almacenaje (bloque)",
+      "receiving": "Recepción",
+      "shipping": "Despacho",
+      "quarantine": "Cuarentena",
+      "returns": "Devolución",
+      "picking": "Picking",
+      "staging": "Pulmón"
+    },
+    "zoneKinds": {
+      "aisle": "Pasillo",
+      "office": "Administrativo",
+      "charging": "Carga",
+      "other": "Otra"
+    },
+    "zone": {
+      "kind": "Tipo de área"
+    },
+    "dir": {
+      "in": "Entrada",
+      "out": "Salida",
+      "both": "Entrada y salida",
+      "inShort": "ENT",
+      "outShort": "SAL",
+      "bothShort": "E/S"
+    },
+    "rack": {
+      "title": "Calle {n}",
+      "street": "Calle",
+      "modules": "Módulos",
+      "levels": "Niveles",
+      "perLevel": "Pallets por nivel",
+      "sides": "Lados",
+      "single": "Simple (1 lado)",
+      "double": "Doble (lados A y B)"
+    },
+    "floor": {
+      "label": "Nombre",
+      "purpose": "Uso",
+      "prefix": "Prefijo de las ubicaciones",
+      "lanes": "Franjas (ubicaciones)",
+      "capacity": "Pallets por franja",
+      "stack": "Apilado máximo"
+    },
+    "dock": {
+      "code": "Código del muelle",
+      "codeHint": "Use el código de un muelle registrado para vincularlo; un código nuevo crea el muelle.",
+      "label": "Nombre",
+      "direction": "Sentido",
+      "kind": "Tipo",
+      "truck": "Camión",
+      "container": "Contenedor",
+      "short": "Sigla"
+    },
+    "size": {
+      "length": "Largo (m)",
+      "depth": "Profundidad (m)",
+      "rotation": "Rotación",
+      "footprint": "Ocupa en el piso"
+    },
+    "building": {
+      "title": "Edificio",
+      "width": "Ancho (m)",
+      "depth": "Profundidad (m)",
+      "height": "Altura libre (m)",
+      "area": "Área",
+      "hint": "Seleccione un elemento en la planta para editarlo. Sin nada seleccionado, ajusta el edificio."
+    },
+    "actions": {
+      "rotate": "Girar 90°",
+      "duplicate": "Duplicar",
+      "delete": "Borrar",
+      "view3d": "Ver en 3D"
+    },
+    "flows": {
+      "title": "Flujos",
+      "hint": "Los flujos son solo dibujo: muestran el recorrido de la carga y la distancia.",
+      "draw": "Dibujar flujo",
+      "drawing": "Dibujando flujo de {kind}: haga clic en los puntos del recorrido.",
+      "finish": "Terminar (Enter)",
+      "editHint": "Arrastre los puntos para ajustar el recorrido.",
+      "kind": "Tipo de flujo",
+      "length": "Distancia",
+      "points": "Puntos",
+      "kinds": {
+        "receiving": "Recepción",
+        "putaway": "Almacenaje",
+        "replenishment": "Reabastecimiento",
+        "picking": "Preparación",
+        "shipping": "Despacho",
+        "returns": "Devolución"
+      }
+    },
+    "kpi": {
+      "racks": "calles de racks",
+      "pallets": "posiciones de pallet",
+      "occupancy": "ocupación",
+      "occupied": "pallets en el depósito",
+      "docks": "muelles",
+      "area": "área del edificio"
+    },
+    "3d": {
+      "colors": "Color de las cargas",
+      "color": {
+        "real": "Estándar",
+        "client": "Por cliente",
+        "status": "Por situación"
+      },
+      "realHint": "Solo aparecen cargas del inventario con ubicación en el depósito. Haga clic en un pallet para ver los lotes.",
+      "camera": "Cámara",
+      "overview": "Vista general",
+      "top": "Vista superior",
+      "mouse": "Botón izquierdo gira · derecho arrastra · rueda acerca",
+      "byStreet": "Ocupación por calle y área",
+      "focus": "Enfocar en el 3D",
+      "levelsShort": "niveles",
+      "noWebgl": "Este navegador no puede mostrar 3D (WebGL desactivado).",
+      "pallets": "{n} de {cap} pallets",
+      "lotLine": "{packages} bultos · {pallets} pal.",
+      "estimated": "pallets estimados",
+      "dangerous": "Peligrosa",
+      "held": "Retenida",
+      "statusOk": "Liberada"
+    },
+    "errors": {
+      "areaNotFound": "Depósito no encontrado.",
+      "stale": "Otra persona guardó este layout mientras usted editaba. Recargue para ver la versión actual.",
+      "occupiedRemoved": "Hay carga en ubicaciones que quitó del dibujo: {codes}. Mueva las cargas antes.",
+      "duplicateAddress": "El dibujo genera ubicaciones repetidas: {codes}.",
+      "codeTaken": "Estos códigos ya se usan en otro tipo de registro: {codes}.",
+      "dockCodeTaken": "Estos códigos de muelle ya son de otra área: {codes}.",
+      "duplicateId": "Elemento repetido en el dibujo.",
+      "duplicateStreet": "Ya existe otra calle con este número.",
+      "duplicatePrefix": "Ya existe otra área con este prefijo.",
+      "outside": "Está fuera del edificio.",
+      "tooMany": "El dibujo supera 20.000 posiciones de pallet.",
+      "prefix": "Prefijo: hasta 12 letras, números o guion (ej.: RUA-A-).",
+      "dockCode": "Código del muelle: letras, números y guion."
     }
   }
 }

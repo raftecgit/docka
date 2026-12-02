@@ -1550,3 +1550,64 @@ BEGIN
   UPDATE appointments a SET driver_id = v_rafael
     FROM cand WHERE cand.id = a.id AND cand.rn = 1;
 END $mot$;
+
+-- ---------------------------------------------------------------------
+-- Desenho do Armazém 1 (STS01) e lotes de exemplo nas prateleiras (tela Armazém › Layout 3D)
+--   O desenho só é criado se ainda não existir (quem editar não perde o trabalho no seed diário).
+--   Prateleiras R01–R06 (costas com costas, 12 módulos, 5 níveis, 2 paletes) = 1.440 posições;
+--   áreas de chão: recebimento, quarentena, devolução, expedição, picking e os blocados RUA-A … RUA-F
+--   (os endereços que já existiam: as cargas guardadas neles aparecem no 3D).
+--   Lotes DEMO-3D-*: recriados a cada execução, ocupando ~60% das prateleiras.
+-- ---------------------------------------------------------------------
+INSERT INTO warehouse_layouts (id, tenant_id, facility_id, area_id, width_m, depth_m, height_m, elements, flows)
+VALUES ('7a000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001',
+        'a0000000-0000-0000-0002-000000000001', 80, 60, 12,
+        '[{"id": "dk1", "type": "dock", "code": "W-D1", "short": "D1", "direction": "in", "dockKind": "truck", "x": 0, "y": 4, "rot": 90, "label": "Doca 1"}, {"id": "dk2", "type": "dock", "code": "W-D2", "short": "D2", "direction": "in", "dockKind": "truck", "x": 0, "y": 9, "rot": 90, "label": "Doca 2"}, {"id": "dk3", "type": "dock", "code": "W-D3", "short": "D3", "direction": "in", "dockKind": "truck", "x": 0, "y": 14, "rot": 90, "label": "Doca 3"}, {"id": "dk4", "type": "dock", "code": "W-D4", "short": "D4", "direction": "out", "dockKind": "truck", "x": 0, "y": 42, "rot": 90, "label": "Doca 4"}, {"id": "dk5", "type": "dock", "code": "W-D5", "short": "D5", "direction": "out", "dockKind": "truck", "x": 0, "y": 47, "rot": 90, "label": "Doca 5"}, {"id": "dk6", "type": "dock", "code": "W-D6", "short": "D6", "direction": "both", "dockKind": "container", "x": 27, "y": 59.2, "rot": 0, "label": "Doca 6"}, {"id": "dk7", "type": "dock", "code": "W-D7", "short": "D7", "direction": "both", "dockKind": "container", "x": 33, "y": 59.2, "rot": 0, "label": "Doca 7"}, {"id": "dk8", "type": "dock", "code": "W-D8", "short": "D8", "direction": "both", "dockKind": "container", "x": 39, "y": 59.2, "rot": 0, "label": "Doca 8"}, {"id": "rec", "type": "floor", "label": "Recebimento", "prefix": "REC-", "lanes": 4, "capacity": 12, "stack": 1, "purpose": "receiving", "x": 2, "y": 2, "w": 14, "h": 15, "rot": 0}, {"id": "qua", "type": "floor", "label": "Quarentena", "prefix": "QUA-", "lanes": 2, "capacity": 10, "stack": 2, "purpose": "quarantine", "x": 2, "y": 20, "w": 10, "h": 8, "rot": 0}, {"id": "dev", "type": "floor", "label": "Devolução", "prefix": "DEV-", "lanes": 2, "capacity": 8, "stack": 1, "purpose": "returns", "x": 2, "y": 30, "w": 10, "h": 7, "rot": 0}, {"id": "exp", "type": "floor", "label": "Expedição", "prefix": "EXP-", "lanes": 4, "capacity": 12, "stack": 1, "purpose": "shipping", "x": 2, "y": 40, "w": 14, "h": 17, "rot": 0}, {"id": "pck", "type": "floor", "label": "Picking fracionado", "prefix": "PCK-", "lanes": 4, "capacity": 6, "stack": 1, "purpose": "picking", "x": 26, "y": 40, "w": 16, "h": 9, "rot": 0}, {"id": "bla", "type": "floor", "label": "Blocado rua A", "prefix": "RUA-A-", "lanes": 12, "capacity": 24, "stack": 3, "purpose": "storage", "x": 61, "y": 2.0, "w": 17, "h": 8, "rot": 0}, {"id": "blb", "type": "floor", "label": "Blocado rua B", "prefix": "RUA-B-", "lanes": 12, "capacity": 24, "stack": 3, "purpose": "storage", "x": 61, "y": 11.4, "w": 17, "h": 8, "rot": 0}, {"id": "blc", "type": "floor", "label": "Blocado rua C", "prefix": "RUA-C-", "lanes": 12, "capacity": 24, "stack": 3, "purpose": "storage", "x": 61, "y": 20.8, "w": 17, "h": 8, "rot": 0}, {"id": "bld", "type": "floor", "label": "Blocado rua D", "prefix": "RUA-D-", "lanes": 12, "capacity": 24, "stack": 3, "purpose": "storage", "x": 61, "y": 30.200000000000003, "w": 17, "h": 8, "rot": 0}, {"id": "ble", "type": "floor", "label": "Blocado rua E", "prefix": "RUA-E-", "lanes": 12, "capacity": 24, "stack": 3, "purpose": "storage", "x": 61, "y": 39.6, "w": 17, "h": 8, "rot": 0}, {"id": "blf", "type": "floor", "label": "Blocado rua F", "prefix": "RUA-F-", "lanes": 12, "capacity": 24, "stack": 3, "purpose": "storage", "x": 61, "y": 49.0, "w": 17, "h": 8, "rot": 0}, {"id": "cor", "type": "zone", "kind": "aisle", "label": "Corredor principal", "x": 19, "y": 2, "w": 3.5, "h": 56, "rot": 0}, {"id": "adm", "type": "zone", "kind": "office", "label": "Administrativo", "x": 45, "y": 41, "w": 13, "h": 8, "rot": 0}, {"id": "rcg", "type": "zone", "kind": "charging", "label": "Recarga de empilhadeiras", "x": 45, "y": 51, "w": 9, "h": 6, "rot": 0}, {"id": "sf1", "type": "safety", "label": "Faixa de pedestres", "x": 19, "y": 37, "w": 3.5, "h": 2, "rot": 0}, {"id": "r1", "type": "rack", "street": 1, "modules": 12, "levels": 5, "perLevel": 2, "sides": 2, "x": 25, "y": 3.0, "rot": 0, "label": "Rua 01"}, {"id": "r2", "type": "rack", "street": 2, "modules": 12, "levels": 5, "perLevel": 2, "sides": 2, "x": 25, "y": 8.8, "rot": 0, "label": "Rua 02"}, {"id": "r3", "type": "rack", "street": 3, "modules": 12, "levels": 5, "perLevel": 2, "sides": 2, "x": 25, "y": 14.6, "rot": 0, "label": "Rua 03"}, {"id": "r4", "type": "rack", "street": 4, "modules": 12, "levels": 5, "perLevel": 2, "sides": 2, "x": 25, "y": 20.4, "rot": 0, "label": "Rua 04"}, {"id": "r5", "type": "rack", "street": 5, "modules": 12, "levels": 5, "perLevel": 2, "sides": 2, "x": 25, "y": 26.2, "rot": 0, "label": "Rua 05"}, {"id": "r6", "type": "rack", "street": 6, "modules": 12, "levels": 5, "perLevel": 2, "sides": 2, "x": 25, "y": 32.0, "rot": 0, "label": "Rua 06"}, {"id": "c1", "type": "column", "x": 23.2, "y": 10, "rot": 0}, {"id": "c2", "type": "column", "x": 23.2, "y": 25, "rot": 0}, {"id": "c3", "type": "column", "x": 23.2, "y": 40, "rot": 0}, {"id": "c4", "type": "column", "x": 59.4, "y": 10, "rot": 0}, {"id": "c5", "type": "column", "x": 59.4, "y": 25, "rot": 0}, {"id": "c6", "type": "column", "x": 59.4, "y": 40, "rot": 0}, {"id": "c7", "type": "column", "x": 59.4, "y": 55, "rot": 0}, {"id": "c8", "type": "column", "x": 43, "y": 55, "rot": 0}]'::jsonb,
+        '[{"id": "f1", "kind": "receiving", "points": [[1, 6], [9, 9]]}, {"id": "f2", "kind": "putaway", "points": [[16, 9], [20.7, 9], [20.7, 5], [25, 5]]}, {"id": "f3", "kind": "replenishment", "points": [[45, 38], [45, 39.5], [38, 39.5], [38, 42]]}, {"id": "f4", "kind": "picking", "points": [[30, 42], [20.7, 42], [20.7, 48], [16, 48]]}, {"id": "f5", "kind": "shipping", "points": [[9, 48], [1, 44]]}, {"id": "f6", "kind": "returns", "points": [[1, 33], [6, 33]]}]'::jsonb)
+ON CONFLICT (area_id) DO NOTHING;
+SELECT * FROM layout_sync((SELECT id FROM warehouse_layouts WHERE area_id = 'a0000000-0000-0000-0002-000000000001'));
+
+DELETE FROM cargo_lots WHERE lot_number LIKE 'DEMO-3D-%' AND facility_id = 'f1111111-0000-0000-0000-000000000001'
+   AND NOT EXISTS (SELECT 1 FROM stock_movements m WHERE m.cargo_lot_id = cargo_lots.id)
+   AND NOT EXISTS (SELECT 1 FROM warehouse_job_lots j WHERE j.cargo_lot_id = cargo_lots.id);
+DO $demo3d$
+DECLARE
+  v_lay uuid := (SELECT id FROM warehouse_layouts WHERE area_id = 'a0000000-0000-0000-0002-000000000001');
+  v_clients uuid[];
+  v_desc text[] := ARRAY['Eletrodomésticos','Pneus','Cerâmica','Autopeças','Bebidas','Papel A4','Tecidos','Resinas plásticas',
+                         'Componentes eletrônicos','Fertilizante ensacado','Café torrado','Móveis desmontados','Produtos químicos','Alimentos secos'];
+  v_pos text[];
+  v_i int; v_n int; v_k int := 1; v_lot uuid; v_pal int;
+BEGIN
+  IF v_lay IS NULL THEN RETURN; END IF;
+  SELECT array_agg(id ORDER BY legal_name) INTO v_clients FROM companies
+   WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND company_type IN ('cargo_owner', 'freight_forwarder') AND status = 'active';
+  -- posições livres das prateleiras, numa ordem que espalha a ocupação (sempre a mesma)
+  SELECT array_agg(su.code ORDER BY md5(su.code)) INTO v_pos FROM storage_units su
+   WHERE su.facility_id = 'f1111111-0000-0000-0000-000000000001' AND su.attrs->>'layout' = v_lay::text
+     AND su.attrs ? 'module' AND su.status = 'active'
+     AND NOT EXISTS (SELECT 1 FROM cargo_lot_positions lp WHERE lp.storage_unit_id = su.id)
+     AND NOT EXISTS (SELECT 1 FROM cargo_lots cl WHERE cl.storage_unit_id = su.id AND cl.packages_on_hand > 0);
+  IF v_pos IS NULL THEN RETURN; END IF;
+  FOR v_i IN 1 .. 60 LOOP
+    v_pal := 6 + (v_i * 7) % 17;
+    EXIT WHEN v_k + v_pal - 1 > least(array_length(v_pos, 1), 870);
+    INSERT INTO cargo_lots (tenant_id, facility_id, lot_number, client_company_id, customs_doc_type, customs_doc_number, description, packaging,
+                            packages_total, packages_on_hand, gross_weight_kg, volume_m3, is_dangerous, imo_class, storage_unit_id, status, hold_reason, received_at)
+    SELECT '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'DEMO-3D-' || lpad(v_i::text, 3, '0'),
+           v_clients[1 + (v_i % greatest(array_length(v_clients, 1), 1))], CASE WHEN v_i % 3 = 0 THEN 'DUIMP' ELSE 'DI' END,
+           '26/' || lpad((104000 + v_i * 37)::text, 7, '0'),
+           v_desc[1 + (v_i % array_length(v_desc, 1))] || ' (paletes)', 'paletes', v_pal * 40, v_pal * 40, v_pal * 820, v_pal * 1.4,
+           v_i % 9 = 0, CASE WHEN v_i % 9 = 0 THEN '3' END, su.id,
+           CASE WHEN v_i % 13 = 0 THEN 'held' ELSE 'stored' END, CASE WHEN v_i % 13 = 0 THEN 'Conferência da Receita' END,
+           now() - make_interval(days => v_i % 20, hours => v_i % 7)
+      FROM storage_units su WHERE su.facility_id = 'f1111111-0000-0000-0000-000000000001' AND su.code = v_pos[v_k]
+    RETURNING id INTO v_lot;
+    FOR v_n IN 0 .. v_pal - 1 LOOP
+      INSERT INTO cargo_lot_positions (tenant_id, lot_id, storage_unit_id, pallets, packages)
+      SELECT '11111111-1111-1111-1111-111111111111', v_lot, su.id, 1, 40
+        FROM storage_units su WHERE su.facility_id = 'f1111111-0000-0000-0000-000000000001' AND su.code = v_pos[v_k + v_n];
+    END LOOP;
+    v_k := v_k + v_pal;
+  END LOOP;
+END $demo3d$;

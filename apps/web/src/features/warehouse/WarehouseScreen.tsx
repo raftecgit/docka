@@ -135,6 +135,9 @@ export default function WarehouseScreen({ defaultFacilityId }: { defaultFacility
           </p>
         </div>
         <div className="page-head__actions">
+          <a className="btn btn-small" href={`/${locale}/armazem/layout`}>
+            ◆ {t('layout3d')}
+          </a>
           <label className="inline-field">
             <span>{tAll('catalog.common.facility')}</span>
             <select className="input" value={facilityId} onChange={(e) => setFacilityId(e.target.value)}>

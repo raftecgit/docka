@@ -4,7 +4,7 @@ Agendamento de caminhões para terminais portuários, armazéns e pátios, em po
 
 | Pasta | O que é |
 |---|---|
-| `db/` | Migrações do PostgreSQL, **001 a 022**, aplicadas nesta ordem. |
+| `db/` | Migrações do PostgreSQL, **001 a 023**, aplicadas nesta ordem. |
 | `packages/shared` | Regras compartilhadas entre web, API e app: CNPJ, esquemas `zod` dos formulários e do login, e tipos. |
 | `packages/i18n` | Catálogos de texto `pt-BR`, `es` e `en` e o verificador `check.mjs`. |
 | `apps/api` | API NestJS 11. Login com sessão, permissões por perfil e isolamento por cliente (RLS). |
@@ -213,6 +213,20 @@ Permissão: `warehouse.operate`. Aparecem as instalações que têm uma área do
 - **Pátio W:** mapa das posições com a situação de cada contêiner (aguardando desova, na doca, fiscalização, vazio para ova, vazio pós-desova, ovado); clicar mostra o contêiner e o trabalho.
 - O gate passa a mandar os caminhões de carga solta e CFS para o armazém.
 - **Seed:** num dia novo, os trabalhos de exemplo (T-1101 a T-1111) e os contêineres do pátio W voltam ao estado inicial.
+
+#### Layout 3D do armazém (Armazém › Layout 3D)
+
+Ver: `warehouse.operate` ou `warehouse.layout`. Desenhar e salvar: `warehouse.layout` (o perfil admin já tem).
+
+- **Montar (2D):** planta em metros com grade. Biblioteca: porta-paletes (rua, módulos, níveis, paletes por nível, 1 ou 2 lados), blocado e áreas de chão (recebimento, expedição, picking, quarentena, devolução, pulmão: prefixo, faixas, paletes por faixa, empilhamento), docas de entrada/saída/mistas, corredores, administrativo, recarga, pilares e faixas de segurança. Arrastar, redimensionar, girar (R), duplicar (Ctrl+D), apagar (Del), desfazer/refazer (Ctrl+Z / Ctrl+Y), zoom na roda do mouse. Fluxos (recebimento, armazenagem, reabastecimento, separação, expedição, devolução) são só desenho, com a distância em metros.
+- **Salvar e aplicar** grava o desenho e cria a estrutura de verdade:
+  - cada posição de porta-paletes vira um endereço `R{rua}-{módulo}{lado}-{nível}-{posição}` (ex.: `R01-03A-2-1`), com capacidade 1 palete;
+  - cada faixa de área de chão vira um endereço `{prefixo}{faixa}` (ex.: `RUA-A-01`), com a capacidade em paletes; endereços que já existiam com o mesmo código são ligados ao desenho, não duplicados;
+  - cada doca vira (ou atualiza) a doca da instalação com o mesmo código; corredores, administrativo, recarga, pilares e faixas são só desenho;
+  - tirar do desenho um endereço **com carga** é recusado (mostra quais); sem carga, os endereços criados pelo desenho ficam inativos;
+  - duas pessoas salvando ao mesmo tempo: a segunda é avisada para recarregar.
+- **Visualizar 3D:** porta-paletes, áreas, docas, pilares e fluxos em 3D, com os **lotes reais do inventário** nas posições onde estão (`cargo_lot_positions`: um lote pode ocupar várias posições). Lote antigo só com endereço e sem posições aparece com paletes estimados. Cores padrão, por cliente ou por situação (liberada, retida, perigosa); clicar num palete mostra o endereço e os lotes. Indicadores de posições, ocupação, paletes, docas e área, e ocupação por rua (clicar foca a rua no 3D).
+- **Seed:** o Armazém 1 (ARM-W1) já vem desenhado (80 × 60 m, 6 ruas de porta-paletes, blocados RUA-A a RUA-F, 8 docas) e com 60 lotes de demonstração `DEMO-3D-###` distribuídos nas posições.
 
 ### Integrações e EDI (menu Integrações)
 
