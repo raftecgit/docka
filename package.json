@@ -1,0 +1,16 @@
+{
+  "name": "docka",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @docka/shared && npm run build -w @docka/api && npm run build -w @docka/web",
+    "dev:api": "npm run start:dev -w @docka/api",
+    "dev:web": "npm run dev -w @docka/web",
+    "check:i18n": "cd packages/i18n && node check.mjs && node check-catalog.mjs",
+    "test:e2e": "npm run test:e2e -w @docka/api",
+    "test": "npm test -w @docka/shared"
+  }
+}

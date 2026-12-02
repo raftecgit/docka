@@ -1,0 +1,17 @@
+# Dependências e arquivos gerados pela compilação
+node_modules/
+dist/
+.next/
+.turbo/
+*.tsbuildinfo
+__pycache__/
+logs/
+
+# Senhas e configurações de cada máquina: NUNCA vão para o GitHub
+.env
+.env.local
+deploy/docker-compose.override.yml
+
+# Dados: documentos enviados e backups do banco ficam só no servidor
+apps/api/storage/
+deploy/backups/

@@ -1,0 +1,13 @@
+{
+  "name": "@docka/i18n",
+  "version": "1.0.0",
+  "private": true,
+  "exports": {
+    "./messages/pt-BR.json": "./messages/pt-BR.json",
+    "./messages/es.json": "./messages/es.json",
+    "./messages/en.json": "./messages/en.json"
+  },
+  "dependencies": {
+    "@docka/shared": "*"
+  }
+}

@@ -1,0 +1,84 @@
+# Docka – demonstração em uma VPS com Docker.
+# Uso (na pasta deploy/):  cp .env.example .env  →  edite o .env  →  docker compose up -d --build
+name: docka
+
+x-app: &app
+  image: docka-app:latest
+  pull_policy: never
+  env_file: .env
+  environment:
+    TZ: America/Sao_Paulo
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    command: ["postgres", "-c", "timezone=America/Sao_Paulo"]
+    environment:
+      POSTGRES_DB: docka
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      TZ: America/Sao_Paulo
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d docka"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # migrações, dados de demonstração e senhas: roda e termina; a API e a web só sobem depois
+  setup:
+    <<: *app
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: "no"
+    command: ["/app/deploy/setup.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # atualiza os dados de demonstração todo dia às 05:00 (o "hoje" dos agendamentos, gate, granéis e ferrovia)
+  refresh:
+    <<: *app
+    command: ["/app/deploy/setup.sh", "--daily"]
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
+  api:
+    <<: *app
+    command: ["node", "apps/api/dist/main.js"]
+    environment:
+      TZ: America/Sao_Paulo
+      PORT: "3001"
+      DATABASE_URL: postgres://api_user:${API_DB_PASSWORD}@db:5432/docka
+      AUTH_DATABASE_URL: postgres://auth_user:${AUTH_DB_PASSWORD}@db:5432/docka
+      WEB_ORIGIN: ${PUBLIC_URL}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY: loopback,uniquelocal
+      STORAGE_DIR: /data/storage
+    volumes:
+      - storage:/data/storage
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
+  web:
+    <<: *app
+    working_dir: /app/apps/web
+    command: ["npx", "next", "start", "-p", "3100", "-H", "0.0.0.0"]
+    environment:
+      TZ: America/Sao_Paulo
+      API_INTERNAL_URL: http://api:3001
+      SHOW_DEV_HINT: ${SHOW_DEV_HINT:-false}
+    ports:
+      - "${DOCKA_PORT:-8088}:3100"
+    depends_on:
+      - api
+
+volumes:
+  db-data:
+  storage:

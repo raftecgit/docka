@@ -1,0 +1,34 @@
+{
+  "name": "@docka/api",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "start:dev": "tsc -p tsconfig.json && node dist/main.js",
+    "test:e2e": "node --test dist/test/*.e2e.js"
+  },
+  "dependencies": {
+    "@docka/i18n": "*",
+    "@docka/shared": "*",
+    "@nestjs/common": "11.2.12",
+    "@nestjs/core": "11.2.12",
+    "@nestjs/platform-express": "11.2.12",
+    "argon2": "^0.45.2",
+    "intl-messageformat": "10.7.16",
+    "nodemailer": "^10.6.3",
+    "pg": "8.13.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.1",
+    "web-push": "^3.6.7",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.0",
+    "@types/node": "22.10.2",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "8.11.10",
+    "@types/web-push": "^3.6.4",
+    "typescript": "5.6.3"
+  }
+}

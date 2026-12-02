@@ -1,0 +1,368 @@
+# Docka
+
+Agendamento de caminhões para terminais portuários, armazéns e pátios, em português, espanhol e inglês.
+
+| Pasta | O que é |
+|---|---|
+| `db/` | Migrações do PostgreSQL, **001 a 022**, aplicadas nesta ordem. |
+| `packages/shared` | Regras compartilhadas entre web, API e app: CNPJ, esquemas `zod` dos formulários e do login, e tipos. |
+| `packages/i18n` | Catálogos de texto `pt-BR`, `es` e `en` e o verificador `check.mjs`. |
+| `apps/api` | API NestJS 11. Login com sessão, permissões por perfil e isolamento por cliente (RLS). |
+| `apps/web` | Web Next.js 15. As URLs levam o idioma: `/pt-BR/…`, `/es/…`, `/en/…`. |
+| `scripts/dev-seed.sql` | Dados de **desenvolvimento**: clientes, instalações, usuários e empresas de teste. |
+
+## Instalação do zero
+
+Pré-requisitos: Node.js 20 ou 22 e PostgreSQL 16.
+
+```bash
+# 1. Banco (no Linux, rode como o usuário postgres do sistema)
+sudo -u postgres createdb docka
+for f in db/0*.sql; do sudo -u postgres psql -d docka -v ON_ERROR_STOP=1 < "$f" || break; done
+sudo -u postgres psql -d docka < scripts/dev-seed.sql
+
+# 2. Configuração
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
+
+# 3. Dependências, build e execução (um terminal para cada)
+npm install
+npm run build
+npm run start -w @docka/api      # API em http://localhost:3001/api
+npm run start -w @docka/web      # web em http://localhost:3100
+```
+
+Depois abra http://localhost:3100.
+
+**Atualizar** (o código fica em github.com/raftecgit/docka, privado):
+
+```bash
+cd ~/docka && ./scripts/atualizar-local.sh
+```
+
+Baixa a versão nova (`git pull`), aplica só as migrações que faltam (anotadas em `deploy_migrations`, como na VPS), renova os dados de demonstração, compila e sobe API e web em segundo plano (logs em `~/docka/logs`). Os arquivos `.env`, `.env.local` e `apps/api/storage` não vão para o GitHub (`.gitignore`).
+
+## Logins de teste
+
+A senha de todos é `Docka@2026!`.
+
+| E-mail | O que mostra |
+|---|---|
+| `ana@docka.dev` | Administradora com duas instalações: escolhe STS01 ou STS02 ao entrar. |
+| `carlos@docka.dev` | Operador de gate de STS01. Entra direto e vê os cadastros só para leitura. |
+| `bruno@docka.dev` | Administrador de outro cliente. Não enxerga nada do Terminal Santos. |
+| `multi@docka.dev` | O mesmo e-mail em dois clientes: o sistema pergunta em qual entrar. |
+| `transportadora@docka.dev` | Gestor da transportadora Rodolog Sul no STS01: entra direto no **portal** e vê só os dados da própria empresa. |
+| `bloqueio@docka.dev` | Usado pelo teste automático de bloqueio por tentativas. |
+
+**App do motorista** (`/motorista`, no celular): CPF `742.951.368-91` (Rafael Souza, Rodolog Sul) e o código de 6 dígitos. Sem provedor de SMS, o código fica em Cadastros › Caixa de saída; com `DRIVER_CODE_ON_SCREEN=true` na API ele aparece na própria tela (só demonstração).
+
+## Telas prontas
+
+Os cadastros ficam em **Cadastros**; as janelas do gate e a programação de navios ficam em **Janelas**; os agendamentos em **Agendamentos**; o recebimento de exportação por navio em **Navios e bookings**; o console do gate em **Gate**; os arquivos EDI e conectores em **Integrações**; o armazém (carga solta e CFS) em **Armazém**; cegonhas e pátio de veículos em **Veículos**; caminhões-tanque e tancagem em **Granéis líquidos**; tombadores, silos, bicas e tulhas em **Granéis sólidos**; composições, linhas e vagões em **Ferrovia**; o painel da operação em **Painel**, que é a página inicial de quem tem `dashboard.view`. O menu mostra só o que o perfil da sessão pode abrir. Usuários de transportadora entram no **Portal da transportadora** (menu Minha transportadora).
+
+| Tela | O que faz | Permissões |
+|---|---|---|
+| Empresas | Transportadoras, armadores, despachantes, exportadores e ferrovias, com contatos e histórico. | ver `registry.view` · alterar `registry.manage` |
+| Motoristas | Cadastro com CPF (ou documento estrangeiro), CNH e transportadoras. Também envio de documentos (CNH, MOPP, ASO, selfie…), aprovação ou reprovação com motivo, aprovação do motorista e histórico. | ver/alterar como acima · aprovar `drivers.approve` |
+| Veículos e placas | Cavalos, caminhões e carretas: placa Mercosul ou antiga, RENAVAM, transportadora, certificados (CRLV, ANTT, CIPP…) com validade e arquivo, bloqueio no terminal e histórico. | `registry.view` / `registry.manage` |
+| Instalações | Terminais, armazéns e pátios do cliente: código, tipo, recinto alfandegado, fuso e se está em operação. Uma instalação fora de operação some da escolha na entrada. | ver `registry.view` · alterar `facilities.manage` |
+| Usuários | Criar usuários por **convite por e-mail** (a pessoa cria a própria senha) ou com senha temporária, dar perfis por instalação (com validade opcional), desativar, desbloquear, reenviar convite, mandar link de nova senha, gerar nova senha temporária, encerrar sessões e ver histórico. | `users.manage` |
+| Caixa de saída | Todos os e-mails do cliente (convites, nova senha, avisos) com a situação de cada um, prévia e reenvio. | `notifications.outbox` (administrador) |
+| Perfis e permissões | Os perfis do sistema ficam só para leitura e podem ser copiados. Os perfis próprios têm uma matriz de permissões por módulo e mostram quantos usuários usam cada um. | `users.manage` |
+| Logs de usuários e acessos | Entradas no sistema, sessões abertas (com opção de encerrar), alterações em cadastros e alertas de segurança. Exporta CSV. | ver `audit.view` · encerrar sessão e resolver alerta `security.manage` |
+
+### Cadastros genéricos (16 cadastros, uma só engrenagem)
+
+Tipos de operação, Áreas e pistas, Posições/tanques/silos, Equipamentos, Lista de bloqueio, Navios, Produtos,
+Especificações de qualidade, Portos, Tipos de contêiner ISO, Tipos de vagão, Vagões, Locomotivas, Linhas férreas,
+Requisitos para motoristas e Tarifas.
+
+- **Descrição única:** cada cadastro é descrito uma vez em `packages/shared/src/catalog.ts`, com campos, tipos, obrigatoriedade, limites, listas de opções, referências, campos que só aparecem em certos casos (ex.: "Pistas" só para gate e doca), campos que não mudam depois de criados, abas e permissões.
+- **API única:** `apps/api/src/catalog` monta validação, SQL, histórico e listas de opções a partir dessa descrição. Ela também confere se cada referência é do mesmo cliente (a chave estrangeira do banco não confere isso) e se a área escolhida pertence à instalação escolhida.
+- **Tela única:** `apps/web/src/features/catalog/CatalogScreen.tsx` desenha lista, abas, filtros, formulário e histórico a partir da mesma descrição.
+- **Textos:** ficam em `packages/i18n/catalog_texts.py`. `npm run check:i18n` falha se faltar o texto de algum campo, opção, aba ou dica nos 3 idiomas.
+- **Novo cadastro simples:** acrescente a descrição em `catalog.ts`, os textos em `catalog_texts.py` e o item no menu (`RegistrySidebar.tsx`).
+- **Política de segurança** (Acesso e segurança › Política de segurança) tem tela própria:
+  - Edita tamanho e regras de senha, histórico, validade, bloqueio por tentativas, duração da sessão e redes permitidas.
+  - Não deixa o administrador se trancar fora pela lista de redes.
+  - A verificação em duas etapas aparece como "ainda não disponível" e não pode ser ligada, porque isso travaria todos os acessos.
+
+### Painel da operação (menu Painel – página inicial)
+
+Permissão: `dashboard.view`. Período: hoje, últimos 7 ou 30 dias (no fuso do terminal). Atualiza sozinho a cada minuto.
+
+- **Indicadores:** no terminal agora (e quantos no pré-gate), agendados e confirmados, atendidos (% do previsto), tempo médio no terminal × meta (padrão 45 min), no-show (× período anterior do mesmo tamanho), ocupação das janelas e janelas lotadas.
+- **Chegadas:** por hora (hoje) ou por dia (7/30 dias): agendado × chegou ao pré-gate, com a capacidade das janelas tracejada. Passar o mouse mostra os números; "Ver como tabela" mostra o mesmo em tabela.
+- **Agendamentos do período** por situação (concluídos, no terminal, a caminho, confirmados, aguarda liberação, no-show, cancelados).
+- **Caminhões no terminal agora**, com o tempo de permanência (verde até 60 min, laranja até o limite de alerta, vermelho acima) e o filtro "só acima de 90 min".
+- **Alertas** (clicáveis, levam à tela certa): caminhões acima do limite de permanência (padrão 120 min), pista fora de operação, caminhões há mais de 30 min no pré-gate, agendamentos aguardando liberação (por tipo de bloqueio), janelas lotadas à frente, cutoff de navio nas próximas 6 h, restrições ativas e recusas no gate.
+- **Gates:** cada pista com as passagens do dia e a última; pré-gate com a fila e a espera média.
+- **Integrações:** os conectores cadastrados (TOS, WMS, EDI) com a última comunicação, e a fila de avisos (app/WhatsApp).
+- **Pontualidade das transportadoras:** quem chegou ao pré-gate dentro da tolerância da janela (no-show conta como atraso).
+- Metas por terminal em `facilities.settings` → `{"gate": {"turnTargetMin": 45, "dwellAlertMin": 120}}`.
+- **Seed de exemplo:** rodar `scripts/dev-seed.sql` num dia novo "atualiza o hoje" (fecha as visitas de exemplo de dias anteriores e põe os agendamentos de exemplo de hoje na situação da hora atual).
+
+### Navios e bookings (menu Navios e bookings)
+
+Permissões: `bookings.view` para ver, `bookings.manage` para lançar e alterar bookings.
+
+- **Navios** com recebimento de exportação: recebidos × booking, barra de progresso e o prazo (abre em…, deadline em N h – em destaque nas últimas 24 h –, recebimento encerrado). Começa pelo navio com recebimento aberto e mais carga.
+- **Recebido** = contêiner do booking que já passou pela entrada do gate. **Agendado** = agendamento ativo (solicitado, aguarda liberação, confirmado, a caminho ou no pré-gate) que ainda não entrou. O item do agendamento casa com o booking pelo número (e pelo armador, quando informado).
+- **Indicadores:** em booking (unidades, TEU, nº de bookings), recebidos (% e TEU), faltam (TEU), já agendados, sem agendamento (faltam e não têm janela) e acima do booking.
+- **Porto de descarga × tipo** (20DC, 40DC, 40HC, 45HC, 20RF, 40RF, OT, TK, FR): recebidos / booking por célula; clicar numa linha filtra os bookings. Excedente aparece em laranja.
+- **Bookings:** situação (completo, parcial, sem entrada, excedente, cancelado, encerrado), filtro "só com pendência" e **Exportar planilha** (CSV com `;`, abre no Excel).
+- **Booking:** detalhe com os itens e os contêineres (recebidos e agendados); lançar, editar, **rolar para outro navio**, "aceitar após o deadline", encerrar, cancelar e reabrir. Número repetido para o mesmo armador é recusado.
+- **EDI:** o quadro mostra as últimas mensagens COPARN do navio, lidas na tela **Integrações**. Sem nenhuma, ele diz isso (os bookings do seed são manuais).
+
+### Pátio de veículos (menu Veículos)
+
+Permissão: `vehicles.operate`. O seed monta no STS01 as rampas R1–R6 (cegonhas; R6 em manutenção) e P1–P2 (pranchas), a **Área A** (12 filas de 40 vagas, cada uma reservada a um navio e destino, de importação ou de avarias) e a **Área B** (20 posições de pesados com limite de comprimento e peso).
+
+- **Cegonha de descarga (exportação):** agendar com placa, transportadora, navio, fila e os chassis (VIN validado, até 12) → registrar chegada → alocar rampa livre → **ler próximo chassi** (o veículo entra na fila; pesados vão para uma posição da Área B que comporte) → **registrar avaria** (o veículo vai retido para a fila de avarias) → concluir e liberar saída.
+- **Cegonha de carga (retirada de importação):** escolhe veículos de importação do pátio; chassi sem liberação aduaneira bloqueia a cegonha; os lidos saem do pátio.
+- Um chassi não entra em duas cegonhas ao mesmo tempo; **Buscar chassi** mostra onde ele está. Rampas podem ser bloqueadas para manutenção (com motivo).
+
+### Granéis líquidos (menu Granéis líquidos)
+
+Permissão: `liquid.operate`. O seed monta 6 baias, cada uma com um skid de medição dedicado a um produto e ligado ao seu tanque (SK-03 bloqueado: sensor de aterramento), e 8 tanques (TQ-08 em limpeza).
+
+- **Fluxo do caminhão-tanque:** cadastrar (placas, produto, compartimentos) → registrar chegada → **check-list** (MOPP, EPI, extintores, lacres e pesagem inicial) → chamar para uma baia livre com skid do mesmo produto e operação → **conectar e iniciar** → registrar medições → **encerrar** (o volume entra ou sai do tanque) → **pesagem final** → saída.
+- **Bloqueios:** CIPP do tanque vencido ou ausente (quando a carreta está cadastrada em Cadastros › Veículos) ou bloqueio manual.
+- **Tanques:** volume = última medição + o que entrou e saiu pelos skids depois dela; nível alto/baixo; **nova medição** manual (volume, temperatura, massa específica) passa a ser a base.
+- Os intertravamentos de segurança são do sistema de automação do terminal; o Docka registra a conferência do operador. A "parada de emergência" do protótipo não foi feita: ela pertence à automação, não ao Docka.
+
+### App do motorista (`/motorista`, web app para celular)
+
+Permissão: `driver.app` (perfil Motorista, criado sozinho no primeiro acesso). Funciona no navegador do celular e pode ser instalado na tela inicial (manifest + service worker).
+
+- **Entrada:** CPF (ou documento estrangeiro) → código de 6 dígitos por SMS (vale 5 min, 5 tentativas, no máximo 3 códigos a cada 15 min). A resposta é a mesma para documento desconhecido. Sem provedor de SMS contratado, a mensagem fica **retida** na Caixa de saída; `DRIVER_CODE_ON_SCREEN=true` mostra o código na tela (demonstração). A sessão dura 30 dias.
+- **Viagens:** as de hoje e dos próximos 7 dias, com o **QR Code** (`DOCKA:…`, o mesmo que o pré-gate lê; tela cheia para mostrar ao operador), terminal com "Como chegar", placa e carga.
+- **Estou a caminho:** o agendamento passa a "a caminho". **Cheguei:** entra na fila do pré-gate (de 4 h antes até 2 h depois da janela). Pede a localização: dentro da cerca do pré-gate (`geofences`) a chegada fica como "geofence"; fora ou sem permissão, como "app". Guarda só a distância, não a posição.
+- **Gate:** a fila mostra 📱 para quem usa o app e o operador pode **chamar pelo app** para a pista; o app mostra "Siga para o Gate…" e o celular recebe a notificação. Entrada liberada mostra o destino; recusa e cancelamento mostram o motivo.
+- **Avisos** (chamada, entrada, recusa, cancelamento, remarcação) e **notificações no celular** por Web Push (Android/Chrome; iPhone com o app na tela inicial, iOS 16.4+). As chaves VAPID são geradas pela API e ficam em `server_keys`.
+- **Perfil:** dados, validade da CNH, situação do cadastro, envio de foto da CNH/documento/MOPP pela câmera (fica para o terminal conferir), idioma e sair.
+
+### Notificações e autoatendimento
+
+- **Sininho (todas as telas):** avisos da pessoa logada, com contador de não lidos; clicar abre o agendamento. A transportadora recebe agendamento confirmado, remarcado e cancelado, entrada e recusa no gate e avisos de janela; a equipe do terminal que aprova motoristas recebe "motorista aguardando aprovação" quando uma transportadora cadastra um pelo portal.
+- **E-mail:** cada pessoa escolhe em *menu do usuário › Notificações* quais avisos também quer por e-mail (padrão: cancelado, remarcado, recusa no gate e avisos de janela). Convite, nova senha e acesso bloqueado sempre vão por e-mail.
+- **Entrega:** a API processa a fila a cada 5 s (`NOTIFY_INTERVAL_SECONDS`), monta o texto no idioma da pessoa (modelos em `notification_templates`) e envia por SMTP (`SMTP_*`). Sem SMTP o e-mail fica **retido** na Caixa de saída. Falha de envio: até 5 tentativas, com espera crescente. Depois que um e-mail de senha ou convite sai, o banco guarda o texto sem o token do link.
+- **Esqueci minha senha (login):** a resposta é sempre a mesma, exista ou não a conta (e o trabalho roda em segundo plano, então nem o tempo de resposta revela). Sai um e-mail por conta ativa com esse e-mail (uma por cliente), no máximo 3 a cada 15 min. O link vale uma vez, 30 min (política do cliente), e um link novo anula o anterior. Criar a senha encerra as sessões abertas da conta.
+- **Convite:** o administrador (Cadastros › Usuários) ou a gestora da transportadora (portal) convida; a conta fica sem senha até a pessoa abrir o link (72 h, política do cliente) em `/redefinir-senha` e criar a sua.
+- **Portal › Equipe da transportadora:** a gestora (`carrier.users`, perfil *Transportadora – gestor*) convida colegas como gestor ou operador (*Transportadora – operador*: portal e agendamentos, sem gerenciar usuários), reenvia convite, desativa (derruba a sessão na hora) e reativa. Só usuários da própria empresa, com as mesmas instalações dela.
+- WhatsApp e SMS: ainda não há provedor contratado. As notificações no celular do motorista são por Web Push (veja App do motorista).
+
+### Demonstração na VPS (Docker)
+
+A pasta `deploy/` sobe o Docka inteiro em contêineres (PostgreSQL, API, web e a renovação diária dos dados de demonstração). Passo a passo em `deploy/LEIA-ME.md`.
+
+### Relatórios (menu Relatórios)
+
+Permissão: `reports.view` (administrador, supervisor e analista de integração). Filtros por instalação e período (hoje, 7 dias, 30 dias, este mês, mês anterior ou datas escolhidas, até 92 dias), sempre no fuso da instalação.
+
+- **Produtividade do gate:** dia a dia, agendados, concluídos, faltas e taxa de falta, cancelados, recusados no gate, pontualidade (chegou ao pré-gate até o fim da janela), espera média (pré-gate → entrada) e tempo médio no terminal (entrada → saída).
+- **Transportadoras:** os mesmos indicadores por transportadora.
+- **Operações e janelas:** capacidade das janelas, agendados e ocupação por tipo de operação.
+- **Ocupação por hora:** capacidade, agendados e entradas reais no gate por hora do dia, com a hora de pico.
+- **Pátio de contêineres:** estoque atual por situação, idade média e há mais de 7 dias; entradas, saídas e permanência média no período.
+- **Silos e tanques:** recebido, expedido, transferências e ajustes de cada silo e tanque, e os caminhões de grãos, tanque e cegonhas atendidos.
+- **Ferrovia:** composições do período com vagões, carga, horas no terminal e avarias.
+
+Cada relatório tem resumo, gráfico (quando faz sentido) e tabela com total. **Exportar CSV (Excel)** gera um arquivo com `;` e vírgula decimal, que o Excel abre direto. **Imprimir / PDF** usa a impressão do navegador (escolha "Salvar como PDF"). O seed cria 30 dias de histórico do gate (agendamentos `AH-…`) para os relatórios terem o que mostrar.
+
+### Portal da transportadora (menu Minha transportadora)
+
+Permissão: `carrier.portal` (perfil `carrier_admin`), para usuários do tipo transportadora ligados a uma empresa em Cadastros › Usuários. Tudo é filtrado na API pela empresa do usuário: uma transportadora nunca vê nem altera dados de outra.
+
+- **Visão do dia:** agendamentos da empresa com a situação no gate (agendado, no pré-gate, no terminal, concluído, não compareceu, recusado), horários de pré-gate, entrada e saída e tempo no terminal; link para o agendamento; indicadores do dia, próximos 7 dias e não comparecimentos em 30 dias.
+- **Avisos do terminal:** fechamentos, reduções de capacidade, cota da própria empresa e janelas fechadas nos próximos 3 dias.
+- **Para resolver:** motoristas em análise ou reprovados, CNH/MOPP vencendo, certificados de veículos vencidos ou vencendo.
+- **Motoristas:** cadastrar (fica "em análise" até o terminal aprovar em Cadastros › Motoristas) e enviar documentos (CNH, MOPP…). Se o CPF ou documento já existir no terminal, o motorista só é ligado à empresa, sem alterar o cadastro do terminal.
+- **Veículos e carretas:** cadastrar (a empresa é sempre a do usuário) e enviar certificados (CRLV, CIPP, ANTT…).
+- O menu de quem é de transportadora mostra só o portal, Janelas (programação de navios) e Agendamentos.
+
+### Granéis sólidos – grãos (menu Granéis sólidos)
+
+Permissão: `drybulk.operate`. O seed monta no STS01 os tombadores T1–T3 (cada um com sua moega e ligado a um silo de armazenagem; T3 em manutenção), os silos SA-01 a SA-06 (soja, milho, farelo e trigo), os silos de expedição SE-01 e SE-02 (bica telescópica) e as tulhas TU-01 e TU-02 (gravidade), cada um abastecido por um silo de armazenagem.
+
+- **Recebimento:** cadastrar (placa, produto, cliente, NF-e e líquido da nota) → **registrar chegada com o peso bruto** → **laudo de classificação** (umidade, impurezas, avariados) → chamar para um tombador livre cujo silo é do mesmo produto e tem espaço → registrar o tombado → **liberar para a balança de saída** (o peso entra no silo) → registrar a tara e liberar a saída.
+- **Classificação:** limites ilustrativos (umidade 14 %, impurezas 1 %, avariados 8 %) com desconto no peso; umidade alta manda para secagem; acima do limite de recusa (18 %, 3 %, 15 %) a carga fica bloqueada. Os limites ficam em `packages/shared/src/drybulk.ts`; ajuste ao padrão oficial e aos contratos.
+- **Expedição:** cadastrar (ordem e quantidade) → chegada com a tara → chamar para a bica ou tulha do produto que tenha estoque → registrar a carga → balança de saída (peso bruto).
+- **Silos:** estoque = último inventário + entradas e saídas depois dele (tombadores, bicas, tulhas, transferências e vagões); **termometria** (temperatura máxima; ≥ 30 °C pede aeração); **inventário** manual; **encher** silo de expedição ou tulha a partir do silo que o abastece. Tombadores, bicas e tulhas podem ser bloqueados para manutenção.
+
+### Terminal ferroviário (menu Ferrovia)
+
+Permissões: `rail.operate` (operar) e `rail.release` (liberar partida e registrar saída). O seed monta as linhas L1 (contêineres, reach stacker RS-02), L2 (grãos, bica BR-01 ligada ao silo de expedição SE-01), L3 (descarga de vagões-tanque, braço BD-1 ligado ao TQ-05) e L4 (estacionamento e oficina), e as composições do dia: TRM-4521 (partida em formação), TRM-4533 (chegada descarregando etanol), TRM-4540 (chegada prevista) e TRM-4502 (já partiu).
+
+- **Plataformas:** embarcar pelo reach stacker os contêineres programados para a composição (20 pés = 1 TEU, 40/45 = 2), respeitando TEU e peso bruto máximo do vagão; retirar antes do lacre se preciso; **programar contêiner** do pátio para o trem.
+- **Hoppers:** carregar pela bica da linha (sai do estoque do silo de expedição), concluir carga parcial, lacrar.
+- **Vagões-tanque de chegada:** descarregar pelo braço da linha para o tanque ligado a ele (mesmo produto e com espaço); a chegada toda descarregada pode sair vazia.
+- **Avarias:** registrar avaria (vagão bloqueado); vagão avariado sem carga sai da composição para a linha de oficina; vagão solto reparado volta a ficar disponível.
+- **Liberação:** só com todos os vagões lacrados e dentro do peso (vagão e trem). Ao liberar, o Docka cria **CT-e por vagão e MDF-e em rascunho**: a emissão na SEFAZ depende de integração com um emissor fiscal, que não existe ainda. Depois, **registrar a saída** do trem tira os vagões das linhas e dá baixa nos contêineres embarcados.
+- **Nova composição:** código, sentido, horário, ferrovia, origem/destino, limite de peso e locomotivas; vagões livres das linhas podem ser incluídos.
+
+### Armazém – carga solta e CFS (menu Armazém)
+
+Permissão: `warehouse.operate`. Aparecem as instalações que têm uma área do tipo armazém; o seed cria o **Armazém 1** no STS01, com 8 docas (D1–D5 de caminhão, D6–D8 de contêiner), ruas A–F, câmara fria, área IMO e o **Pátio W** (24 posições reservadas ao armazém).
+
+- **Trabalhos do dia:** **Entrega** (o cliente traz a carga no caminhão), **Retirada** (a carga guardada sai no caminhão), **Ova** e **Desova** (contêiner do pátio W). Entrega e desova criam um lote novo; retirada e ova usam um lote guardado e não deixam passar do saldo (descontando o que já está programado).
+- **Docas:** em operação, reservada, livre ou bloqueada (manutenção, com motivo; as reservas dela voltam para "sem doca"). Ova/desova só em doca de contêiner; entrega/retirada só em doca de caminhão; uma doca, um trabalho.
+- **Fluxo:** alocar doca livre → iniciar → registrar volumes → concluir e liberar a doca. Concluir mexe no estoque: o lote entra (ou sai) da posição, fica um movimento de estoque, e o contêiner vira "vazio pós-desova" ou "ovado, aguarda embarque".
+- **Bloqueios:** bloqueio da Receita (ou outro) no contêiner, lote retido (ex.: armazenagem não paga) ou bloqueio manual com motivo. Bloqueado não inicia.
+- **Pátio W:** mapa das posições com a situação de cada contêiner (aguardando desova, na doca, fiscalização, vazio para ova, vazio pós-desova, ovado); clicar mostra o contêiner e o trabalho.
+- O gate passa a mandar os caminhões de carga solta e CFS para o armazém.
+- **Seed:** num dia novo, os trabalhos de exemplo (T-1101 a T-1111) e os contêineres do pátio W voltam ao estado inicial.
+
+### Integrações e EDI (menu Integrações)
+
+Permissões: `integrations.view` para ver, `integrations.manage` para cadastrar conectores, buscar arquivos, corrigir e reenviar.
+
+- **Como o EDI chega:** o SFTP do terminal (OpenSSH com chroot, por exemplo) expõe a cada armador uma pasta. O armador grava o COPARN em `entrada`; o Docka lê essa pasta a cada `EDI_POLL_SECONDS` (padrão 60 s) ou em **Buscar arquivos agora**, guarda o original e move o arquivo para `entrada/processados` (ou `duplicados`, se o mesmo conteúdo já chegou). As pastas ficam em `EDI_DIR` (padrão `<STORAGE_DIR>/edi-troca`), uma por cliente; o caminho exato aparece na tela.
+- **COPARN → bookings:** cada mensagem cria, altera (inclusive rolagem de navio) ou cancela o booking do armador do conector. O navio é achado pelo IMO e pela viagem (TDT). Mensagem com erro (porto inexistente, navio não encontrado, tipo ISO inválido) não altera nada e fica com o erro apontando a linha do arquivo.
+- **Correção:** porto ou tipo ISO errado se corrige com um **de-para** (ex.: BEANT → BEANR) direto no erro; o arquivo é reprocessado na hora e o de-para vale para os próximos arquivos do mesmo armador. **Reprocessar** relê o original; **Avisar armador (APERAK)** grava na pasta `saida` um APERAK com as mensagens recusadas (texto em inglês).
+- **CODECO:** as passagens no gate (entrada e saída) dos contêineres do armador vão em CODECO para a pasta `saida`, automaticamente a cada leitura ou em **Gerar CODECO**, só o que é novo desde o último envio.
+- **Conectores:** cadastro de TOS, WMS, GOS, Receita, TMS etc., com pausa/retomada e **Testar conexão** (pastas no EDI por arquivo; chamada HTTP de verdade em REST/SOAP/webhook; os demais protocolos dizem que o teste não está disponível daqui). Senhas não passam pela tela: só o nome da credencial.
+- **Mensagens com sistemas e filas do broker:** mostram o que os conectores registram (fila, falhas, DLQ), com **recolocar na fila** e **descartar** (fica na auditoria). Sem um conector desses trocando mensagens, os quadros dizem isso; nada é inventado.
+- **Arquivos de exemplo:** `bash scripts/edi-exemplos/copiar.sh` copia 3 arquivos (um com 6 mensagens e um erro de porto, um quebrado e um da Atlântico Sul) para as pastas do seed; depois é só clicar em **Buscar arquivos agora**.
+
+### Gate – console do operador (menu Gate)
+
+Permissões: operar `gate.operate` · liberar com ressalva `gate.override` (administrador e supervisor).
+
+- **Pistas:** as áreas "gate de entrada" e "gate de saída" do cadastro de áreas. Pista fora de operação aparece em vermelho com o motivo e não libera ninguém.
+- **Identificação:** QR Code do app (`DOCKA:…`), referência `AG-…` ou placa do cavalo. Abre a visita do caminhão no pré-gate e o agendamento passa a "No terminal".
+- **Fila:** na pista de entrada, os caminhões no pré-gate (com o tempo de espera e um sinal: tudo certo, adiantado, atrasado, fora da tolerância, carga bloqueada, no balcão); na pista de saída, os caminhões no pátio.
+- **Na pista:** as checagens do agendamento refeitas na hora real (motorista, CNH, Gate Pass, veículo, lista de bloqueio, carga, booking), mais:
+  - pontualidade: até 60 min adiantado e 30 min atrasado (fora disso, vermelho);
+  - janela do navio na hora da chegada (cutoff; respeita o "override cutoff" do booking);
+  - carga bloqueada não sai (retirada);
+  - conferência física de cada contêiner que passa carregado: número lido × agendado, lacre lido × esperado (exportação: o do agendamento; importação: o do pátio), avarias por parte (porta, teto, lateral, piso, furo, frontal, canto) e, na exportação, balança × VGM declarado (até 5%).
+- **Decisão:** verde → "Liberar entrada"; amarelo → "Liberar com ressalva"; vermelho → só "Liberar mesmo assim" de quem tem `gate.override`, com justificativa (fica no EIR e no histórico). Também "Enviar ao balcão" (geral, aduana, carga perigosa) e "Recusar" com motivo.
+- **Ao liberar:** EIR por contêiner (`EIR AAMM-00001`), avarias no relatório de avarias, pátio atualizado (exportação e vazio entram; importação e vazio retirado saem), aviso ao app do motorista com o destino, agendamento em "No terminal" → "Concluído" na saída.
+- **No-show automático:** agendamento cuja janela terminou há mais que a tolerância de atraso, sem o caminhão chegar.
+- **Movimentos:** últimas entradas, saídas, recusas e balcão, com entradas do dia, tempo médio no terminal, recusas e caminhões no pátio. Atualiza sozinho a cada 30 s.
+- As tolerâncias de cada terminal ficam em `facilities.settings` → `{"gate": {"earlyToleranceMin": 60, "lateToleranceMin": 30, "vgmTolerancePct": 5}}`.
+- Câmeras (OCR) e balança ainda são digitadas; quando houver integração, os mesmos campos passam a ser preenchidos pela leitura.
+
+### Agendamentos (menu Agendamentos)
+
+Caminhões agendados nas janelas do gate. Permissões: ver `appointments.view` · criar e remarcar `appointments.create` · cancelar `appointments.cancel`.
+
+- **Lista do dia:** filtros por instalação, dia, operação, transportadora e busca (referência, placa, contêiner, booking, BL, documento, motorista). Abas por situação com contagem: aguarda liberação, confirmados, a caminho, no terminal, concluídos, no-show, cancelados. Colunas: referência, janela, operação, transportadora/motorista, placas, unidade e documento, liberação (bloqueios da carga) e situação.
+- **Detalhe:** motorista, transportadora, placas, carga, QR Code do motorista, checagens, histórico (criado, remarcado, cancelado, mudanças de situação, com quem e por onde) e ações: reenviar QR Code, remarcar janela, conferir liberação de novo, marcar no-show (depois do fim da janela) e cancelar com motivo.
+- **Novo agendamento:** operação, transportadora, prioridade, carga conforme a operação (importação: contêiner + BL/DI; exportação: contêiner + booking, reefer/perigosa; retirada de vazio: booking; devolução: contêiner; carga solta e outras: descrição, volumes, peso), motorista, cavalo e carreta da transportadora, e as janelas do dia com as vagas. A conferência roda enquanto se preenche.
+- **Regras conferidas (no servidor, também ao gravar):**
+  - janela: fechada, já passou, lotada, só vagas de prioritários, cota da transportadora (restrição "cota por transportadora");
+  - motorista: vínculo com a transportadora, situação, cadastro aprovado, CNH na data da janela, integração de segurança, Gate Pass;
+  - veículo e carreta: bloqueados, CRLV vencido, de outra transportadora (aviso);
+  - lista de bloqueio do terminal (motorista, veículo ou transportadora);
+  - carreta: um contêiner de qualquer tamanho, ou no máximo **dois, só se os dois forem de 20'** (tipo ISO começando com 2). O tipo vem do formulário ou, em branco, do pátio;
+  - contêiner: dígito verificador ISO 6346, já em outro agendamento ativo, no pátio (aviso quando não está), bloqueios de carga (aduana, armador, pagamento…) → o agendamento fica **aguardando liberação**;
+  - navio: o booking leva à visita e ao armador; a janela inteira precisa estar entre a abertura do recebimento e o cutoff (seco, reefer ou perigoso, com o cutoff próprio do armador no VSA); na retirada de vazio, a liberação de vazios; na importação, o início da entrega. Booking que não está no Docka: escolha o navio.
+- Erros (✕) impedem o agendamento; avisos (!) não. Duas pessoas não pegam a última vaga ao mesmo tempo (a janela é travada ao gravar).
+- **Usuário de transportadora** (usuário com empresa no cadastro) vê e agenda só para a própria transportadora, sem prioridade e sem no-show.
+- Número `AG-000001` único por cliente. Avisos de criação, remarcação e cancelamento vão para a fila `notifications` (push para o motorista com usuário no app, no app para a transportadora).
+
+### Janelas do gate (Janelas › Janelas do gate)
+
+Capacidade e ocupação do gate por hora e tipo de operação (importação, exportação, vazios, carga solta, ova…). Permissões: ver `slots.view` · alterar `slots.manage`.
+
+- **Grade do dia:** uma linha por horário e uma coluna por tipo de operação, com "agendados/capacidade" e a ocupação em cores (< 60%, 60–84%, 85–99%, lotada, fechada). Janelas que já passaram ficam apagadas. Os tipos podem ser escondidos pelos botões acima da grade.
+- **Indicadores:** capacidade do dia, agendados e vagas livres, ocupação e janelas fechadas.
+- **Navios no dia:** visitas com recebimento aberto ou com abertura, cutoff ou início de retirada no dia. Os marcos também aparecem na coluna de horário da grade.
+- **Janela selecionada:** agendados, livres, ocupação, capacidade (+/− e salvar, ou "voltar ao modelo"), fechar com motivo / reabrir, avisar as transportadoras e a lista de agendamentos (placa, transportadora, contêineres, situação). A capacidade não pode ficar abaixo do que já está agendado.
+- **Modelo semanal:** para cada tipo de operação, os dias da semana, o horário (das/até, 24:00 = meia-noite), o tamanho da janela (15 min a 4 h), a capacidade, as vagas reservadas para prioritários e a vigência. Ao salvar, as janelas de hoje até 30 dias à frente são criadas ou acertadas. Janelas com ajuste manual, ou com mais agendados que a capacidade nova, não mudam. Dois horários do mesmo tipo não podem se sobrepor nos mesmos dias e vigência.
+- **Restrições:** fechamento, redução de capacidade ou cota por transportadora num período, para um tipo ou para todos, com motivo e aviso opcional às transportadoras. Aparecem como faixas acima da grade e podem ser removidas.
+- **No banco:** `sync_time_slots(instalação, de, até)` gera as janelas a partir do modelo; `v_time_slots` traz cada janela com a capacidade efetiva (restrições aplicadas) e as vagas livres; um gatilho em `appointments` mantém o número de agendados de cada janela. O agendamento vai usar esses três.
+- Os avisos vão para a fila `notifications` (canal no app, modelo `slot_notice`), um por usuário da transportadora, no idioma dele.
+
+### Programação de navios (Janelas › Programação de navios)
+
+Visitas dos navios ao terminal, com os campos de uma Vessel Visit do Navis N4. Permissões: ver `vessels.view` · alterar `vessels.manage`.
+
+- **Plano de atracação:** cada berço é uma linha e o tempo corre para a direita (7, 14 ou 30 dias). A barra fica na altura dos cabeços ocupados. Tracejada = previsto, cheia = atracado de fato. Clique na barra para abrir a visita.
+- **Lista:** abas por fase (Em andamento, Atracados, Concluídos, Fechados, Cancelados, Todos), busca por visita, navio, IMO ou viagem, e situação do recebimento de exportação (aberto até / abre em / encerrado).
+- **Visita:** referência (sugerida a partir do navio + viagem de saída), classificação (longo curso, feeder, barcaça), armador, serviço, viagens e call numbers, próxima instalação e as marcas *sem acesso de clientes*, *common carrier* e *dray off*.
+- **Horários:** ETA/ETB/ETD, publicados, ATA/ATD, fora do porto, prático, início/fim da operação, fim da descarga e terno. Ao avançar a fase, o horário real em branco é preenchido sozinho.
+- **Janelas do gate:** abertura do recebimento, cutoff seco, reefer e perigoso (em branco = vale o seco), retirada de vazios, deadlines de VGM e documentos, início da retirada de importação e primeiro dia livre. A tabela **Situação do gate agora** mostra, por armador, o que o gate libera ou recusa neste momento.
+- **Armadores (VSA):** cada armador com as próprias viagens e, se precisar, as próprias datas de janela.
+- **Atracação:** berço, bordo, cabeços de proa e popa, horários previstos e reais. Mudança de berço entra como atracação nº 2. Avisa conflito com outra visita no mesmo berço, nos mesmos cabeços e horários.
+- **Fases:** Criada → A caminho → Chegou → Em operação → Operação concluída → Partiu → Fechada → Arquivada, ou Cancelada (não deixa cancelar visita com bookings). Uma visita pode ser **travada** com motivo; travada, ou a partir de Operação concluída, o gate não recebe carga.
+- **Berços** são cadastrados em *Cadastros › Áreas e pistas*, tipo "Cais / berço", com comprimento e faixa de cabeços. **Serviços marítimos** (linhas regulares) ficam em *Cadastros › Serviços marítimos*.
+- A regra do gate fica no banco: `vessel_gate_check(visita, armador, tipo, quando, override_cutoff)` devolve vazio (liberado) ou o motivo. O agendamento vai usar essa função.
+
+### Regras de usuários e perfis
+
+- **Sem escalada de privilégio:** ninguém concede a outra pessoa, nem coloca num perfil, uma permissão que o próprio perfil não tem.
+  - A exceção são os acessos externos: portal da transportadora e app do motorista.
+  - Isso é conferido na API.
+- **Proteção contra erros contra si mesmo:** ninguém desativa o próprio usuário nem altera os próprios perfis.
+- **Perfis do sistema:** são iguais para todos os clientes e o banco não deixa nenhum cliente alterá-los (migração 010).
+- **Novo usuário:**
+  - recebe uma **senha temporária**, mostrada uma única vez para o administrador repassar;
+  - no primeiro acesso, o sistema exige a troca, seguindo a política do cliente: tamanho, maiúscula/minúscula, número, símbolo e diferente das últimas 5 senhas.
+- **Senha vencida:** se a política tiver validade de senha, a troca também é pedida na entrada.
+- **Minha senha:** cada pessoa troca a própria senha no menu do usuário. As sessões dela em outros aparelhos são encerradas.
+
+### Regras de motoristas
+
+- **Brasileiros:** o CPF é obrigatório e validado pelos dígitos. A CNH também é validada pelos dígitos. O número de telefone precisa ter DDD.
+- **Estrangeiros** (Mercosul e outros): informam o tipo e o número do documento do país, e a habilitação estrangeira não passa pela validação brasileira.
+- **Aprovação:** para aprovar, é preciso que a CNH enviada esteja aprovada e dentro da validade.
+- **Reprovação:** reprovar a CNH reprova o motorista.
+- **Volta para análise:** acontece quando chega uma CNH nova, ou quando o número, a categoria ou a validade da CNH são alterados.
+- **Categoria da CNH:** categorias que não permitem dirigir caminhão (A, B, AB) geram um aviso na tela.
+
+### Arquivos enviados
+
+- **Onde ficam:** em `STORAGE_DIR`, numa pasta por cliente, nunca numa pasta pública.
+- **Entrega:** só a API entrega o arquivo, depois de conferir a sessão, a permissão e o cliente.
+- **Tipo do arquivo:** é conferido pelo conteúdo, e não pelo nome. São aceitos PDF, JPG, PNG e WEBP, com até 10 MB.
+- **Produção:** coloque `STORAGE_DIR` fora da pasta do código e inclua essa pasta no backup.
+
+## Como funciona o login
+
+- **Senha:** guardada só como hash argon2id.
+  - Quando a resposta é de erro, ela não revela se o e-mail existe.
+  - Após 5 erros, a conta fica bloqueada por 15 minutos e um alerta de segurança é gerado. Os limites vêm de `security_policies` e são configuráveis por cliente.
+- **Sessão:** fica num cookie `HttpOnly` e `SameSite=Lax`, que o JavaScript da página não consegue ler.
+  - No banco fica só o SHA-256 do cookie.
+  - A sessão expira por inatividade (30 min) ou por tempo máximo (12 h).
+  - Com "Manter conectado", a sessão dura 14 dias.
+  - "Sair" encerra a sessão no servidor, não só no navegador.
+- **Instalação e perfil:** escolhidos depois da senha. As permissões vêm do perfil escolhido. Por exemplo, `registry.view` permite ver cadastros e `registry.manage` permite alterá-los.
+- **Dois usuários de banco:**
+  - `auth_user` (papel `app_auth`) acessa só as tabelas de login. Ele precisa achar o e-mail antes de saber de qual cliente é.
+  - `api_user` (papel `app_runtime`) faz todo o resto, sempre filtrado pelo cliente da sessão.
+- **Proxy:** a web repassa `/api/*` para a API, então o navegador só conversa com um endereço. Em produção, a API não precisa ficar exposta.
+- **Ainda não implementado:**
+  - **Verificação em duas etapas.** Se a política do cliente exigir (`mfa_required`, padrão `true`), o login é **recusado** com aviso. O seed desliga essa exigência só para os clientes de teste.
+  - SSO e envio de SMS (o código do motorista fica na Caixa de saída enquanto não houver provedor).
+
+## Testes
+
+```bash
+npm test -w @docka/shared                 # CNPJ e validações
+npm run test:e2e -w @docka/api            # login, permissões, empresas e isolamento (com a API rodando)
+DATABASE_ADMIN_URL=postgres://postgres:SENHA@localhost:5432/docka npm run test:e2e -w @docka/api   # inclui o teste de bloqueio
+npm run check:i18n                        # os 3 idiomas com as mesmas chaves
+```
+
+Os testes de ponta a ponta **criam registros de teste** (motoristas "José Carlos Teste", veículos com placa aleatória…). Rode-os só no banco de desenvolvimento.
+
+## Idiomas
+
+- **Textos:** vêm de `packages/i18n/build_catalogs.py`. Ele gera os três `.json` e garante que todos tenham as mesmas chaves.
+- **Erros da API:** saem como `{ code, message, fields }`, com a mensagem já traduzida conforme o `Accept-Language`.
+- **Preferência do usuário:** o idioma escolhido no cabeçalho fica gravado em `users.locale` e vale também para e-mails e avisos.
+
+## Produção (Hostinger VPS)
+
+- **API e web:** dois processos Node com PM2, atrás do Nginx com HTTPS.
+- **Proxy:** o Nginx só precisa encaminhar para a web (porta 3100), porque a web já repassa `/api`.
+- **`apps/api/.env`:**
+  - use `COOKIE_SECURE=true`;
+  - troque as senhas de `api_user` e `auth_user`;
+  - nunca rode `scripts/dev-seed.sql`, porque ele cria usuários com senha conhecida.
+- **`apps/web/.env.local`:** remova `SHOW_DEV_HINT`.

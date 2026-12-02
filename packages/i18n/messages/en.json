@@ -1,0 +1,4785 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "discard": "Discard changes",
+    "confirm": "Confirm",
+    "back": "Back",
+    "close": "Close",
+    "new": "New",
+    "edit": "Edit",
+    "delete": "Delete",
+    "search": "Search",
+    "filters": "Filters",
+    "all": "All",
+    "export": "Export CSV",
+    "import": "Import spreadsheet",
+    "details": "Details",
+    "history": "History",
+    "actions": "Actions",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "yes": "Yes",
+    "no": "No",
+    "loading": "Loading…",
+    "noResults": "No results match these filters.",
+    "today": "Today",
+    "last7": "7 days",
+    "last30": "30 days",
+    "pagination": "{from}–{to} of {total}",
+    "previous": "Previous",
+    "next": "Next",
+    "updatedAt": "Updated at {time}",
+    "sampleData": "Sample data.",
+    "language": "Language",
+    "signOut": "Sign out",
+    "unsavedChanges": "You have unsaved changes.",
+    "savedChanges": "{count, plural, one {# change saved} other {# changes saved}}.",
+    "readOnly": "Read-only",
+    "expired": "Expired",
+    "expiresIn": "{days, plural, =0 {Expires today} one {Expires in # day} other {Expires in # days}}",
+    "expiredDaysAgo": "{days, plural, one {Expired # day ago} other {Expired # days ago}}",
+    "remove": "Remove",
+    "none": "None",
+    "refresh": "Refresh",
+    "period": "Period",
+    "periods": {
+      "today": "Today",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "90d": "Last 90 days"
+    },
+    "saved": "Changes saved.",
+    "yesShort": "Yes",
+    "noShort": "No"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "slots": "Time slots",
+    "vessels": "Vessels and bookings",
+    "appointments": "Appointments",
+    "gate": "Gate",
+    "warehouse": "Warehouse",
+    "vehicles": "Vehicles",
+    "liquidBulk": "Liquid bulk",
+    "dryBulk": "Dry bulk",
+    "rail": "Rail",
+    "integrations": "Integrations",
+    "registry": "Master data",
+    "reports": "Reports",
+    "registryDrivers": "Drivers",
+    "switchRole": "Switch role",
+    "myPassword": "My password",
+    "portal": "My carrier",
+    "myNotifications": "Notifications"
+  },
+  "units": {
+    "tons": "{value} t",
+    "cubicMeters": "{value} m³",
+    "teu": "{value} TEU",
+    "minutes": "{count, plural, one {# min} other {# min}}",
+    "trucks": "{count, plural, one {# truck} other {# trucks}}",
+    "freeSpots": "{count, plural, one {# free spot} other {# free spots}}"
+  },
+  "status": {
+    "appointment": {
+      "requested": "Requested",
+      "pending_release": "Awaiting release",
+      "confirmed": "Confirmed",
+      "en_route": "En route",
+      "arrived": "On terminal",
+      "completed": "Completed",
+      "no_show": "No-show",
+      "cancelled": "Cancelled"
+    },
+    "release": {
+      "released": "Released",
+      "customs": "Customs hold",
+      "line": "Shipping line hold",
+      "payment": "Payment pending"
+    },
+    "area": {
+      "available": "Available",
+      "in_use": "In use",
+      "maintenance": "Under maintenance",
+      "blocked": "Blocked"
+    },
+    "slot": {
+      "full": "Full",
+      "closed": "Closed"
+    },
+    "document": {
+      "pending": "To review",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "edi": {
+      "processed": "Processed",
+      "partial": "Partial",
+      "rejected": "Rejected",
+      "awaiting_ack": "Awaiting acknowledgement"
+    },
+    "message": {
+      "acked": "Acknowledged",
+      "failed": "Retrying",
+      "dead_letter": "DLQ"
+    }
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Use your company email and password.",
+    "email": "Email",
+    "password": "Password",
+    "forgotLink": "Forgot password",
+    "remember": "Keep me signed in on this computer",
+    "submit": "Sign in",
+    "sso": "Sign in with company SSO",
+    "firstAccess": "First access / invitation",
+    "driver": "I'm a driver",
+    "invalid": "Incorrect email or password. {left, plural, one {# attempt} other {# attempts}} left before lockout.",
+    "capsLock": "Caps Lock may be on.",
+    "mfa": {
+      "title": "Two-step verification",
+      "app": "Enter the code from your authenticator app.",
+      "sms": "We sent a code by text message to the phone ending in {last4}.",
+      "code": "6-digit code",
+      "trust": "Trust this device for {days} days",
+      "verify": "Verify",
+      "resend": "Resend code",
+      "recovery": "Use a recovery code",
+      "invalid": "Invalid or expired code. Check it and try again."
+    },
+    "select": {
+      "hello": "Hi, {name}",
+      "subtitle": "Choose the facility and role for this session.",
+      "enter": "Enter {facility}",
+      "lastAccess": "Last access: {date} at {time}, from {place}.",
+      "notMe": "This wasn't me",
+      "facility": "Facility",
+      "role": "Role",
+      "allFacilities": "No facility set",
+      "firstAccess": "This is your first sign-in.",
+      "unknownPlace": "unknown location"
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "text": "Enter your account email. If it is registered, we will send you a link to create a new password.",
+      "sent": "Check your email",
+      "submit": "Send link",
+      "back": "Back to sign in",
+      "sentText": "If {email} has a Docka account, the link will arrive in a few minutes.",
+      "sentHint": "Didn't get it? Check your spam folder. The link works once and for a limited time; if it expires, ask for another."
+    },
+    "reset": {
+      "title": "Set a new password",
+      "rule": {
+        "length": "At least {min} characters",
+        "case": "One uppercase and one lowercase letter",
+        "digit": "A number",
+        "symbol": "A symbol (!@#$…)",
+        "history": "Different from your last {n} passwords"
+      },
+      "mismatch": "Passwords don't match.",
+      "weak": "The new password doesn't meet the rules below.",
+      "reused": "This password was used before. Choose one different from the last {n}.",
+      "wrongCurrent": "Current password is incorrect."
+    },
+    "locked": {
+      "title": "Access temporarily locked",
+      "text": "We detected {attempts} incorrect password attempts. For security, access is locked for {minutes} minutes.",
+      "retry": "Try again in {minutes, plural, one {# minute} other {# minutes}} or contact your administrator."
+    },
+    "terms": "I have read and accept the Terms of Use and the Privacy Policy.",
+    "invalidGeneric": "Incorrect email or password.",
+    "disabled": "This account is disabled. Contact your system administrator.",
+    "noRole": "Your account has no access role yet. Contact your administrator.",
+    "mfaUnavailable": "Your company requires two-step verification, which is not yet available in this version. Contact your administrator.",
+    "ipBlocked": "Access is not allowed from this network.",
+    "signedOut": "You have signed out.",
+    "chooseTenant": {
+      "title": "Choose the company",
+      "text": "Your email has access to more than one company in Docka."
+    },
+    "brandTagline": "Truck scheduling for port terminals, warehouses and yards.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "devHint": "Development environment · ana@docka.dev · Docka@2026!",
+    "change": {
+      "titleFirst": "Create your password",
+      "titleExpired": "Your password expired",
+      "textFirst": "{name}, this is your first sign-in. Replace the temporary password with your own.",
+      "textExpired": "{name}, for security your company requires a periodic password change.",
+      "new": "New password",
+      "confirm": "Repeat the new password",
+      "submit": "Save password and sign in"
+    }
+  },
+  "slots": {
+    "title": "Time slot control",
+    "capacity": "Capacity (trucks/hour)",
+    "booked": "Booked",
+    "free": "Free",
+    "occupancy": "Occupancy",
+    "closeSlot": "Close slot",
+    "reopenSlot": "Reopen slot",
+    "notifyCarriers": "Notify carriers",
+    "weeklyTemplate": "Edit weekly template",
+    "subtitle": "Gate capacity and occupancy by hour and operation type.",
+    "today": "Today",
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "newConstraint": "Restriction",
+    "kpi": {
+      "capacity": "Capacity today",
+      "unit": "trucks",
+      "freeCount": "{count} free",
+      "closed": "Closed slots",
+      "constraints": "active restrictions: {count}"
+    },
+    "typesFilter": "Operation types",
+    "legend": {
+      "low": "< 60%",
+      "mid": "60–84%",
+      "high": "85–99%",
+      "full": "Full",
+      "closed": "Closed",
+      "past": "Past"
+    },
+    "hour": "Time",
+    "cell": {
+      "closed": "Closed",
+      "reduced": "Reduced to {count}",
+      "override": "Capacity set by hand",
+      "aria": "{type}, {hour}: {booked} of {capacity} booked",
+      "ariaClosed": "{type}, {hour}: closed"
+    },
+    "empty": {
+      "noTemplates": "This facility has no weekly template yet. Create one to generate slots.",
+      "noSlots": "No slots on this day: the weekly template has no hours for it."
+    },
+    "vessels": {
+      "title": "Vessels today",
+      "receivingOpen": "receiving open",
+      "receivingClosed": "receiving closed",
+      "locked": "locked",
+      "cutoffAt": "cutoff {date}",
+      "events": {
+        "beginReceive": "receiving opens",
+        "dryCutoff": "dry cutoff",
+        "reeferCutoff": "reefer cutoff",
+        "hazardCutoff": "hazardous cutoff",
+        "emptyPickup": "empty pickup opens",
+        "beginDelivery": "import delivery begins"
+      },
+      "open": "Open in vessel schedule"
+    },
+    "panel": {
+      "title": "Selected slot",
+      "pick": "Click a slot in the grid to see its appointments and adjust capacity.",
+      "priority": "Reserved for priority: {count}",
+      "template": "weekly template: {count}",
+      "noTemplate": "outside the weekly template",
+      "override": "Capacity set by hand; the weekly template won't change this slot.",
+      "reset": "Back to template",
+      "saveCapacity": "Save capacity",
+      "capacitySaved": "Slot capacity saved.",
+      "resetDone": "Slot is back on the weekly template.",
+      "closedBy": "Closed: {reason}",
+      "closedByConstraint": "Closed by restriction: {reason}",
+      "reduced": "A restriction limits this slot to {count} trucks.",
+      "closeReason": "Reason for closing",
+      "closed": "{count, plural, =0 {Slot closed.} one {Slot closed. The existing appointment stays: notify the carrier.} other {Slot closed. The # existing appointments stay: notify the carriers.}}",
+      "reopened": "Slot reopened.",
+      "past": "This slot is over and can't be changed.",
+      "notifyMessage": "Message to carriers",
+      "notifyPlaceholder": "E.g. queue at the gate, arrive at your booked time.",
+      "notified": "{companies, plural, =0 {No carrier has upcoming appointments in this slot.} one {Notice sent to 1 carrier (users notified: {users}).} other {Notice sent to # carriers (users notified: {users}).}}",
+      "appointments": "Appointments in this slot",
+      "noAppointments": "No appointments in this slot.",
+      "priorityBadge": "Priority"
+    },
+    "apptStatus": {
+      "requested": "Requested",
+      "pending_release": "Awaiting release",
+      "confirmed": "Confirmed",
+      "en_route": "En route",
+      "arrived": "At terminal",
+      "in_process": "In process",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "no_show": "No-show",
+      "rejected": "Rejected"
+    },
+    "constraintTypes": {
+      "closure": "Closure",
+      "capacity_reduction": "Capacity reduction",
+      "company_quota": "Carrier quota",
+      "vessel_cutoff": "Vessel cutoff"
+    },
+    "constraints": {
+      "title": "New restriction",
+      "subtitle": "A closure or limit for a period: maintenance, rain, gate queue, a carrier's quota.",
+      "save": "Create restriction",
+      "created": "Restriction created. Slots affected: {count}.",
+      "overbooked": "Note: {count} slots now have more appointments than the new capacity.",
+      "remove": "Remove",
+      "removeConfirm": "Remove the restriction \"{reason}\"? Slots go back to normal capacity.",
+      "removed": "Restriction removed.",
+      "toValue": "{count} per slot",
+      "by": "by {name}"
+    },
+    "fields": {
+      "constraintType": "Restriction type",
+      "operationTypeId": "Operation type",
+      "allTypes": "All types",
+      "companyId": "Carrier",
+      "startsAt": "Start",
+      "endsAt": "End",
+      "value": "Trucks per slot",
+      "reason": "Reason",
+      "notifyAffected": "Notify carriers with appointments in the period",
+      "weekdays": "Weekdays",
+      "startTime": "From",
+      "endTime": "To",
+      "slotMinutes": "Slot length",
+      "capacity": "Capacity (trucks per slot)",
+      "priorityReserved": "Reserved for priority",
+      "validFrom": "Valid from",
+      "validTo": "Valid until",
+      "active": "Active",
+      "notes": "Notes"
+    },
+    "hints": {
+      "closure": "No new bookings in the period. Existing appointments stay.",
+      "reduction": "Each slot in the period is capped at this many trucks.",
+      "quota": "How many of this carrier's trucks fit in each slot. Applies to new bookings.",
+      "endTime": "Use 24:00 to run until midnight. To run overnight, create two entries (22:00–24:00 and 00:00–06:00).",
+      "priorityReserved": "Places only priority appointments can use."
+    },
+    "templates": {
+      "title": "Weekly template",
+      "subtitle": "Slots from today to 30 days ahead follow the template. Slots booked above the new capacity or set by hand don't change.",
+      "new": "New entry",
+      "none": "No entries in the weekly template.",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this entry? Future slots without appointments are removed from the grid.",
+      "saved": "Template saved. Slots created: {created}, updated: {updated}, removed: {removed}.",
+      "inactive": "Inactive",
+      "validFromTo": "{from} to {to}",
+      "validFromOnly": "from {from}",
+      "perSlot": "{count} per slot",
+      "priority": "{count} priority"
+    },
+    "minutes": "{count} min",
+    "weekdays": {
+      "0": "Sun",
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat"
+    },
+    "errors": {
+      "notFound": "Slot not found.",
+      "templateNotFound": "Template entry not found.",
+      "constraintNotFound": "Restriction not found or already removed.",
+      "past": "This slot is over and can't be changed.",
+      "belowBooked": "The slot already has {booked} appointments; capacity can't go below that.",
+      "overlap": "There is already an entry for this type from {from} to {to} on the same days and dates.",
+      "hours": "End must be after start.",
+      "span": "The period must be a multiple of the slot length.",
+      "priority": "Reserved places can't exceed capacity.",
+      "validTo": "End date must be after the start date.",
+      "weekdays": "Pick at least one day.",
+      "reason": "Enter a reason (at least 3 characters).",
+      "message": "Write the message (at least 3 characters).",
+      "period": "End must be after start.",
+      "periodTooLong": "The period can be at most 92 days."
+    }
+  },
+  "appointments": {
+    "new": "New appointment",
+    "reference": "Reference",
+    "slot": "Slot",
+    "operation": "Operation",
+    "carrier": "Carrier",
+    "driver": "Driver",
+    "plates": "Plates",
+    "unit": "Unit",
+    "release": "Release",
+    "resendQr": "Resend QR code",
+    "callDriver": "Call driver",
+    "reschedule": "Reschedule",
+    "confirm": "Confirm appointment",
+    "pickSlot": "Pick a slot before confirming.",
+    "title": "Appointments",
+    "subtitle": "Trucks booked into gate slots.",
+    "count": "{count, plural, =0 {No appointments this day} one {1 appointment this day} other {# appointments this day}}",
+    "search": "Reference, plate, container, booking, document or driver",
+    "allOps": "All",
+    "allCarriers": "All",
+    "empty": "No appointments match these filters.",
+    "columns": {
+      "carrierDriver": "Carrier / driver",
+      "status": "Status"
+    },
+    "tabs": {
+      "all": "All",
+      "pending": "Awaiting release",
+      "confirmed": "Confirmed",
+      "en_route": "En route",
+      "onSite": "At terminal",
+      "completed": "Completed",
+      "no_show": "No-show",
+      "cancelled": "Cancelled"
+    },
+    "released": "Released",
+    "holds": {
+      "customs": "Customs hold",
+      "shipping_line": "Line hold",
+      "payment": "Payment pending",
+      "mapa": "MAPA hold",
+      "anvisa": "Anvisa hold",
+      "damage": "Damage",
+      "other": "Hold"
+    },
+    "detail": {
+      "title": "Appointment",
+      "opSlot": "{op} · slot {slot}",
+      "docs": "Documents",
+      "eta": "ETA",
+      "priority": "Priority",
+      "notes": "Notes",
+      "created": "Created by {name} ({via}) on {date}",
+      "rescheduled": "{count, plural, one {rescheduled once} other {rescheduled # times}}",
+      "checks": "Checks",
+      "history": "History",
+      "cargo": "Cargo",
+      "qr": "Driver QR code",
+      "qrHint": "The driver shows this code at the gate. Valid for this visit only.",
+      "cancelReason": "Cancelled: {reason}",
+      "pick": "Click an appointment to see its details."
+    },
+    "via": {
+      "web": "portal",
+      "operator": "operator",
+      "app": "app",
+      "api": "integration"
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "cancelReason": "Reason for cancelling",
+      "cancelConfirm": "Cancel appointment",
+      "noShow": "Mark no-show",
+      "noShowConfirm": "Mark {ref} as no-show? The truck didn't come in its slot.",
+      "revalidate": "Check release again",
+      "keep": "Back"
+    },
+    "done": {
+      "qrResent": "QR code resent to the driver.",
+      "cancelled": "Appointment cancelled.",
+      "noShow": "Marked as no-show.",
+      "rescheduled": "Appointment rescheduled to {slot}.",
+      "revalidated": "Release checked: {status}.",
+      "created": "Appointment {ref} created for {slot}. QR code sent to the driver.",
+      "createdPending": "Appointment {ref} created for {slot}, awaiting cargo release."
+    },
+    "events": {
+      "created": "Appointment created",
+      "rescheduled": "Rescheduled: {from} → {to}",
+      "cancelled": "Cancelled: {reason}",
+      "qrSent": "QR code resent",
+      "status": "{from} → {to}"
+    },
+    "sources": {
+      "web": "portal",
+      "operator": "operator",
+      "app": "driver app",
+      "api": "integration",
+      "gate": "gate",
+      "system": "system"
+    },
+    "form": {
+      "title": "New appointment",
+      "rescheduleTitle": "Reschedule {ref}",
+      "priority": "Priority appointment (uses reserved places)",
+      "cargo": "Cargo",
+      "truck": "Driver and vehicle",
+      "containerNumber": "Container",
+      "isoType": "ISO type",
+      "bookingNumber": "Booking",
+      "blNumber": "B/L",
+      "customsDocType": "Document",
+      "customsDocNumber": "Document number",
+      "isReefer": "Reefer",
+      "isDangerous": "Dangerous goods",
+      "imoClass": "IMO class",
+      "unNumber": "UN number",
+      "description": "Cargo description",
+      "packages": "Packages",
+      "grossWeightKg": "Gross weight (kg)",
+      "addContainer": "Second 20' container",
+      "removeItem": "Remove",
+      "optional": "optional",
+      "emptyPickupHint": "The empty container can be assigned at the gate.",
+      "vessel": "Vessel (visit)",
+      "vesselHint": "Only when the booking isn't in Docka yet.",
+      "chooseVessel": "Choose the vessel",
+      "day": "Day",
+      "slots": "Available slots",
+      "slotFree": "{count, plural, one {1 place} other {# places}}",
+      "noSlots": "No slots this day for this operation.",
+      "slotReasons": {
+        "closed": "closed",
+        "past": "past",
+        "full": "full",
+        "priorityOnly": "priority only",
+        "quota": "quota used",
+        "notFound": "—"
+      },
+      "vesselReasons": {
+        "afterCutoff": "after cutoff",
+        "beforeBeginReceive": "before receiving opens",
+        "beforeEmptyPickup": "before release",
+        "beforeBeginDelivery": "before delivery",
+        "phaseBlocked": "vessel closed",
+        "locked": "visit locked",
+        "notFound": "—"
+      },
+      "vehicle": "Tractor (plate)",
+      "trailer": "Trailer",
+      "noTrailer": "No trailer",
+      "noDrivers": "The carrier has no linked drivers.",
+      "validation": "Validation",
+      "checking": "Checking…",
+      "fillToCheck": "Fill in cargo, driver and vehicle to validate.",
+      "willBePending": "It will be created awaiting cargo release.",
+      "bookingInfo": "{line} · {vessel} · cutoff {cutoff}",
+      "isoHint": "Two containers only if both are 20' (ISO type starting with 2).",
+      "isoFromYard": "blank = the yard's",
+      "sealNumber": "Line seal",
+      "vgmKg": "Declared VGM (kg)"
+    },
+    "resourceStatus": {
+      "pending": "identity pending",
+      "rejected": "rejected",
+      "expired": "expired",
+      "suspended": "suspended",
+      "blocked": "blocked"
+    },
+    "checks": {
+      "slot": {
+        "ok": "Slot has {free} places for this carrier",
+        "closed": "Slot closed",
+        "past": "The slot is over",
+        "full": "Slot full",
+        "priorityOnly": "Only priority places left",
+        "quota": "Carrier quota for this slot used up ({quota})",
+        "notFound": "Slot not found"
+      },
+      "company": {
+        "inactive": "Carrier suspended or inactive"
+      },
+      "driver": {
+        "notLinked": "Driver not linked to the carrier",
+        "inactive": "Driver suspended or blocked",
+        "identityRejected": "Driver registration rejected or expired",
+        "identityPending": "Driver registration not approved yet",
+        "identityOk": "Driver registration approved",
+        "cnhMissing": "License expiry not on file",
+        "cnhExpired": "License expired on {date}",
+        "cnhExpiring": "License expires on {date}",
+        "cnhOk": "License valid until {date}",
+        "complianceMissing": "Induction pending: {items}",
+        "complianceOk": "Safety induction up to date",
+        "gatePassOk": "Gate pass {number} active",
+        "gatePassMissing": "No active gate pass at this terminal"
+      },
+      "vehicle": {
+        "blocked": "Vehicle {plate} blocked",
+        "crlvExpired": "{plate} registration expired on {date}",
+        "ok": "Vehicle {plate} OK",
+        "otherCompany": "Vehicle {plate} belongs to another carrier"
+      },
+      "trailer": {
+        "blocked": "Trailer {plate} blocked"
+      },
+      "blocklist": {
+        "driver": "Driver on the blocklist: {reason}",
+        "vehicle": "Vehicle on the blocklist: {reason}",
+        "company": "Carrier on the blocklist: {reason}",
+        "none": "No blocklist entries"
+      },
+      "unit": {
+        "duplicate": "{container} is already on appointment {ref}",
+        "inYard": "{container} in the yard · {location}",
+        "notInYard": "{container} not found in the yard (checked at the gate)"
+      },
+      "hold": {
+        "customs": "{container}: customs hold {ref}",
+        "shipping_line": "{container}: line hold {ref}",
+        "payment": "{container}: payment pending {ref}",
+        "mapa": "{container}: MAPA hold {ref}",
+        "anvisa": "{container}: Anvisa hold {ref}",
+        "damage": "{container}: damage {ref}",
+        "other": "{container}: hold {ref}"
+      },
+      "release": {
+        "ok": "No cargo holds"
+      },
+      "booking": {
+        "found": "Booking {booking} · {line} · {vessel}",
+        "inactive": "Booking {booking} cancelled or closed",
+        "otherFacility": "Booking {booking} is for another terminal's vessel",
+        "notFound": "Booking {booking} isn't in Docka: the chosen vessel's window applies",
+        "needVessel": "Booking {booking} isn't in Docka: choose the vessel"
+      },
+      "vessel": {
+        "ok": "{vessel}: within the vessel window",
+        "pickSlot": "{vessel}: pick a slot to check the cutoff",
+        "afterCutoff": "{vessel}: the slot is after cutoff",
+        "beforeBeginReceive": "{vessel}: receiving isn't open yet in that slot",
+        "beforeEmptyPickup": "{vessel}: empty pickup not open yet",
+        "beforeBeginDelivery": "{vessel}: import delivery hasn't started",
+        "phaseBlocked": "{vessel}: the vessel no longer receives cargo",
+        "locked": "{vessel}: visit locked",
+        "notFound": "{vessel}: visit not found"
+      }
+    },
+    "errors": {
+      "isoRequired": "Enter the ISO type: with two containers on the trailer, both must be 20'.",
+      "onlyTwenty": "Two containers on one trailer only if both are 20'.",
+      "isoType": "Invalid ISO type (e.g. 22G1).",
+      "notFound": "Appointment not found.",
+      "blocked": "Can't book: see the checks in red.",
+      "noSlot": "Pick a slot.",
+      "slotMismatch": "The slot isn't for this terminal or operation type.",
+      "tooManyItems": "Too many items for this operation type.",
+      "sameContainer": "Container repeated.",
+      "noItems": "Enter the cargo.",
+      "notUpcoming": "This appointment is no longer active.",
+      "noShowEarly": "No-show can only be marked after the slot ends."
+    }
+  },
+  "warehouse": {
+    "title": "Warehouse – breakbulk and CFS",
+    "subtitle": "Bonded area · deliveries, pick-ups, stuffing and unstuffing",
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "newJob": "New job",
+    "noWarehouse": "No facility has a warehouse yet. Add a warehouse area under Master data › Facilities.",
+    "created": "Job {job} created.",
+    "kpi": {
+      "jobs": "Jobs today",
+      "jobsNote": "{count, plural, =0 {none done} one {# done} other {# done}}",
+      "running": "In progress",
+      "runningNote": "{count, plural, =0 {no docks busy} one {at # dock} other {at # docks}}",
+      "waitingDock": "Waiting for a dock",
+      "waitingDockNote": "scheduled without a dock",
+      "blocked": "Blocked",
+      "blockedNote": "Customs, payment or manual hold",
+      "occupancy": "Warehouse occupancy",
+      "occupancyNote": "{used} of {total} locations in use",
+      "yard": "Reserved yard",
+      "yardNote": "{count, plural, =0 {no free slots} one {# free slot} other {# free slots}}"
+    },
+    "docks": {
+      "title": "Docks",
+      "running": "In operation",
+      "reserved": "Reserved",
+      "free": "Free",
+      "blocked": "Blocked",
+      "kind": {
+        "truck": "truck",
+        "container": "container"
+      },
+      "reservedAt": "Reserved {time}",
+      "blockAsk": "Block dock",
+      "block": "Block for maintenance",
+      "unblock": "Release dock",
+      "reason": "Reason (e.g. dock leveller under repair)",
+      "blockedMsg": "Dock {dock} blocked; its reservations went back to no dock.",
+      "freedMsg": "Dock {dock} released."
+    },
+    "tabs": {
+      "all": "All",
+      "scheduled": "Scheduled",
+      "running": "In progress",
+      "done": "Done"
+    },
+    "jobs": {
+      "title": "Today's jobs",
+      "empty": "No jobs on this day. Add one with \"New job\".",
+      "time": "Time",
+      "job": "Job",
+      "cargo": "Cargo",
+      "client": "Client",
+      "unit": "Vehicle / container",
+      "dock": "Dock",
+      "progress": "Progress",
+      "status": "Status",
+      "selected": "Selected job",
+      "cold": "cold",
+      "doc": "Document",
+      "position": "Position",
+      "destination": "Destination in the warehouse",
+      "origin": "Origin in the warehouse",
+      "team": "Team",
+      "blockedTitle": "Blocked:",
+      "doneAt": "Done at {time}."
+    },
+    "types": {
+      "receive": "Delivery",
+      "deliver": "Pick-up",
+      "stuff": "Stuffing",
+      "unstuff": "Unstuffing"
+    },
+    "states": {
+      "scheduled": "Scheduled",
+      "running": "In progress",
+      "done": "Done",
+      "blocked": "Blocked",
+      "cancelled": "Cancelled"
+    },
+    "uoms": {
+      "vol": "packages",
+      "pallet": "pallets",
+      "kg": "kg",
+      "t": "t",
+      "un": "units"
+    },
+    "blocks": {
+      "hold": "{type}",
+      "lot": "lot on hold: {type}"
+    },
+    "pos": {
+      "atDock": "At dock {dock}",
+      "yard": "Yard {slot}",
+      "left": "Done",
+      "expected": "On the way / pre-gate"
+    },
+    "truck": {
+      "expected": "On the way",
+      "pre_gate": "At the pre-gate",
+      "in_yard": "On terminal",
+      "completed": "Left the terminal"
+    },
+    "actions": {
+      "assign": "Assign a free dock:",
+      "noFreeDock": "no free dock of this type now",
+      "assigned": "Dock {dock} reserved for {job}.",
+      "unassign": "Remove from dock",
+      "unassigned": "{job} is back to no dock.",
+      "start": "Start at {dock}",
+      "started": "{job} started at {dock}.",
+      "vols": "Record packages",
+      "volsPlaceholder": "qty",
+      "volsDone": "{count} recorded.",
+      "finish": "Finish and release dock",
+      "finished": {
+        "receive": "{job} done: cargo stored at {area}; dock {dock} released.",
+        "unstuff": "{job} done: cargo put away at {area}; container empty; dock {dock} released.",
+        "deliver": "{job} done: cargo handed to the truck; dock {dock} released.",
+        "stuff": "{job} done: container stuffed, awaiting loading; dock {dock} released."
+      },
+      "block": "Hold",
+      "blockReason": "Reason for the hold",
+      "blockConfirm": "Hold job",
+      "blockedMsg": "{job} on hold.",
+      "unblock": "Release hold",
+      "unblocked": "Hold on {job} released.",
+      "cancel": "Cancel job",
+      "cancelReason": "Reason for cancelling",
+      "cancelConfirm": "Confirm cancellation",
+      "cancelled": "{job} cancelled."
+    },
+    "yard": {
+      "wait": "Awaiting unstuffing",
+      "atDock": "At the dock",
+      "customs": "Customs inspection",
+      "empty": "Empty for stuffing",
+      "emptyDone": "Empty after unstuffing",
+      "stuffed": "Stuffed · awaiting loading",
+      "other": "Other status",
+      "free": "Free slot",
+      "freeShort": "free",
+      "freeText": "Available for a warehouse container.",
+      "row": "Row {row}",
+      "position": "Slot {code}",
+      "openJob": "Open job {job}",
+      "pick": "Click a slot to see the container."
+    },
+    "drawer": {
+      "title": "New job",
+      "subtitle": "Deliveries and unstuffing create a new lot; pick-ups and stuffing use a stored lot.",
+      "type": "Job type",
+      "hint": {
+        "receive": "The client brings the cargo by truck; it is checked at the dock and stored.",
+        "deliver": "Stored cargo leaves on a truck (pick-up after release).",
+        "stuff": "Stored cargo goes into an empty container from the warehouse yard.",
+        "unstuff": "Cargo comes out of a warehouse-yard container and is stored."
+      },
+      "time": "Time",
+      "container": "Container in the warehouse yard",
+      "noContainer": "no container in that state in the yard",
+      "appointment": "Appointment (breakbulk)",
+      "noAppointment": "no appointment",
+      "plate": "Truck plate",
+      "newLot": "Cargo (new lot)",
+      "client": "Client",
+      "description": "Cargo description",
+      "descriptionHint": "e.g. steel coils",
+      "packaging": "Packaging",
+      "packagingHint": "boxes, bags, pallets…",
+      "docType": "Customs document",
+      "noDoc": "No document",
+      "docNumber": "Number",
+      "weight": "Gross weight (kg)",
+      "dangerous": "Dangerous goods (IMO)",
+      "imoClass": "IMO class",
+      "cold": "Needs cold storage",
+      "lot": "Stored lot",
+      "noLot": "no stored lots",
+      "onHand": "{count} on hand",
+      "qty": "Quantity",
+      "uom": "Unit",
+      "teamHint": "e.g. Team 2 · forklift E-04",
+      "notes": "Notes",
+      "save": "Create job"
+    },
+    "errors": {
+      "plate": "Invalid plate (e.g. ABC1D23).",
+      "jobNotFound": "Job not found.",
+      "container": {
+        "unstuff": "That container isn't waiting to be unstuffed.",
+        "stuff": "That container isn't empty for stuffing."
+      },
+      "containerBusy": "That container is already on job {job}.",
+      "lotNotStored": "That lot isn't stored in the warehouse.",
+      "notEnough": "Quantity above what's available ({free}).",
+      "notOpen": "That job has already started, finished or been cancelled.",
+      "dockBlocked": "Dock {dock} is blocked.",
+      "dockKind": {
+        "container": "Stuffing and unstuffing use a container dock; {dock} is a truck dock.",
+        "truck": "Deliveries and pick-ups use a truck dock; {dock} is a container dock."
+      },
+      "dockBusy": "Dock {dock} already has job {job}.",
+      "noDock": "Assign a dock before starting.",
+      "blocked": "Job on hold: clear the hold before starting.",
+      "notRunning": "That job isn't in progress.",
+      "noLocation": "Set the warehouse location before finishing.",
+      "cannotCancel": "A job in progress or done can't be cancelled.",
+      "dockNotFound": "Dock not found.",
+      "dockRunning": "Dock {dock} has job {job} in progress."
+    }
+  },
+  "vehicles": {
+    "title": "Vehicles and plates",
+    "subtitle": "Carriers' tractors, trucks and trailers, with registration (CRLV) and certificates.",
+    "new": "New vehicle",
+    "searchPlaceholder": "Plate, RENAVAM or carrier",
+    "kindLabel": "Unit type",
+    "kinds": {
+      "vehicle": "Tractor / truck",
+      "trailer": "Trailer"
+    },
+    "filters": {
+      "active": "Allowed",
+      "blocked": "Blocked",
+      "expiring": "Document expiring",
+      "all": "All"
+    },
+    "columns": {
+      "plate": "Plate",
+      "type": "Type",
+      "company": "Carrier",
+      "documents": "Documents"
+    },
+    "status": {
+      "active": "Allowed",
+      "blocked": "Blocked"
+    },
+    "blockToggle": "Block entry to the terminal",
+    "fields": {
+      "plate": "Plate",
+      "type": "Type",
+      "renavam": "RENAVAM",
+      "company": "Carrier",
+      "companyId": "Carrier",
+      "status": "Status"
+    },
+    "plateHint": "Mercosur (ABC1D23) or old format (ABC-1234).",
+    "types": {
+      "tractor": "Tractor unit",
+      "truck": "Rigid truck",
+      "van": "Van",
+      "chassis_20": "20' container chassis",
+      "chassis_40": "40' container chassis",
+      "extendable": "Extendable chassis",
+      "flatbed": "Flatbed",
+      "sider": "Curtain sider",
+      "bitrem": "B-double",
+      "tank": "Tanker",
+      "grain_hopper": "Grain hopper",
+      "grain_bulk": "Grain trailer",
+      "car_carrier": "Car carrier",
+      "lowboy": "Lowboy",
+      "other": "Other"
+    },
+    "tabs": {
+      "data": "Details",
+      "certificates": "Certificates",
+      "history": "History"
+    },
+    "certs": {
+      "add": "Add certificate",
+      "type": "Certificate",
+      "number": "Number",
+      "validUntil": "Valid until",
+      "file": "File (optional)",
+      "none": "No certificates yet.",
+      "saveFirst": "Save the vehicle to add certificates.",
+      "added": "Certificate added.",
+      "replaced": "Renewed"
+    },
+    "certTypes": {
+      "CRLV": "CRLV (vehicle registration)",
+      "ANTT": "ANTT / RNTRC",
+      "CIPP": "CIPP (dangerous goods)",
+      "CIV": "CIV (vehicle inspection)",
+      "TACHOGRAPH": "Tachograph",
+      "OTHER": "Other"
+    },
+    "noDocuments": "No certificates",
+    "duplicate": "This plate is already registered.",
+    "notFound": "Vehicle not found.",
+    "created": "Vehicle registered: {plate}.",
+    "saved": "Changes saved to {plate}.",
+    "selectHint": "Select a vehicle from the list or register a new one.",
+    "noCompany": "No carrier"
+  },
+  "liquids": {
+    "title": "Liquid bulk – fuels",
+    "subtitle": "Tank-truck receiving and dispatch, bays and skids, tank farm",
+    "new": "New tank truck",
+    "created": "{number} created for {plate}.",
+    "kpi": {
+      "inTerminal": "Trucks on terminal",
+      "inTerminalNote": "{count, plural, =0 {none queued} one {# queued / checklist} other {# queued / checklist}}",
+      "loaded": "Loaded today",
+      "loadedNote": "dispatched via skids",
+      "unloaded": "Unloaded today",
+      "unloadedNote": "received from plants",
+      "stock": "Tank stock",
+      "stockNote": "{stored} of {total} m³",
+      "bays": "Bays in operation",
+      "baysNote": "{count, plural, =0 {none blocked} one {# blocked} other {# blocked}}",
+      "blocked": "On hold",
+      "blockedNote": "CIPP, document or manual hold"
+    },
+    "bays": {
+      "title": "Loading and unloading bays",
+      "hint": "Each bay has a meter skid dedicated to one product and linked to its tank",
+      "empty": "No bays at this facility.",
+      "running": "In operation",
+      "reserved": "Truck positioned",
+      "free": "Free",
+      "blocked": "Blocked",
+      "flowing": "Metering in progress",
+      "positioned": "Positioned, awaiting connection",
+      "waitingTruck": "Waiting for a truck"
+    },
+    "mode": {
+      "load": "Loading",
+      "unload": "Unloading",
+      "both": "Load and unload"
+    },
+    "dir": {
+      "load": "Loading",
+      "unload": "Unloading"
+    },
+    "tabs": {
+      "all": "All",
+      "load": "Loading",
+      "unload": "Unloading"
+    },
+    "ops": {
+      "title": "Tank trucks",
+      "empty": "No tank trucks on this day.",
+      "plates": "Plates",
+      "operation": "Operation / product",
+      "carrier": "Carrier",
+      "document": "Document",
+      "bay": "Bay",
+      "volume": "Volume (m³)",
+      "stage": "Stage",
+      "tank": "tank {plate}",
+      "selected": "Tank truck",
+      "compartments": "Compartments",
+      "leftAt": "Left at {time}",
+      "net": "net on scale: {kg} kg"
+    },
+    "states": {
+      "scheduled": "Scheduled",
+      "waiting": "Checklist / queue",
+      "at_bay": "At bay",
+      "running": "In operation",
+      "weighing": "Final weighing",
+      "done": "Left",
+      "cancelled": "Cancelled",
+      "blocked": "On hold"
+    },
+    "verb": {
+      "load": "Loaded",
+      "unload": "Unloaded"
+    },
+    "check": {
+      "title": "Safety checklist",
+      "cipp": "Tank CIPP",
+      "cippOk": "nothing pending on file",
+      "mopp": {
+        "load": "Driver's dangerous-goods licence checked",
+        "unload": "Driver's dangerous-goods licence checked"
+      },
+      "ppe": {
+        "load": "PPE and flame-resistant clothing",
+        "unload": "PPE and flame-resistant clothing"
+      },
+      "extinguishers": {
+        "load": "Extinguishers and emergency kit",
+        "unload": "Extinguishers and emergency kit"
+      },
+      "seals": {
+        "load": "Seals ready to apply after loading",
+        "unload": "Seals checked against the invoice"
+      },
+      "tare": "Initial weight (kg)",
+      "save": "Save checklist",
+      "savedOk": "Checklist complete.",
+      "savedPending": "Checklist saved with open items."
+    },
+    "actions": {
+      "freeBays": "Free bays for {product}:",
+      "checklistFirst": "complete the checklist and initial weight first",
+      "noFreeBay": "no free bay with a skid for this product; wait in the queue",
+      "called": "{plate} called to {bay}.",
+      "start": "Connect and start",
+      "started": "{plate}: grounding and overfill checked; metering started.",
+      "measure": "Record meter reading",
+      "measured": "+{qty} m³ recorded.",
+      "finish": "Finish and go to final weighing",
+      "finished": "{plate}: metering closed; tank updated; go to the scale.",
+      "gross": "Scale weight (kg)",
+      "weigh": "Record weight and clear to leave",
+      "weighed": "{plate} weighed and cleared to leave."
+    },
+    "tanks": {
+      "title": "Storage tanks",
+      "hint": "Volumes at 20 °C · dashed: high and low level",
+      "noProduct": "no product",
+      "state": {
+        "idle": "Idle",
+        "high": "High level",
+        "low": "Low level",
+        "receiving": "Receiving",
+        "dispatching": "Dispatching",
+        "cleaning": "Cleaning",
+        "maintenance": "Out of service",
+        "unmeasured": "Not gauged"
+      },
+      "selected": "Selected tank",
+      "volume": "Current volume",
+      "free": "Free space",
+      "temperature": "Temperature",
+      "density": "Density at 20 °C",
+      "densityShort": "density",
+      "skids": "Linked skids",
+      "measured": "Last gauging",
+      "note": "Volume = last gauging + what went in and out through the skids since.",
+      "gauge": "New gauging:",
+      "gaugeVolume": "Gauged volume (m³)",
+      "gaugeSave": "Record gauging",
+      "gauged": "{tank} gauging recorded."
+    },
+    "safetyNote": "Interlocks (grounding, overfill, emergency valve) belong to the terminal's automation system; Docka records the operator's check.",
+    "drawer": {
+      "title": "New tank truck",
+      "subtitle": "If the trailer is registered with compartments, those are used.",
+      "direction": "Operation",
+      "time": "Time",
+      "plate": "Tractor plate",
+      "trailerPlate": "Tank trailer plate",
+      "product": "Product",
+      "carrier": "Carrier",
+      "driver": "Driver",
+      "document": "Document",
+      "documentHint": {
+        "load": "Loading order",
+        "unload": "Plant invoice"
+      },
+      "compartments": "Compartments (m³, comma-separated)",
+      "compartmentsHint": "{count, plural, one {# compartment} other {# compartments}} · {total} m³",
+      "save": "Create"
+    },
+    "errors": {
+      "checklist": "Complete the checklist and initial weight before calling to a bay.",
+      "wrongProduct": "Skid {equipment} is for a different product.",
+      "wrongMode": "Skid {equipment} doesn't do this operation.",
+      "notAtBay": "Call the truck to a bay first.",
+      "tankLow": "{tank} only has {volume} m³.",
+      "nothingMeasured": "Record the meter reading before finishing.",
+      "notWeighing": "The truck isn't at final weighing.",
+      "grossBelowTare": "Weight below the initial weight ({tare} kg).",
+      "tankNotFound": "Tank not found.",
+      "overCapacity": "Above the tank's capacity ({capacity} m³)."
+    },
+    "blocks": {
+      "cipp": "Tank CIPP expired on {date}.",
+      "noCipp": "Registered tank has no CIPP."
+    }
+  },
+  "integrations": {
+    "title": "Integrations and EDI",
+    "subtitle": "Carrier EDI files, TOS/WMS/GOS messages and broker queues",
+    "updated": "updated at {time}",
+    "allFacilities": "All facilities",
+    "pollNow": "Fetch files now",
+    "newConnector": "New connector",
+    "exchangeDir": "EDI exchange folder on this server (the terminal SFTP reads and writes here):",
+    "poll": {
+      "noConnectors": "No active EDI connector with an inbound folder.",
+      "nothing": "No new files in the inbound folders.",
+      "done": "{processed, plural, =0 {no new files} one {# file read} other {# files read}}{duplicates, plural, =0 {} one {, # duplicate} other {, # duplicates}}{errors, plural, =0 {} one {, # failed} other {, # failed}}."
+    },
+    "kpi": {
+      "messages": "Messages today",
+      "messagesNote": "reads and sends (EDI and systems)",
+      "success": "Success rate",
+      "successNote": "sends acknowledged by the target today",
+      "successNone": "no system sends today",
+      "dlq": "In DLQ",
+      "dlqNote": "need manual action",
+      "files": "EDI files today",
+      "filesNote": "{count, plural, =0 {none with errors} one {# with errors} other {# with errors}}",
+      "bookings": "Bookings via COPARN today",
+      "bookingsNote": "{updated} changed · {cancelled} cancelled",
+      "openErrors": "Open EDI errors",
+      "openErrorsNote": "awaiting a fix or partner notice"
+    },
+    "connectors": {
+      "title": "Connectors",
+      "autoPoll": "automatic read every {seconds} s",
+      "autoPollOff": "automatic read off (EDI_POLL_SECONDS=0)",
+      "empty": "No connectors yet. Add each carrier's EDI (SFTP) and the systems (TOS, WMS, GOS) under \"New connector\".",
+      "waiting": "{count, plural, one {# file waiting} other {# files waiting}}",
+      "today": "Today",
+      "errors": "Errors",
+      "lastOk": "Last ok",
+      "testedOk": "test ok at {when}",
+      "testedFail": "test failed at {when}",
+      "pause": "Pause",
+      "resume": "Resume",
+      "paused": "{name} paused: new messages are held.",
+      "resumed": "{name} resumed: held messages go back to the queue.",
+      "test": "Test connection",
+      "fetch": "Fetch now",
+      "codeco": "Send CODECO",
+      "codecoDone": "CODECO sent with {count, plural, one {# gate move} other {# gate moves}}.",
+      "codecoNothing": "No new gate moves since the last CODECO.",
+      "created": "Connector {name} created.",
+      "saved": "Connector {name} saved."
+    },
+    "state": {
+      "ok": "Running",
+      "errors": "With errors",
+      "stale": "No traffic",
+      "paused": "Paused",
+      "down": "Down",
+      "unknown": "No data yet",
+      "inactive": "Inactive"
+    },
+    "systems": {
+      "TOS": "TOS",
+      "WMS": "WMS (warehouse)",
+      "GOS": "GOS (gate)",
+      "TAS": "TAS (appointments)",
+      "EDI": "Carrier EDI",
+      "CUSTOMS": "Customs",
+      "ERP": "ERP",
+      "TMS": "Carriers (TMS)",
+      "RAIL": "Rail",
+      "BROKER": "Message broker"
+    },
+    "protocols": {
+      "rest": "REST",
+      "mtls_rest": "REST (mTLS)",
+      "soap": "SOAP",
+      "jms": "JMS",
+      "amqp": "AMQP",
+      "sftp_edi": "SFTP · EDI files",
+      "ftp_edi": "FTP · EDI files",
+      "as2": "AS2",
+      "https_webhook": "HTTPS webhook",
+      "webhook": "Webhook",
+      "db_view": "Database view"
+    },
+    "queues": {
+      "title": "Broker queues",
+      "empty": "No message broker is reporting queues. They show up here once the terminal's ActiveMQ/Artemis sends its metrics to Docka.",
+      "queue": "Queue",
+      "pending": "Pend.",
+      "consumers": "Cons.",
+      "today": "Total",
+      "sampled": "broker {broker} · sampled at {time}"
+    },
+    "files": {
+      "title": "EDI files",
+      "tabs": {
+        "all": "All",
+        "COPARN": "COPARN",
+        "CODECO": "CODECO",
+        "APERAK": "APERAK",
+        "problem": "With errors"
+      },
+      "search": "File or booking",
+      "upload": "Upload EDI file",
+      "uploadHint": "For when the carrier emails the file. It is read as if it had arrived via SFTP.",
+      "uploadSend": "Upload and process",
+      "uploaded": "File received and processed.",
+      "uploadDuplicate": "This file was already received (same content). Showing the original.",
+      "empty": "No EDI files yet. They show up once the carrier writes to the inbound folder (or via \"Upload EDI file\").",
+      "file": "File",
+      "partner": "Partner",
+      "at": "Received / sent",
+      "result": "Result",
+      "statusCol": "Status",
+      "received": "received",
+      "sent": "sent",
+      "status": {
+        "processed": "Processed",
+        "partial": "Partial",
+        "error": "Error",
+        "rejected": "Rejected",
+        "received": "Received",
+        "parsing": "Parsing",
+        "parsed": "Parsed",
+        "queued_out": "Queued",
+        "sent": "Sent",
+        "awaiting_ack": "Awaiting ack",
+        "acknowledged": "Acknowledged",
+        "superseded": "Superseded"
+      },
+      "resultIn": "{created} new · {updated} changed · {cancelled} cancelled{errors, plural, =0 {} other { · # with errors}}",
+      "resultRejected": "File rejected on read",
+      "resultCodeco": "{count, plural, one {# gate move} other {# gate moves}}",
+      "resultAperak": "{count, plural, one {# rejected message reported} other {# rejected messages reported}}",
+      "detailKind": "{type} file",
+      "controlRef": "control {ref}",
+      "counts": {
+        "created": "new",
+        "updated": "changed",
+        "cancelled": "cancelled",
+        "errors": "with errors",
+        "messages": "messages"
+      },
+      "line": "line {n}",
+      "mapPort": "Correct port (UN/LOCODE)",
+      "mapIso": "Correct ISO type",
+      "fixAndReprocess": "Fix mapping and reprocess",
+      "mapped": "{from} mapped to {to}; file reprocessed.",
+      "messagesTitle": "Messages in the file",
+      "moreMessages": "… and {count} more",
+      "actions": {
+        "create": "new",
+        "update": "change",
+        "cancel": "cancellation",
+        "gate_in": "gate in",
+        "gate_out": "gate out",
+        "load": "load",
+        "discharge": "discharge",
+        "ack": "ack",
+        "none": "no effect"
+      },
+      "results": {
+        "ok": "ok",
+        "error": "error",
+        "skipped": "skipped",
+        "pending": "pending",
+        "duplicate": "duplicate"
+      },
+      "raw": "Original content (EDIFACT)",
+      "rawMissing": "The original file is not available on this server.",
+      "runs": "{count, plural, one {# run} other {# runs}}",
+      "triggers": {
+        "auto": "read",
+        "manual_reprocess": "reprocessed",
+        "mapping_change": "after mapping",
+        "partner_resend": "partner resend"
+      },
+      "ack": "{type} {result} at {when}",
+      "ackResults": {
+        "accepted": "accepted",
+        "partially_accepted": "partially accepted",
+        "rejected": "rejected"
+      },
+      "openAck": "open",
+      "reprocess": "Reprocess",
+      "reprocessed": "{name} reprocessed.",
+      "download": "Download original",
+      "aperak": "Notify carrier (APERAK)",
+      "aperakSent": "APERAK created for {partner} with the file's errors."
+    },
+    "messages": {
+      "title": "Reads and sends: TOS, WMS, GOS…",
+      "system": "System",
+      "allSystems": "All",
+      "tabs": {
+        "all": "All",
+        "problem": "With problems",
+        "dead_letter": "DLQ",
+        "pending": "Queued"
+      },
+      "empty": "No TOS, WMS or GOS messages. They show up here once a connector for those systems is exchanging messages with Docka.",
+      "emptyFilter": "No messages match this filter.",
+      "time": "Time",
+      "direction": "Direction",
+      "type": "Type",
+      "reference": "Reference",
+      "attempts": "Tries",
+      "status": "Status",
+      "dir": {
+        "inbound": "Read",
+        "outbound": "Send"
+      },
+      "statuses": {
+        "pending": "Queued",
+        "sent": "Sent",
+        "acked": "Acknowledged",
+        "failed": "Retrying",
+        "dead_letter": "DLQ",
+        "discarded": "Discarded",
+        "paused": "Held"
+      },
+      "error": "Error:",
+      "payload": "Message",
+      "attemptOk": "ok",
+      "attemptFail": "failed",
+      "actionLog": "{action} by {user} at {when}",
+      "actionNames": {
+        "retry": "Requeued",
+        "move_from_dlq": "Moved out of DLQ",
+        "discard": "Discarded",
+        "edit_payload": "Payload edited",
+        "pause_connector": "Connector paused"
+      },
+      "retry": "Requeue",
+      "moveFromDlq": "Move out of DLQ and requeue",
+      "discard": "Discard",
+      "confirmDiscard": "Discard this message? It won't be sent; the record stays in the audit log.",
+      "retried": "{type} requeued.",
+      "discarded": "{type} discarded; the record stays in the audit log."
+    },
+    "drawer": {
+      "new": "New connector",
+      "edit": "Edit connector",
+      "subtitle": "Passwords and keys never go through this screen: enter only the name of the credential stored on the server.",
+      "ediTitle": "Carrier EDI"
+    },
+    "fields": {
+      "systemType": "System",
+      "protocol": "Protocol",
+      "company": "Carrier",
+      "name": "Name",
+      "vendor": "Vendor / product",
+      "baseUrl": "Address (URL)",
+      "credentialsRef": "Credential (name)",
+      "staleAfterMin": "No-traffic alert after (min)",
+      "active": "Connector active",
+      "unbSenderId": "Carrier EDI ID (UNB sender)",
+      "unbReceiverId": "Terminal EDI ID (UNB recipient)",
+      "inboundPath": "Inbound folder",
+      "outboundPath": "Outbound folder",
+      "locode": "Terminal UN/LOCODE",
+      "sendCodeco": "Send CODECO for gate moves"
+    },
+    "hints": {
+      "vendor": "e.g. Navis N4",
+      "credentialsRef": "Name of the variable or vault item.",
+      "staleAfterMin": "With nothing received in this time the connector shows \"no traffic\".",
+      "folders": "Folders relative to this client's EDI exchange folder. The carrier writes to the inbound folder via the terminal SFTP; Docka writes CODECO and APERAK to the outbound folder.",
+      "as2": "AS2: the terminal's AS2 server must write received files to the inbound folder.",
+      "unbSenderId": "As it appears in the UNB of the carrier's files (e.g. LINHAAZUL).",
+      "locode": "Goes in the CODECO (LOC+165)."
+    },
+    "errors": {
+      "path": "Use only lowercase letters, digits, - and _, separated by /.",
+      "unbId": "Use uppercase letters, digits, space, dot, - or _.",
+      "url": "Enter an address starting with http:// or https://.",
+      "credentialsRef": "Only the credential name (no spaces), never the password.",
+      "ediProtocol": "Carrier EDI uses SFTP, FTP or AS2.",
+      "connectorNotFound": "Connector not found.",
+      "messageNotFound": "Message not found.",
+      "fileNotFound": "EDI file not found.",
+      "partnerNotFound": "EDI partner not found.",
+      "notInbound": "Only received files can be reprocessed or answered.",
+      "errorNotFound": "That error is already resolved.",
+      "notMappable": "That error can't be fixed with a mapping.",
+      "unknownPort": "Unknown port: check the UN/LOCODE.",
+      "nothingToReport": "There are no open errors to report.",
+      "partnerNoLine": "The EDI partner isn't linked to a carrier.",
+      "partnerDuplicate": "Another connector already uses this sender/recipient pair.",
+      "cannotRetry": "Only failed or DLQ messages can be requeued.",
+      "cannotDiscard": "That message is already done.",
+      "notEdifact": "The file isn't EDIFACT (it must start with UNA or UNB)."
+    },
+    "test": {
+      "folderOk": "folders ok ({waiting, plural, =0 {no files waiting} one {# waiting} other {# waiting}}).",
+      "folderMissing": "folder {path} doesn't exist on this server.",
+      "folderDenied": "no permission on folder {path}.",
+      "noFolders": "set the inbound and outbound folders to test.",
+      "http": "answered HTTP {status} in {ms} ms.",
+      "httpStatus": "answered with HTTP error {status}.",
+      "httpError": "no answer ({error}).",
+      "notSupported": "testing from here isn't available for {protocol}; check on the system itself."
+    }
+  },
+  "registry": {
+    "companies": "Companies",
+    "drivers": "Drivers",
+    "roles": "Roles and permissions",
+    "logs": "User and access logs",
+    "taxId": "Tax ID (CNPJ)",
+    "taxIdInvalid": "Invalid CNPJ: check the check digits.",
+    "legalName": "Legal name",
+    "tradeName": "Trade name",
+    "approveDoc": "Approve",
+    "rejectDoc": "Reject",
+    "idDocument": "ID document",
+    "license": "Driver's license",
+    "copyRole": "Copy as custom role",
+    "systemRole": "System role",
+    "vehicles": "Vehicles and plates",
+    "users": "Users",
+    "facilities": "Facilities",
+    "securityPolicy": "Security policy",
+    "outbox": "Outbox"
+  },
+  "logs": {
+    "access": "Sign-ins",
+    "sessions": "Active sessions",
+    "changes": "Changes",
+    "alerts": "Security alerts",
+    "endSession": "End",
+    "blockIp": "Block IP",
+    "unlockAccount": "Unlock account",
+    "title": "User and access logs",
+    "subtitle": "Who signed in, from where, what changed and the sessions open now.",
+    "tabs": {
+      "access": "Sign-ins",
+      "sessions": "Active sessions",
+      "changes": "Changes",
+      "alerts": "Security alerts"
+    },
+    "searchAccess": "User, email or IP",
+    "searchChanges": "User or record",
+    "resultFilter": "Result",
+    "entityFilter": "Record type",
+    "onlyFailures": "Failures only",
+    "columns": {
+      "when": "Date and time",
+      "user": "User",
+      "result": "Result",
+      "ip": "IP",
+      "device": "Browser",
+      "facility": "Facility / role",
+      "started": "Started",
+      "lastSeen": "Last activity",
+      "expires": "Expires",
+      "action": "Action",
+      "record": "Record",
+      "changes": "Changes",
+      "alert": "Alert"
+    },
+    "thisSession": "This session",
+    "remembered": "Remembered",
+    "revoke": "End session",
+    "revokeConfirm": "End {name}'s session? They will need to sign in again.",
+    "revoked": "Session ended.",
+    "cannotRevokeOwn": "To end your own session, use Sign out.",
+    "closeAlert": "Mark as resolved",
+    "alertClosed": "Alert resolved.",
+    "showClosed": "Show resolved",
+    "noAlerts": "No open alerts.",
+    "unknownUser": "Unregistered email",
+    "actions": {
+      "insert": "Created",
+      "update": "Updated",
+      "delete": "Deleted"
+    },
+    "results": {
+      "success": "Signed in",
+      "bad_password": "Wrong password",
+      "locked": "Locked",
+      "disabled": "Account disabled",
+      "mfa_required": "2-step required",
+      "mfa_success": "2-step ok",
+      "mfa_failed": "Wrong code",
+      "sso_success": "Signed in (SSO)",
+      "sso_failed": "SSO failed",
+      "reset_requested": "Requested reset",
+      "reset_completed": "Reset password",
+      "invite_accepted": "Accepted invite",
+      "ip_blocked": "Network blocked",
+      "unknown_user": "Unknown email"
+    },
+    "alertTypes": {
+      "account_locked": "Account locked after attempts",
+      "not_me": "User reported \"this wasn't me\"",
+      "new_device": "Sign-in from new device",
+      "impossible_travel": "Impossible travel",
+      "mfa_reset": "2-step reset",
+      "role_escalation": "Role escalation",
+      "many_failures_ip": "Many failures from one IP"
+    },
+    "entities": {
+      "companies": "Companies",
+      "company_contacts": "Company contacts",
+      "drivers": "Drivers",
+      "driver_documents": "Driver documents",
+      "vehicles": "Tractors and trucks",
+      "trailers": "Trailers",
+      "vehicle_certificates": "Vehicle certificates",
+      "users": "Users",
+      "user_roles": "User roles",
+      "roles": "Roles",
+      "role_permissions": "Role permissions",
+      "security_policies": "Security policy",
+      "facilities": "Facilities"
+    },
+    "more": "+{count} fields",
+    "fields": {
+      "approvedAt": "Approved at",
+      "reviewedAt": "Reviewed at",
+      "vehicleType": "Type",
+      "trailerType": "Type",
+      "companyType": "Type",
+      "legalName": "Legal name",
+      "tradeName": "Trade name",
+      "cnpj": "CNPJ",
+      "reviewStatus": "Review",
+      "docType": "Document",
+      "rejectionReason": "Rejection reason",
+      "rejectionNote": "Note",
+      "fileName": "File",
+      "contentType": "File type",
+      "sizeBytes": "Size (bytes)",
+      "crlvExpiresOn": "CRLV expiry",
+      "identityStatus": "Approval",
+      "idDocumentCountry": "ID country"
+    }
+  },
+  "app": {
+    "home": {
+      "next": "Your next appointment",
+      "noAppointments": "You have no appointments."
+    },
+    "qr": {
+      "show": "Show this QR code at the gate"
+    },
+    "eta": "Expected arrival at {time}",
+    "late": "You may miss your slot. Do you want to reschedule?",
+    "goTo": "Proceed to {place}",
+    "documents": {
+      "send": "Send a photo of the document"
+    },
+    "quiz": {
+      "start": "Take the safety quiz"
+    },
+    "login": {
+      "cpf": "CPF or ID document",
+      "sendCode": "Get a code by text or WhatsApp"
+    }
+  },
+  "validation": {
+    "required": "This field is required.",
+    "email": "Enter a valid email.",
+    "cpf": "Invalid CPF.",
+    "plate": "Invalid plate number.",
+    "container": "Invalid container number (ISO 6346).",
+    "uf": "Use the 2-letter code.",
+    "tooLong": "Text is too long.",
+    "cnh": "Invalid CNH number: check the digits.",
+    "renavam": "Invalid RENAVAM: check the digits.",
+    "phone": "Enter the phone number with area code.",
+    "date": "Invalid date.",
+    "number": "Enter a number.",
+    "range": "Value out of the allowed range.",
+    "country": "Use the 2-letter country code (e.g. BR).",
+    "url": "Enter an address starting with https://",
+    "imo": "Invalid IMO number (7 digits, the last one is a check digit).",
+    "ncm": "NCM has 8 digits.",
+    "un": "UN number has 4 digits.",
+    "cidr": "Use the format 200.150.10.0/24 or a single IP.",
+    "time": "Invalid time (use HH:MM)."
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again shortly.",
+    "forbidden": "Your role doesn't allow this action.",
+    "offline": "You're offline. Changes will be sent when you're back online.",
+    "sessionExpired": "Your session expired. Please sign in again.",
+    "validation": "Please check the highlighted fields.",
+    "notFound": "Record not found."
+  },
+  "companies": {
+    "title": "Companies",
+    "subtitle": "Carriers, shipping lines, customs brokers, shippers, consignees and railways",
+    "breadcrumb": "Master data › Partners and fleet",
+    "new": "New company",
+    "searchPlaceholder": "Name, CNPJ or city",
+    "typeLabel": "Type",
+    "types": {
+      "trucking": "Trucking company",
+      "shipping_line": "Shipping line",
+      "customs_broker": "Customs broker",
+      "cargo_owner": "Shipper / consignee",
+      "freight_forwarder": "Freight forwarder",
+      "rail_operator": "Railway"
+    },
+    "statusTabs": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "all": "All"
+    },
+    "status": {
+      "active": "Active",
+      "pending": "Under review",
+      "suspended": "Inactive",
+      "blocked": "Blocked"
+    },
+    "activeToggle": "Active",
+    "tabs": {
+      "data": "Details",
+      "contacts": "Contacts",
+      "history": "History"
+    },
+    "columns": {
+      "company": "Company",
+      "city": "City"
+    },
+    "fields": {
+      "rntrc": "RNTRC (ANTT)",
+      "scac": "TOS code / SCAC",
+      "stateRegistration": "State registration",
+      "address": "Address",
+      "number": "Number",
+      "district": "District",
+      "city": "City",
+      "uf": "State",
+      "postalCode": "Postal code",
+      "email": "Operations email",
+      "phone": "Phone",
+      "locale": "Notification language"
+    },
+    "contacts": {
+      "add": "Add contact",
+      "name": "Name",
+      "role": "Role",
+      "primary": "Primary",
+      "alerts": "Gets alerts",
+      "remove": "Remove",
+      "none": "No contacts yet.",
+      "saveFirst": "Save the company to add contacts."
+    },
+    "history": {
+      "none": "No changes recorded.",
+      "insert": "Record created",
+      "update": "Change",
+      "delete": "Deletion",
+      "contact": "Contact",
+      "by": "by {name}",
+      "system": "system"
+    },
+    "editing": "Editing · unsaved changes",
+    "unnamed": "Unnamed",
+    "created": "Company created: {name}.",
+    "saved": "Changes saved to {name}.",
+    "duplicate": "A company with this CNPJ and type already exists.",
+    "notFound": "Company not found.",
+    "selectHint": "Select a company from the list or create a new one."
+  },
+  "roles": {
+    "admin": "Administrator",
+    "supervisor": "Operations supervisor",
+    "gate_operator": "Gate operator",
+    "warehouse_operator": "Warehouse operator",
+    "bulk_operator": "Bulk operator",
+    "rail_operator": "Rail operator",
+    "integration_analyst": "Integration analyst",
+    "carrier_admin": "Carrier manager",
+    "driver": "Driver",
+    "duplicate": "A role with this name already exists.",
+    "notFound": "Role not found.",
+    "systemReadOnly": "System roles can't be changed. Copy it as a custom role.",
+    "inUse": "This role is used by {count, plural, one {# user} other {# users}}. Remove it from users before deleting.",
+    "invalidPermission": "Invalid permission.",
+    "descriptions": {
+      "admin": "Full access, including users and security",
+      "supervisor": "View and operate all modules",
+      "gate_operator": "Gate console and appointments",
+      "warehouse_operator": "Warehouse, docks and reserved yard",
+      "bulk_operator": "Liquid and dry bulk",
+      "rail_operator": "Trains and wagons",
+      "integration_analyst": "Connectors, queues and EDI",
+      "carrier_admin": "Carrier portal and its drivers"
+    },
+    "carrier_user": "Carrier operator"
+  },
+  "files": {
+    "required": "Choose a file.",
+    "tooLarge": "File larger than 10 MB.",
+    "badType": "Upload a PDF, JPG, PNG or WEBP file.",
+    "notFound": "File not found.",
+    "file": "File",
+    "open": "Open file",
+    "choose": "Choose file",
+    "hint": "PDF or photo (JPG, PNG, WEBP), up to 10 MB.",
+    "upload": "Upload"
+  },
+  "drivers": {
+    "title": "Drivers",
+    "subtitle": "Registration, license and document approval for drivers entering the terminal.",
+    "new": "New driver",
+    "searchPlaceholder": "Name, ID, license or phone",
+    "companyFilter": "Carrier",
+    "filters": {
+      "pending": "Awaiting approval",
+      "verified": "Approved",
+      "rejected": "Rejected",
+      "expiring": "License expiring",
+      "all": "All"
+    },
+    "columns": {
+      "driver": "Driver",
+      "document": "ID",
+      "license": "License",
+      "companies": "Carriers",
+      "approval": "Approval"
+    },
+    "identity": {
+      "pending": "Under review",
+      "verified": "Approved",
+      "rejected": "Rejected",
+      "expired": "Expired"
+    },
+    "status": {
+      "active": "Active",
+      "suspended": "Suspended",
+      "blocked": "Blocked"
+    },
+    "pendingDocs": "{count, plural, one {# document to review} other {# documents to review}}",
+    "tabs": {
+      "data": "Details",
+      "documents": "Documents",
+      "history": "History"
+    },
+    "sections": {
+      "person": "Identification",
+      "license": "Driving license",
+      "companies": "Carriers"
+    },
+    "fields": {
+      "fullName": "Full name",
+      "nationality": "Nationality",
+      "cpf": "CPF",
+      "idDocumentType": "ID type",
+      "idDocumentNumber": "ID number",
+      "birthDate": "Date of birth",
+      "phone": "Mobile phone",
+      "locale": "App and notification language",
+      "cnhNumber": "License number",
+      "cnhCategory": "Category",
+      "cnhExpiresOn": "License expiry",
+      "licenseCountry": "License country",
+      "moppExpiresOn": "MOPP expiry (dangerous goods)",
+      "status": "Status at the terminal",
+      "identityStatus": "Approval"
+    },
+    "categoryWarning": "Category {category} doesn't allow driving trucks. Trucks need C; tractor-trailers need E.",
+    "addCompany": "Link carrier",
+    "noCompanies": "No linked carrier.",
+    "invalidCompany": "Choose a registered carrier.",
+    "duplicate": "A driver with this ID already exists.",
+    "notFound": "Driver not found.",
+    "created": "Driver registered: {name}.",
+    "saved": "Changes saved to {name}.",
+    "selectHint": "Select a driver from the list or register a new one.",
+    "reapprovalNotice": "Changing the license number, category or expiry sends the driver back to review.",
+    "approve": "Approve driver",
+    "approved": "Driver approved.",
+    "approvedBy": "Approved by {name} on {date}",
+    "needsApprovedLicense": "To approve, the uploaded license must be approved.",
+    "licenseExpired": "The license has expired. Update the expiry date before approving.",
+    "docSuperseded": "This document was replaced by a newer upload.",
+    "docs": {
+      "title": "Upload document",
+      "type": "Type",
+      "expiresOn": "Expiry",
+      "none": "No documents uploaded.",
+      "saveFirst": "Save the driver to upload documents.",
+      "uploaded": "Document uploaded.",
+      "sentBy": "Uploaded by {name} on {date}",
+      "reviewedBy": "Reviewed by {name} on {date}",
+      "superseded": "Replaced",
+      "approve": "Approve",
+      "reject": "Reject",
+      "rejectTitle": "Reason for rejection",
+      "note": "Note to the driver (optional)",
+      "confirmReject": "Confirm rejection"
+    },
+    "docTypes": {
+      "cnh": "Driver's license (CNH)",
+      "foreign_license": "Foreign license",
+      "id_document": "ID document",
+      "mopp": "MOPP",
+      "aso": "ASO (health certificate)",
+      "selfie": "Selfie",
+      "other": "Other"
+    },
+    "review": {
+      "pending": "Awaiting review",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "reasons": {
+      "illegible": "Illegible or cropped",
+      "expired": "Expired",
+      "data_mismatch": "Data doesn't match the record",
+      "category_incompatible": "Category not valid for the vehicle",
+      "selfie_mismatch": "Selfie doesn't match the document",
+      "other": "Other reason"
+    },
+    "countries": {
+      "BR": "Brazil",
+      "AR": "Argentina",
+      "UY": "Uruguay",
+      "PY": "Paraguay",
+      "CL": "Chile",
+      "BO": "Bolivia",
+      "PE": "Peru",
+      "XX": "Other country"
+    },
+    "idTypes": {
+      "CPF": "CPF",
+      "DNI": "DNI",
+      "CI": "Identity card (CI)",
+      "RUT": "RUT",
+      "CRNM": "CRNM (resident foreigner)",
+      "PASSPORT": "Passport",
+      "OTHER": "Other"
+    }
+  },
+  "account": {
+    "password": {
+      "title": "My password",
+      "subtitle": "Changing your password signs you out on other computers and phones.",
+      "current": "Current password",
+      "submit": "Change password",
+      "done": "Password changed."
+    }
+  },
+  "users": {
+    "title": "Users",
+    "subtitle": "People who access Docka: terminal staff, carriers and customers, with their roles per facility.",
+    "new": "New user",
+    "searchPlaceholder": "Name, email or company",
+    "roleFilter": "Role",
+    "filters": {
+      "active": "Active",
+      "firstAccess": "Awaiting first sign-in",
+      "locked": "Locked out",
+      "disabled": "Disabled",
+      "all": "All"
+    },
+    "columns": {
+      "user": "User",
+      "roles": "Roles",
+      "lastLogin": "Last sign-in"
+    },
+    "never": "Never signed in",
+    "allFacilities": "all",
+    "types": {
+      "staff": "Terminal staff",
+      "carrier": "Carrier",
+      "customer": "Customer (cargo owner)"
+    },
+    "status": {
+      "active": "Active",
+      "disabled": "Disabled"
+    },
+    "badges": {
+      "locked": "Locked",
+      "firstAccess": "First sign-in pending"
+    },
+    "tabs": {
+      "data": "Details",
+      "roles": "Roles",
+      "security": "Access",
+      "history": "History"
+    },
+    "fields": {
+      "name": "Name",
+      "email": "Email (sign-in)",
+      "phone": "Mobile",
+      "locale": "Language",
+      "userType": "User type",
+      "companyId": "Company",
+      "status": "Status",
+      "mustChangePassword": "Change password at next sign-in",
+      "roleId": "Role",
+      "facilityId": "Facility",
+      "validUntil": "Valid until"
+    },
+    "activeToggle": "Can access the system",
+    "emailLocked": "The email is the sign-in and can't change after creation.",
+    "companyRequired": "Carrier users must be linked to a company.",
+    "roles": {
+      "add": "Add role",
+      "none": "No role: this person can't sign in.",
+      "facility": "Facility",
+      "allFacilities": "All facilities",
+      "validUntil": "Valid until (optional)",
+      "save": "Save roles",
+      "saved": "Roles saved.",
+      "expired": "expired",
+      "ownWarning": "You can't change your own roles. Ask another administrator."
+    },
+    "security": {
+      "lastLogin": "Last sign-in",
+      "passwordChanged": "Password changed on",
+      "createdBy": "Created by {name} on {date}",
+      "sessions": "{count, plural, =0 {No open sessions} one {# open session} other {# open sessions}}",
+      "lockedUntil": "Locked after failed attempts until {time}.",
+      "unlock": "Unlock now",
+      "unlocked": "User unlocked.",
+      "resetPassword": "Generate new temporary password",
+      "resetConfirm": "Generate a new temporary password for {name}? The current password stops working and open sessions are ended.",
+      "revoke": "End sessions",
+      "revoked": "Sessions ended."
+    },
+    "temp": {
+      "title": "Temporary password for {name}",
+      "text": "Give this password to the person through a secure channel. It is shown only now and must be changed at first sign-in.",
+      "copy": "Copy",
+      "copied": "Copied!",
+      "done": "I've noted it"
+    },
+    "created": "User created: {name}.",
+    "saved": "Changes saved to {name}.",
+    "selectHint": "Select a user from the list or create a new one.",
+    "duplicate": "A user with this email already exists.",
+    "notFound": "User not found.",
+    "invalidRole": "Choose valid roles and facilities.",
+    "escalation": "You can't grant permissions your own role doesn't have.",
+    "cannotDisableSelf": "You can't disable your own user.",
+    "cannotChangeOwnRoles": "You can't change your own roles.",
+    "useMyPassword": "To change your own password, use My password in the user menu.",
+    "you": "you",
+    "invite": {
+      "how": "How the person gets access",
+      "byEmail": "Email invitation",
+      "byEmailHint": "The person gets a link and creates their own password. No one else knows it.",
+      "temp": "Temporary password",
+      "tempHint": "Docka generates a password for you to pass on; the person changes it at first sign-in.",
+      "sent": "Invitation sent to {name}.",
+      "held": "Invitation created for {name}. The email is in the outbox (email server not configured).",
+      "pending": "Invitation sent; the link is valid until {date}.",
+      "resend": "Resend invitation"
+    },
+    "resetLink": {
+      "button": "Send new password link",
+      "sent": "New password link sent to {name}.",
+      "held": "New password link created for {name}. The email is in the outbox."
+    },
+    "inviteDisabled": "Enable the user before sending the email.",
+    "inviteAlreadyIn": "This person has already signed in. Use the new password link."
+  },
+  "rolesScreen": {
+    "title": "Roles and permissions",
+    "subtitle": "What each role can see and do. System roles are a starting point; create custom roles for specific needs.",
+    "new": "New role",
+    "system": "System roles",
+    "custom": "Custom roles",
+    "noCustom": "No custom roles yet. Copy a system role to start.",
+    "users": "{count, plural, =0 {no users} one {# user} other {# users}}",
+    "readOnly": "System role: read-only. To change it, copy it as a custom role.",
+    "copy": "Copy as custom role",
+    "copyName": "{name} (copy)",
+    "name": "Role name",
+    "description": "Description",
+    "permissions": "Permissions",
+    "selected": "{count} of {total} permissions",
+    "notYours": "Your role doesn't have this permission, so you can't grant it.",
+    "delete": "Delete role",
+    "deleteConfirm": "Delete the role {name}?",
+    "created": "Role created.",
+    "saved": "Role saved.",
+    "deleted": "Role deleted.",
+    "seeUsers": "See users with this role"
+  },
+  "modules": {
+    "cadastros": "Master data",
+    "administracao": "Administration",
+    "painel": "Dashboard",
+    "janelas": "Time slots",
+    "agendamentos": "Appointments",
+    "navios": "Vessels and bookings",
+    "gate": "Gate",
+    "armazem": "Warehouse",
+    "veiculos": "Vehicles (car carriers)",
+    "liquidos": "Liquid bulk",
+    "graos": "Dry bulk",
+    "ferrovia": "Rail",
+    "integracoes": "Integrations",
+    "relatorios": "Reports",
+    "portal": "Carrier portal",
+    "app": "Driver app"
+  },
+  "permissions": {
+    "dashboard": {
+      "view": "View the operations dashboard"
+    },
+    "slots": {
+      "view": "View slots and capacity",
+      "manage": "Change capacity, close and reopen slots"
+    },
+    "bookings": {
+      "view": "View vessels, voyages and bookings",
+      "manage": "Edit bookings and deadlines"
+    },
+    "appointments": {
+      "view": "View appointments",
+      "create": "Create and reschedule appointments",
+      "cancel": "Cancel appointments"
+    },
+    "gate": {
+      "operate": "Operate gate lanes (release, refuse, counter)",
+      "override": "Release with exception / override a block"
+    },
+    "warehouse": {
+      "operate": "Operate warehouse docks, jobs and yard"
+    },
+    "vehicles": {
+      "operate": "Operate car carriers, ramps and vehicle yard"
+    },
+    "liquid": {
+      "operate": "Operate bays, skids and tanks"
+    },
+    "drybulk": {
+      "operate": "Operate tippers, spouts, bins and grading"
+    },
+    "rail": {
+      "operate": "Operate trains and wagons",
+      "release": "Release train departure"
+    },
+    "integrations": {
+      "view": "View connectors, queues and EDI files",
+      "manage": "Pause connectors, reprocess EDI, move from DLQ"
+    },
+    "reports": {
+      "view": "View reports"
+    },
+    "users": {
+      "manage": "Invite users and assign roles"
+    },
+    "security": {
+      "manage": "Change password policy, end sessions and resolve alerts"
+    },
+    "carrier": {
+      "portal": "Carrier portal: book and track",
+      "users": "Invite and disable users of their own carrier"
+    },
+    "driver": {
+      "app": "Driver app"
+    },
+    "registry": {
+      "view": "View master data (companies, drivers, vehicles)",
+      "manage": "Create and edit master data"
+    },
+    "drivers": {
+      "approve": "Approve or reject documents and drivers"
+    },
+    "audit": {
+      "view": "View access logs, sessions and changes"
+    },
+    "facilities": {
+      "manage": "Create and edit facilities"
+    },
+    "vessels": {
+      "view": "View vessel schedule",
+      "manage": "Create and edit visits, windows and berthings"
+    },
+    "notifications": {
+      "outbox": "View the email outbox and resend"
+    }
+  },
+  "facilities": {
+    "title": "Facilities",
+    "subtitle": "The customer's terminals, warehouses and yards. User roles can apply to a single facility.",
+    "new": "New facility",
+    "columns": {
+      "facility": "Facility",
+      "type": "Type",
+      "customs": "Customs code",
+      "users": "Users"
+    },
+    "fields": {
+      "code": "Code",
+      "name": "Name",
+      "facilityType": "Type",
+      "customsCode": "Customs facility code",
+      "address": "Address",
+      "timezone": "Time zone",
+      "active": "In operation"
+    },
+    "codeHint": "Short, no spaces (e.g. STS01). Shown on documents and in the app.",
+    "codeFormat": "Use only letters, numbers, - or _.",
+    "inactive": "Not in operation",
+    "types": {
+      "container_terminal": "Container terminal",
+      "container_depot": "Container depot",
+      "breakbulk_terminal": "Breakbulk terminal",
+      "bonded_warehouse": "Bonded warehouse",
+      "port_rail_terminal": "Rail terminal",
+      "liquid_bulk_terminal": "Liquid bulk terminal",
+      "dry_bulk_terminal": "Dry bulk terminal",
+      "roro_terminal": "Ro-Ro terminal",
+      "multipurpose_terminal": "Multipurpose terminal"
+    },
+    "created": "Facility created: {name}.",
+    "saved": "Changes saved to {name}.",
+    "selectHint": "Select a facility or create a new one.",
+    "duplicate": "A facility with this code already exists.",
+    "notFound": "Facility not found."
+  },
+  "catalog": {
+    "groups": {
+      "partners": "Partners and fleet",
+      "operation": "Operations",
+      "cargo": "Cargo and vessels",
+      "rail": "Rail",
+      "rules": "Rules",
+      "access": "Access and security"
+    },
+    "common": {
+      "created": "Record created.",
+      "saved": "Changes saved.",
+      "selectHint": "Select an item from the list or create a new one.",
+      "globalHint": "Standard system list, the same for all customers. Read-only.",
+      "allFacilities": "All facilities",
+      "facility": "Facility",
+      "choose": "Choose…",
+      "searchOptions": "Type to search…",
+      "immutableHint": "Can't change after creation."
+    },
+    "duplicate": "A record with this code already exists.",
+    "notFound": "Record not found.",
+    "invalidRef": "Choose an option from the list.",
+    "immutable": "This field can't be changed after creation.",
+    "codeFormat": "Use letters, numbers, dot, slash, - or _ (no spaces).",
+    "operationTypes": {
+      "title": "Operation types",
+      "subtitle": "What a truck comes to do: deliver or pick up containers, breakbulk, vehicles, bulk. Every slot and appointment uses a type.",
+      "new": "New type",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "direction": "Direction",
+        "cargoKind": "Cargo kind",
+        "requiresRelease": "Requires release",
+        "avgServiceMin": "Average time (min)"
+      },
+      "hints": {
+        "code": "Used in integrations (e.g. IMP_FULL).",
+        "direction": "In = the truck brings cargo; out = it takes cargo.",
+        "requiresRelease": "Booking only with customs / shipping line release.",
+        "avgServiceMin": "Gate in to gate out; used for slot capacity."
+      }
+    },
+    "areas": {
+      "title": "Areas and lanes",
+      "subtitle": "Parts of each facility: gate lanes, scales, docks, yards, ramps, bays, dumpers and tracks.",
+      "new": "New area",
+      "fields": {
+        "facilityId": "Facility",
+        "code": "Code",
+        "name": "Name",
+        "areaType": "Area type",
+        "lanes": "Lanes / positions",
+        "status": "Status",
+        "statusReason": "Reason",
+        "lengthM": "Length (m)",
+        "bollardFirst": "First bollard",
+        "bollardLast": "Last bollard"
+      },
+      "hints": {
+        "code": "Shown on the dashboard and in the app (e.g. GATE-IN-1, DOCK-03).",
+        "lanes": "How many trucks are served at the same time.",
+        "lengthM": "Usable berth length; used in the berth plan."
+      }
+    },
+    "storageUnits": {
+      "title": "Positions, tanks and silos",
+      "subtitle": "Where cargo is kept: yard and warehouse positions, vehicle slots, tanks, silos and hoppers.",
+      "new": "New position",
+      "fields": {
+        "facilityId": "Facility",
+        "areaId": "Area",
+        "code": "Code",
+        "unitType": "Type",
+        "capacity": "Capacity",
+        "uom": "Unit",
+        "productId": "Dedicated product",
+        "maxLengthM": "Max length (m)",
+        "maxWeightT": "Max weight (t)",
+        "highLevelPct": "High-level alarm (%)",
+        "lowLevelPct": "Low-level alarm (%)",
+        "status": "Status",
+        "statusReason": "Reason"
+      },
+      "hints": {
+        "productId": "Tank or silo that only takes this product.",
+        "highLevelPct": "Blocks new receipts above this level."
+      }
+    },
+    "equipment": {
+      "title": "Equipment",
+      "subtitle": "Scales, forklifts, reach stackers, dumpers, spouts, loading arms, ramps and rail equipment.",
+      "new": "New equipment",
+      "fields": {
+        "facilityId": "Facility",
+        "areaId": "Area",
+        "code": "Code",
+        "equipmentType": "Type",
+        "mode": "Use",
+        "productId": "Product",
+        "nominalRate": "Nominal rate",
+        "rateUom": "Rate unit",
+        "tosRef": "TOS / automation code",
+        "status": "Status",
+        "statusReason": "Reason"
+      },
+      "hints": {
+        "productId": "For spouts, arms and skids dedicated to one product.",
+        "tosRef": "The equipment's name in the TOS, PLC or scale system."
+      }
+    },
+    "blocklist": {
+      "title": "Block list",
+      "subtitle": "Drivers, plates and companies barred from booking and entering, at all or one facility, for a period.",
+      "new": "New block",
+      "tabs": {
+        "current": "In force",
+        "scheduled": "Scheduled",
+        "ended": "Ended",
+        "all": "All"
+      },
+      "fields": {
+        "targetType": "Block",
+        "driverId": "Driver",
+        "vehicleId": "Plate",
+        "companyId": "Company",
+        "facilityId": "Facility",
+        "reason": "Reason",
+        "startsAt": "Starts",
+        "endsAt": "Ends"
+      },
+      "hints": {
+        "facilityId": "Blank = all facilities.",
+        "endsAt": "Blank = until ended manually."
+      }
+    },
+    "vessels": {
+      "title": "Vessels",
+      "subtitle": "Vessels calling at the terminal. Calls and bookings use this list.",
+      "new": "New vessel",
+      "fields": {
+        "name": "Name",
+        "imoNumber": "IMO number",
+        "vesselType": "Type",
+        "flag": "Flag",
+        "loaM": "Length (LOA, m)"
+      },
+      "hints": {
+        "imoNumber": "7 digits; the last is a check digit."
+      }
+    },
+    "products": {
+      "title": "Products",
+      "subtitle": "Liquid and dry bulk, breakbulk and vehicles, with NCM and dangerous goods data.",
+      "new": "New product",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "cargoKind": "Cargo kind",
+        "defaultUom": "Unit",
+        "ncm": "NCM (HS code)",
+        "density20c": "Density at 20 °C",
+        "unNumber": "UN number",
+        "hazardClass": "Hazard class",
+        "active": "Active"
+      },
+      "hints": {
+        "ncm": "Mercosur Common Nomenclature, 8 digits.",
+        "density20c": "Converts litres to kilograms on meter tickets.",
+        "unNumber": "Dangerous goods only (e.g. 1203 gasoline).",
+        "hazardClass": "UN class (e.g. 3 flammable)."
+      }
+    },
+    "qualitySpecs": {
+      "title": "Quality specifications",
+      "subtitle": "Grading limits per product (moisture, impurities, damaged…), general or per customer.",
+      "new": "New specification",
+      "fields": {
+        "productId": "Product",
+        "companyId": "Customer",
+        "parameter": "Parameter",
+        "maxValue": "Maximum accepted",
+        "validFrom": "Valid from",
+        "validTo": "Valid until"
+      },
+      "hints": {
+        "companyId": "Blank = applies to all customers.",
+        "maxValue": "In % (or °C for temperature). Above it the load is refused or discounted."
+      }
+    },
+    "ports": {
+      "title": "Ports",
+      "subtitle": "UN/LOCODE codes used in bookings and EDI files.",
+      "fields": {
+        "unlocode": "UN/LOCODE",
+        "name": "Port",
+        "countryCode": "Country"
+      }
+    },
+    "containerTypes": {
+      "title": "Container types (ISO)",
+      "subtitle": "ISO 6346 codes used in bookings, EDI and at the gate.",
+      "fields": {
+        "code": "ISO code",
+        "description": "Description",
+        "lengthFt": "Feet",
+        "teu": "TEU",
+        "isReefer": "Reefer",
+        "isTank": "Tank",
+        "isOpen": "Open"
+      }
+    },
+    "wagonTypes": {
+      "title": "Wagon types",
+      "subtitle": "Wagon models with tare, capacity and weight limits.",
+      "new": "New type",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "category": "Category",
+        "defaultTareT": "Default tare (t)",
+        "capacity": "Capacity",
+        "uom": "Unit",
+        "teuCapacity": "TEU capacity",
+        "maxGrossT": "Max gross weight (t)",
+        "lengthM": "Length (m)"
+      },
+      "hints": {
+        "code": "Railway code (e.g. HFE, PQD)."
+      }
+    },
+    "wagons": {
+      "title": "Wagons",
+      "subtitle": "Wagons using the terminal, with tare, owner and maintenance.",
+      "new": "New wagon",
+      "fields": {
+        "number": "Number",
+        "wagonTypeId": "Type",
+        "ownerCompanyId": "Owner railway",
+        "tareT": "Tare (t)",
+        "capacity": "Capacity",
+        "maxGrossT": "Max gross weight (t)",
+        "dedicatedProductId": "Dedicated product",
+        "lastInspectionOn": "Last inspection",
+        "nextMaintenanceOn": "Next maintenance",
+        "status": "Status"
+      },
+      "hints": {
+        "number": "As painted on the wagon (e.g. HFE 123456-7).",
+        "dedicatedProductId": "Tank or hopper wagon that only carries this product."
+      }
+    },
+    "locomotives": {
+      "title": "Locomotives",
+      "subtitle": "Railway locomotives shunting or forming trains at the terminal.",
+      "new": "New locomotive",
+      "fields": {
+        "number": "Number",
+        "operatorCompanyId": "Railway",
+        "model": "Model",
+        "powerHp": "Power (hp)",
+        "status": "Status"
+      }
+    },
+    "railTracks": {
+      "title": "Rail tracks",
+      "subtitle": "Internal tracks per facility: reception, loading, unloading, parking and workshop.",
+      "new": "New track",
+      "fields": {
+        "facilityId": "Facility",
+        "areaId": "Area",
+        "code": "Code",
+        "name": "Name",
+        "purpose": "Purpose",
+        "usableLengthM": "Usable length (m)",
+        "maxWagons": "Max wagons",
+        "gauge": "Gauge",
+        "status": "Status",
+        "statusReason": "Reason"
+      }
+    },
+    "requirements": {
+      "title": "Driver requirements",
+      "subtitle": "What drivers must accept, watch or pass in the app before booking: terms, safety video, quiz and documents.",
+      "new": "New requirement",
+      "fields": {
+        "reqType": "Type",
+        "title": "Title",
+        "facilityId": "Facility",
+        "text": "Text",
+        "url": "Link (video or file)",
+        "validityDays": "Valid for (days)",
+        "passScore": "Pass score (%)",
+        "version": "Version",
+        "active": "In use"
+      },
+      "hints": {
+        "facilityId": "Blank = applies to all facilities.",
+        "text": "For quizzes: one question per line; mark the right answer with * at the start of the option.",
+        "validityDays": "After this the driver must redo it. Blank = never expires.",
+        "passScore": "Minimum percentage of correct answers.",
+        "version": "Goes up automatically when the title, text or link change: every driver must accept again."
+      }
+    },
+    "tariffs": {
+      "title": "Charges",
+      "subtitle": "Amounts charged for booking, no-show, late arrival, priority and storage extension.",
+      "new": "New charge",
+      "fields": {
+        "chargeType": "Charge",
+        "facilityId": "Facility",
+        "amount": "Amount",
+        "currency": "Currency",
+        "validFrom": "Valid from",
+        "validTo": "Valid until"
+      },
+      "hints": {
+        "facilityId": "Blank = applies to all facilities."
+      }
+    },
+    "services": {
+      "title": "Shipping services",
+      "subtitle": "Shipping lines' regular services and their port rotation.",
+      "new": "New service",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "operatorCompanyId": "Line",
+        "rotation": "Port rotation",
+        "active": "Active"
+      },
+      "hints": {
+        "code": "The line's service code (e.g. SAEC).",
+        "rotation": "UN/LOCODEs in call order, space-separated (e.g. BRSSZ BRPNG ARBUE)."
+      }
+    }
+  },
+  "enums": {
+    "direction": {
+      "in": "In (delivery)",
+      "out": "Out (pickup)",
+      "in_out": "In and out"
+    },
+    "cargoKind": {
+      "container": "Container",
+      "breakbulk": "Breakbulk",
+      "general_cargo": "General cargo",
+      "bulk": "Bulk",
+      "vehicle": "Vehicles",
+      "liquid_bulk": "Liquid bulk",
+      "dry_bulk": "Dry bulk"
+    },
+    "areaStatus": {
+      "available": "Available",
+      "in_use": "In use",
+      "maintenance": "Maintenance",
+      "blocked": "Blocked",
+      "inactive": "Inactive"
+    },
+    "areaType": {
+      "gate_in": "Gate in",
+      "gate_out": "Gate out",
+      "pre_gate": "Pre-gate",
+      "scale": "Scale",
+      "parking": "Parking",
+      "staging": "Staging",
+      "customs_inspection": "Customs inspection",
+      "dock": "Dock",
+      "warehouse": "Warehouse",
+      "cold_room": "Cold room",
+      "yard_block": "Yard block",
+      "imo_area": "Dangerous goods area (IMO)",
+      "ramp": "Ramp",
+      "vehicle_yard": "Light vehicle yard",
+      "heavy_yard": "Heavy vehicle yard",
+      "loading_bay": "Loading bay (liquids)",
+      "tank_farm": "Tank farm",
+      "dumper_station": "Truck dumpers",
+      "silo_farm": "Silos",
+      "loadout_station": "Loadout (spouts and bins)",
+      "rail_yard": "Rail yard",
+      "rail_track": "Rail track",
+      "rail_workshop": "Rail workshop",
+      "quay": "Quay / berth"
+    },
+    "unitType": {
+      "yard_slot": "Yard slot",
+      "warehouse_location": "Warehouse location",
+      "cold_room_location": "Cold room location",
+      "vehicle_lane": "Vehicle lane",
+      "vehicle_slot": "Vehicle slot",
+      "heavy_spot": "Heavy spot",
+      "tank": "Tank",
+      "silo": "Silo",
+      "hopper": "Receiving hopper",
+      "loadout_bin": "Loadout bin",
+      "gravity_bin": "Gravity bin"
+    },
+    "unitStatus": {
+      "active": "Active",
+      "maintenance": "Maintenance",
+      "cleaning": "Cleaning",
+      "blocked": "Blocked",
+      "inactive": "Inactive"
+    },
+    "uom": {
+      "t": "Tonnes (t)",
+      "kg": "Kilograms (kg)",
+      "m3": "Cubic metres (m³)",
+      "l": "Litres (l)",
+      "un": "Units",
+      "vol": "Packages",
+      "teu": "TEU",
+      "m2": "Square metres (m²)",
+      "pallet": "Pallets"
+    },
+    "equipmentType": {
+      "weighbridge": "Weighbridge",
+      "forklift": "Forklift",
+      "reach_stacker": "Reach stacker",
+      "dock_leveler": "Dock leveler",
+      "conveyor": "Conveyor",
+      "truck_dumper": "Truck dumper",
+      "telescopic_spout": "Telescopic spout",
+      "gravity_chute": "Gravity chute",
+      "meter_skid": "Meter skid",
+      "loading_arm": "Loading arm",
+      "vehicle_ramp": "Vehicle ramp",
+      "lowboy_ramp": "Lowboy ramp",
+      "rail_scale": "Rail scale",
+      "rail_loading_spout": "Wagon loading spout",
+      "rail_unloading_pit": "Rail unloading pit",
+      "rail_unloading_arm": "Wagon unloading arm",
+      "shunting_unit": "Shunting unit"
+    },
+    "equipmentMode": {
+      "load": "Loading",
+      "unload": "Unloading",
+      "both": "Loading and unloading"
+    },
+    "rateUom": {
+      "t/h": "t/h",
+      "m3/h": "m³/h",
+      "un/h": "units/h",
+      "moves/h": "moves/h"
+    },
+    "equipmentStatus": {
+      "available": "Available",
+      "in_use": "In use",
+      "maintenance": "Maintenance",
+      "blocked": "Blocked"
+    },
+    "blockTarget": {
+      "driver": "Driver",
+      "vehicle": "Plate",
+      "company": "Company"
+    },
+    "vesselType": {
+      "container": "Container ship",
+      "roro": "Ro-Ro",
+      "pctc": "Car carrier (PCTC)",
+      "bulk": "Bulk carrier",
+      "tanker": "Tanker",
+      "general": "General cargo",
+      "multipurpose": "Multipurpose"
+    },
+    "qualityParam": {
+      "moisture": "Moisture (%)",
+      "impurity": "Impurities (%)",
+      "damaged": "Damaged (%)",
+      "broken": "Broken (%)",
+      "foreign_matter": "Foreign matter (%)",
+      "protein": "Protein (%)",
+      "oil": "Oil (%)",
+      "temperature": "Temperature (°C)",
+      "density": "Density",
+      "other": "Other"
+    },
+    "wagonCategory": {
+      "platform": "Platform (container)",
+      "hopper": "Hopper",
+      "tank": "Tank",
+      "boxcar": "Boxcar",
+      "gondola": "Gondola",
+      "car_carrier": "Car carrier"
+    },
+    "wagonStatus": {
+      "available": "Available",
+      "in_train": "In a train",
+      "maintenance": "Maintenance",
+      "damaged": "Damaged",
+      "retired": "Retired"
+    },
+    "locoStatus": {
+      "active": "Active",
+      "maintenance": "Maintenance",
+      "retired": "Retired"
+    },
+    "trackPurpose": {
+      "reception": "Reception",
+      "departure": "Departure",
+      "container_loading": "Container loading",
+      "dry_bulk_loading": "Dry bulk loading",
+      "dry_bulk_unloading": "Dry bulk unloading",
+      "liquid_loading": "Liquid loading",
+      "liquid_unloading": "Liquid unloading",
+      "vehicle_loading": "Vehicle loading",
+      "general_cargo": "General cargo",
+      "parking": "Parking",
+      "workshop": "Workshop"
+    },
+    "gauge": {
+      "metric": "Metre (1.00 m)",
+      "broad": "Broad (1.60 m)",
+      "mixed": "Mixed"
+    },
+    "trackStatus": {
+      "active": "Active",
+      "blocked": "Blocked",
+      "maintenance": "Maintenance"
+    },
+    "reqType": {
+      "terms": "Terms to accept",
+      "safety_quiz": "Safety quiz",
+      "video": "Induction video",
+      "document": "Document to upload"
+    },
+    "chargeType": {
+      "booking_fee": "Booking fee",
+      "no_show": "No-show",
+      "late_arrival": "Late arrival",
+      "priority": "Priority",
+      "storage_extension": "Storage extension"
+    },
+    "currency": {
+      "BRL": "Brazilian real (R$)",
+      "USD": "US dollar (US$)",
+      "EUR": "Euro (€)",
+      "ARS": "Argentine peso",
+      "UYU": "Uruguayan peso",
+      "PYG": "Paraguayan guaraní",
+      "CLP": "Chilean peso"
+    }
+  },
+  "security": {
+    "title": "Security policy",
+    "subtitle": "Password rules, lockout, session length and networks allowed to sign in. They apply to all of the customer's users.",
+    "sections": {
+      "password": "Password",
+      "lockout": "Lockout",
+      "session": "Session",
+      "network": "Allowed networks",
+      "mfa": "Two-step verification"
+    },
+    "fields": {
+      "passwordMinLength": "Minimum length",
+      "requireUpperLower": "Require upper and lower case",
+      "requireDigit": "Require a number",
+      "requireSymbol": "Require a symbol",
+      "passwordHistoryCount": "Don't reuse the last",
+      "passwordMaxAgeDays": "Change password every (days)",
+      "lockoutThreshold": "Lock after (failures)",
+      "lockoutMinutes": "Lock lasts (minutes)",
+      "sessionIdleMinutes": "End when idle after (minutes)",
+      "sessionMaxHours": "Maximum session length (hours)",
+      "rememberMeDays": "\"Keep me signed in\" lasts (days)",
+      "allowedIpRanges": "Networks (one per line)"
+    },
+    "hints": {
+      "passwordMaxAgeDays": "Blank = passwords don't expire.",
+      "allowedIpRanges": "Blank = any network. E.g. 200.150.10.0/24 (terminal network). Careful: anyone outside these networks can't sign in.",
+      "range": "Between {min} and {max}."
+    },
+    "mfaStatus": "Not yet available in this version. When released, it can be required for everyone or per role.",
+    "passwords": "passwords",
+    "saved": "Policy saved. New rules apply from the next password change and next sign-in.",
+    "idleOverMax": "Idle time can't exceed the maximum session length.",
+    "lockoutSelf": "Your current network isn't on the list: you'd lose access. Add it before saving.",
+    "lastUpdate": "Last change: {date}"
+  },
+  "windows": {
+    "title": "Windows",
+    "vesselSchedule": "Vessel schedule",
+    "slots": "Gate slots"
+  },
+  "visits": {
+    "title": "Vessel schedule",
+    "subtitle": "Vessel visits to the terminal: arrival, berthing, operations, departure and the gate receiving and delivery windows.",
+    "new": "New visit",
+    "views": {
+      "list": "List",
+      "plan": "Berth plan"
+    },
+    "search": "Visit, vessel, IMO or voyage",
+    "period": "Period",
+    "periods": {
+      "week": "7 days",
+      "fortnight": "14 days",
+      "month": "30 days"
+    },
+    "from": "From",
+    "today": "Today",
+    "tabs": {
+      "active": "Active",
+      "atBerth": "At berth",
+      "completed": "Completed",
+      "closed": "Closed",
+      "canceled": "Canceled",
+      "all": "All"
+    },
+    "columns": {
+      "visit": "Visit / vessel",
+      "line": "Line / service",
+      "voyage": "Voyage (in / out)",
+      "arrival": "Arrival",
+      "departure": "Departure",
+      "quay": "Berth",
+      "receiving": "Export receiving",
+      "phase": "Phase"
+    },
+    "estimated": "est.",
+    "actual": "actual",
+    "receiving": {
+      "open": "Open until {date}",
+      "notYet": "Opens {date}",
+      "closed": "Closed {date}",
+      "notSet": "No window"
+    },
+    "locked": "Locked",
+    "moreLines": "+{count} lines",
+    "selectHint": "Select a visit in the list or plan, or create a new one.",
+    "created": "Visit created: {ref}.",
+    "saved": "Visit saved.",
+    "phaseChanged": "Phase changed to {phase}.",
+    "noFacility": "Choose the facility.",
+    "bookings": "{count, plural, =0 {No bookings} one {# booking} other {# bookings}}",
+    "tabs2": {
+      "visit": "Visit",
+      "times": "Times",
+      "gate": "Gate windows",
+      "lines": "Lines",
+      "berthing": "Berthing",
+      "docs": "Documents",
+      "history": "History"
+    },
+    "phases": {
+      "created": "Created",
+      "inbound": "Inbound",
+      "arrived": "Arrived",
+      "working": "Working",
+      "complete": "Complete",
+      "departed": "Departed",
+      "closed": "Closed",
+      "archived": "Archived",
+      "canceled": "Canceled"
+    },
+    "phaseActions": {
+      "inbound": "Mark inbound",
+      "arrived": "Record arrival",
+      "working": "Start work",
+      "complete": "Complete work",
+      "departed": "Record departure",
+      "closed": "Close visit",
+      "archived": "Archive",
+      "canceled": "Cancel visit",
+      "created": "Back to created"
+    },
+    "phaseBack": "Back to {phase}",
+    "phaseConfirm": "Change visit {ref} to \"{phase}\"?",
+    "phaseStampHint": "Recording arrival, start, completion or departure fills the actual time with now if it's blank.",
+    "lock": "Lock visit",
+    "unlock": "Unlock",
+    "lockReason": "Lock reason",
+    "lockHint": "While locked, the gate won't receive exports and no appointments can be made for this vessel.",
+    "lockedBanner": "Visit locked: {reason}",
+    "fields": {
+      "facilityId": "Facility",
+      "vesselId": "Vessel",
+      "visitRef": "Visit ref",
+      "classification": "Classification",
+      "shippingLineId": "Line operator",
+      "serviceId": "Service",
+      "voyageIn": "Inbound voyage",
+      "voyageOut": "Outbound voyage",
+      "inCallNumber": "Inbound call nbr",
+      "outCallNumber": "Outbound call nbr",
+      "nextFacilityId": "Next facility",
+      "commonCarrier": "Common carrier",
+      "drayOff": "Dray off",
+      "noClientAccess": "Hide from customers (portal)",
+      "tosRef": "TOS reference",
+      "notes": "Notes",
+      "phase": "Phase",
+      "isLocked": "Locked",
+      "lockReason": "Lock reason",
+      "eta": "ETA – estimated arrival",
+      "etb": "ETB – estimated berthing",
+      "etd": "ETD – estimated departure",
+      "publishedEta": "PETA – published ETA",
+      "publishedEtd": "PETD – published ETD",
+      "ata": "ATA – actual arrival",
+      "atd": "ATD – actual departure",
+      "offPortArrivalAt": "Off port arrival (OPA)",
+      "offPortDepartureAt": "Off port departure (OPD)",
+      "pilotOnAt": "Pilot on board",
+      "pilotOffAt": "Pilot off board",
+      "startWorkAt": "Start work",
+      "endWorkAt": "End work",
+      "dischargeCompleteAt": "Discharge complete",
+      "laborOnAt": "Labor on board",
+      "laborOffAt": "Labor off board",
+      "beginReceiveAt": "Begin receive (export)",
+      "emptyPickupAt": "Empty pickup from",
+      "dryCutoffAt": "Dry cutoff",
+      "reeferCutoffAt": "Reefer cutoff",
+      "hazardCutoffAt": "Hazardous cutoff",
+      "vgmCutoffAt": "VGM cutoff",
+      "docCutoffAt": "Draft / documents cutoff",
+      "beginDeliveryAt": "Begin delivery (import)",
+      "firstFreeDay": "First free storage day",
+      "importManifestNbr": "Import manifest",
+      "importManifestDate": "Import manifest date",
+      "exportManifestNbr": "Export manifest",
+      "exportManifestDate": "Export manifest date",
+      "inCustomsVoyage": "Inbound customs voyage",
+      "outCustomsVoyage": "Outbound customs voyage",
+      "inCaptain": "Inbound captain",
+      "outCaptain": "Outbound captain",
+      "lineCompanyId": "Line",
+      "inVoyage": "Inbound voyage",
+      "outVoyage": "Outbound voyage",
+      "quayAreaId": "Berth / quay",
+      "sequence": "Berthing #",
+      "sideTo": "Side to",
+      "bollardFore": "Bollard fore",
+      "bollardAft": "Bollard aft",
+      "foreOffsetM": "Fore offset (m)",
+      "aftOffsetM": "Aft offset (m)",
+      "berthEta": "Berth ETA",
+      "berthEtd": "Berth ETD",
+      "berthAta": "Berth ATA",
+      "berthAtd": "Berth ATD",
+      "berthExitAt": "Berth exit"
+    },
+    "classifications": {
+      "deepsea": "Deep sea",
+      "feeder": "Feeder",
+      "barge": "Barge"
+    },
+    "sides": {
+      "port": "Port",
+      "starboard": "Starboard"
+    },
+    "hints": {
+      "visitRef": "As in the TOS (e.g. MSCA451S). Suggested from the vessel and outbound voyage.",
+      "cutoffFallback": "Blank = the dry cutoff applies.",
+      "lineOverride": "Fill only what differs from the visit; blank means the visit's date applies.",
+      "noClientAccess": "The visit won't show in the carrier and customer portal."
+    },
+    "sections": {
+      "identification": "Identification",
+      "flags": "Controls",
+      "estimated": "Estimated",
+      "published": "Published",
+      "actual": "Actual",
+      "port": "Port and pilotage",
+      "work": "Operations",
+      "exportWindows": "Export",
+      "importWindows": "Import",
+      "deadlines": "Document deadlines",
+      "gateNow": "Gate status now",
+      "manifests": "Manifests",
+      "customs": "Customs and command"
+    },
+    "gate": {
+      "kinds": {
+        "export_dry": "Dry export",
+        "export_reefer": "Reefer export",
+        "export_hazard": "Hazardous export",
+        "empty_pickup": "Empty pickup",
+        "import_delivery": "Import delivery"
+      },
+      "ok": "Allowed",
+      "locked": "Visit locked",
+      "phaseBlocked": "Phase doesn't allow",
+      "beforeBeginReceive": "Receiving not open",
+      "afterCutoff": "Past cutoff",
+      "beforeEmptyPickup": "Before empty pickup",
+      "beforeBeginDelivery": "Delivery not open",
+      "notFound": "—",
+      "hint": "The gate and appointments use these rules. A booking with \"override cutoff\" passes even after the cutoff.",
+      "effective": "Effective dates"
+    },
+    "lines": {
+      "add": "Add line",
+      "none": "Operator line only. Add lines on shared vessels (VSA / slot charter).",
+      "save": "Save lines",
+      "saved": "Lines saved.",
+      "overrides": "This line's window exceptions"
+    },
+    "berthing": {
+      "add": "Add berthing",
+      "none": "No berth assigned yet.",
+      "save": "Save berthing",
+      "saved": "Berthing saved.",
+      "shift": "Berth shift",
+      "conflict": "Conflict on {quay} with {vessel} ({ref}) from {from} to {to}.",
+      "noQuays": "Set up berths in Master data › Areas and lanes (type \"Quay / berth\")."
+    },
+    "plan": {
+      "now": "now",
+      "empty": "No berthings in this period.",
+      "noQuays": "This facility has no berths yet.",
+      "legendPlanned": "Planned",
+      "legendActual": "Berthed (actual)",
+      "bollards": "Bollards {from}–{to}"
+    },
+    "errors": {
+      "notFound": "Visit not found.",
+      "order": "This time can't be earlier than the previous one (arrival → berthing → departure; open → cutoff).",
+      "duplicateRef": "A visit with this reference already exists at this facility.",
+      "duplicateVoyage": "This vessel already has a visit with this outbound voyage at this facility.",
+      "phase": "Can't change from \"{from}\" to \"{to}\".",
+      "cancelWithBookings": "The visit has {count, plural, one {# booking} other {# bookings}}. Move them before canceling.",
+      "archived": "An archived visit can't be changed.",
+      "lineTwice": "The same line appears twice.",
+      "quay": "Choose a berth at this facility.",
+      "sequence": "Each berthing needs a different number."
+    }
+  },
+  "gate": {
+    "title": "Gate – operator console",
+    "identify": {
+      "label": "QR code, reference or plate",
+      "placeholder": "Scan the driver's QR or type AG-… / plate",
+      "button": "Identify"
+    },
+    "laneClosed": "{lane} under maintenance since {since}.",
+    "laneStatus": {
+      "available": "operating",
+      "maintenance": "maintenance",
+      "blocked": "blocked",
+      "inactive": "inactive"
+    },
+    "queue": {
+      "in": "Pre-gate queue",
+      "out": "In the yard (to exit)",
+      "count": "{count, plural, =0 {no trucks} one {1 truck} other {# trucks}}",
+      "empty": "Queue is empty.",
+      "wait": "{min} min"
+    },
+    "flags": {
+      "ok": "All good",
+      "early": "Early",
+      "late": "Late",
+      "tooEarly": "Outside tolerance",
+      "tooLate": "Outside tolerance",
+      "hold": "Cargo on hold",
+      "counter": "At the counter"
+    },
+    "onLane": "On lane · {lane}",
+    "noVisit": "Scan the driver's QR or pick a truck from the queue.",
+    "identifiedBy": "Identified by {method}",
+    "methods": {
+      "qr_scan": "QR code",
+      "qr_present": "QR code (app)",
+      "ocr": "plate reading",
+      "geofence": "geofence + QR code",
+      "manual": "typed reference",
+      "app": "driver app (I've arrived)"
+    },
+    "window": "Slot {slot}",
+    "verdict": {
+      "ok": "Ready to clear",
+      "warning": "Clear with remark",
+      "blocked": "Do not clear"
+    },
+    "sections": {
+      "checks": "Automatic checks",
+      "inspection": "Operator inspection",
+      "destination": "Instruction to the app"
+    },
+    "fields": {
+      "containerRead": "Container read",
+      "sealRead": "Seal read",
+      "sealExpected": "expected {seal}",
+      "damages": "Damage",
+      "scaleKg": "Scale (kg)",
+      "vgm": "Declared VGM: {vgm} kg",
+      "anyEmpty": "empty chosen in the yard"
+    },
+    "entersEmpty": "Enters empty to pick up: {units}",
+    "leavesEmpty": "Leaves empty (cargo delivered).",
+    "nothingToRead": "Nothing to inspect on this pass.",
+    "damageParts": {
+      "door": "Door",
+      "roof": "Roof",
+      "side": "Side",
+      "floor": "Floor",
+      "hole": "Hole",
+      "front": "Front",
+      "corner": "Corner"
+    },
+    "actions": {
+      "gateIn": "Clear entry",
+      "gateInWarn": "Clear with remark",
+      "gateOut": "Clear exit",
+      "counter": "Send to counter",
+      "reject": "Refuse",
+      "override": "Clear anyway (supervisor)",
+      "overrideReason": "Reason for the override",
+      "overrideHint": "Recorded on the EIR and in the history with your name.",
+      "reason": "Reason",
+      "confirm": "Confirm",
+      "back": "Back"
+    },
+    "counterTypes": {
+      "standard": "General counter",
+      "customs": "Customs",
+      "dangerous_goods": "Dangerous goods"
+    },
+    "counterAt": "At the counter ({type}): {reason}",
+    "done": {
+      "in": "Entry cleared: {plate} → {dest}.",
+      "out": "Exit cleared: {plate}.",
+      "eirs": "EIR: {eirs}",
+      "counter": "{plate} sent to the counter.",
+      "rejected": "{plate} refused."
+    },
+    "activity": {
+      "title": "Latest movements",
+      "empty": "No movements today.",
+      "in": "Entry",
+      "out": "Exit · {min} min on terminal",
+      "rejected": "Refused: {reason}",
+      "counter": "Counter: {reason}",
+      "override": "with remark"
+    },
+    "stats": {
+      "in": "entries today",
+      "avg": "average turn time",
+      "rejected": "refusals",
+      "inYard": "in the yard now",
+      "min": "{count} min"
+    },
+    "checks": {
+      "lane": {
+        "otherFacility": "The lane belongs to another terminal",
+        "closed": "{lane} is out of operation",
+        "needEntry": "This truck is entering: use an entry lane ({lane} is for exit)",
+        "needExit": "This truck is leaving: use an exit lane ({lane} is for entry)"
+      },
+      "visit": {
+        "completed": "Visit already completed",
+        "rejected": "Visit refused"
+      },
+      "time": {
+        "onTime": "On time for the slot",
+        "early": "{min} min early (within tolerance)",
+        "tooEarly": "{min} min early: outside the {tol} min tolerance",
+        "late": "{min} min late (within tolerance)",
+        "tooLate": "{min} min late: outside the {tol} min tolerance"
+      },
+      "appointmentInvalid": "Appointment has invalid data: check at the counter",
+      "container": {
+        "toRead": "Read the container ({expected})",
+        "invalid": "Container read {read} is invalid",
+        "mismatch": "Container read {read} ≠ booked {expected}",
+        "ok": "Container {container} matches"
+      },
+      "seal": {
+        "missing": "Read the seal (expected {expected})",
+        "mismatch": "Seal read {read} ≠ expected {expected}",
+        "ok": "Seal {seal} matches",
+        "read": "Seal {seal} recorded"
+      },
+      "damage": {
+        "found": "Damage on {container}: {parts} (goes on the EIR)",
+        "none": "No damage"
+      },
+      "vgm": {
+        "missing": "{container}: VGM not declared on the appointment",
+        "toWeigh": "Weigh on the scale (declared VGM {vgm} kg)",
+        "diverges": "Scale {scale} kg × VGM {vgm} kg: {diff} kg apart (over {tol}%)",
+        "ok": "Scale {scale} kg matches VGM {vgm} kg"
+      }
+    },
+    "errors": {
+      "visitNotFound": "Visit not found.",
+      "noAppointment": "No active appointment for this QR, reference or plate.",
+      "otherFacility": "The appointment is for another terminal.",
+      "appointmentStatus": "This appointment isn't active (status: {status}).",
+      "wrongStage": {
+        "in": "This truck isn't at the pre-gate.",
+        "out": "This truck isn't in the yard."
+      },
+      "blocked": "Can't clear: see the checks in red.",
+      "noOverride": "Only a supervisor can override.",
+      "overrideReason": "Write the reason (at least 5 characters).",
+      "code": "Scan the QR or type the reference or plate.",
+      "notInQueue": "This truck is no longer at the pre-gate.",
+      "noApp": "This driver doesn't use the app."
+    },
+    "call": {
+      "button": "Call via app to {lane}",
+      "again": "Call again",
+      "done": "Driver called via app to {lane}.",
+      "hint": "The driver uses the app: you can call them to the lane by phone.",
+      "calledAt": "Called via app at {time} to {lane}.",
+      "calledShort": "called {time}",
+      "hasApp": "uses the app"
+    }
+  },
+  "dashboard": {
+    "title": "Operations dashboard",
+    "updated": "updated at {time}",
+    "live": "refreshes every minute",
+    "periods": {
+      "today": "Today",
+      "7d": "7 days",
+      "30d": "30 days"
+    },
+    "kpi": {
+      "inTerminal": "On terminal now",
+      "preGate": "{count, plural, =0 {nobody at the pre-gate} one {1 waiting at the pre-gate} other {# waiting at the pre-gate}}",
+      "scheduledToday": "Booked today",
+      "scheduled": "Appointments",
+      "confirmed": "{count} confirmed or en route",
+      "served": "Served",
+      "servedPct": "{pct}% of planned",
+      "turn": "Average turn time",
+      "turnValue": "{min} min",
+      "turnBelow": "▼ {diff} min under the {target} target",
+      "turnAbove": "▲ {diff} min over the {target} target",
+      "turnNone": "target {target} min",
+      "noShow": "No-show",
+      "noShowUp": "▲ {diff} pp vs. previous period",
+      "noShowDown": "▼ {diff} pp vs. previous period",
+      "noShowSame": "same as previous period",
+      "occupancy": "Slot occupancy",
+      "fullSlots": "{count, plural, =0 {no full slots} one {1 full slot} other {# full slots}}"
+    },
+    "flow": {
+      "titleHour": "Arrivals per hour: booked × arrived",
+      "titleDay": "Arrivals per day: booked × arrived",
+      "planned": "Booked",
+      "arrived": "Arrived",
+      "capacity": "Capacity",
+      "hour": "{hour}:00",
+      "tip": "{label}: booked {planned} · arrived {arrived} · capacity {capacity}",
+      "table": "View as table",
+      "chart": "View chart",
+      "when": "When",
+      "empty": "No slots or arrivals in this period."
+    },
+    "mix": {
+      "titleToday": "Today's appointments",
+      "title": "Appointments in the period",
+      "completed": "Completed",
+      "onSite": "On terminal",
+      "en_route": "En route",
+      "confirmed": "Confirmed",
+      "pending": "Awaiting release",
+      "no_show": "No-show",
+      "cancelled": "Cancelled",
+      "link": "See slot occupancy"
+    },
+    "trucks": {
+      "title": "Trucks on terminal now",
+      "onlyLate": "Only over {min} min",
+      "plate": "Plate",
+      "company": "Carrier",
+      "operation": "Operation",
+      "place": "Where",
+      "inAt": "Entry",
+      "dwell": "On terminal",
+      "yard": "Yard",
+      "empty": "No trucks on terminal.",
+      "more": "+ {count} trucks"
+    },
+    "alerts": {
+      "title": "Alerts",
+      "none": "Nothing needs attention right now.",
+      "dwell": {
+        "title": "{count, plural, one {1 truck over {min} min} other {# trucks over {min} min}}",
+        "text": "{plates}"
+      },
+      "laneDown": {
+        "title": "{lane} out of operation",
+        "text": "{reason}"
+      },
+      "preGateWait": {
+        "title": "{count, plural, one {1 truck waiting over 30 min at the pre-gate} other {# trucks waiting over 30 min at the pre-gate}}",
+        "text": "See the queue in the gate console."
+      },
+      "pendingRelease": {
+        "title": "{count, plural, one {1 appointment awaiting release} other {# appointments awaiting release}}",
+        "text": "{types}"
+      },
+      "fullSlots": {
+        "title": "{count, plural, one {1 full slot ahead} other {# full slots ahead}}",
+        "text": "Next: {first}."
+      },
+      "cutoffSoon": {
+        "title": "{vessel} cutoff at {at}",
+        "text": "Export: the gate stops receiving after that."
+      },
+      "restrictions": {
+        "title": "{count, plural, one {1 restriction active now} other {# restrictions active now}}",
+        "text": "{reasons}"
+      },
+      "refused": {
+        "title": "{count, plural, one {1 refusal at the gate} other {# refusals at the gate}}",
+        "text": "Latest: {last}"
+      }
+    },
+    "lanes": {
+      "title": "Gates",
+      "in": "{count, plural, =0 {no entries today} one {1 entry today} other {# entries today}}",
+      "out": "{count, plural, =0 {no exits today} one {1 exit today} other {# exits today}}",
+      "last": "last at {time}",
+      "down": "out of operation: {reason}",
+      "preGate": "Pre-gate",
+      "preGateInfo": "{count, plural, =0 {queue empty} one {1 truck · {wait} min wait} other {# trucks · {wait} min average wait}}"
+    },
+    "integrations": {
+      "title": "Integrations",
+      "none": "No integrations configured yet (TOS, WMS, EDI).",
+      "lastOk": "ok · {time}",
+      "never": "no traffic yet",
+      "paused": "paused",
+      "notifications": "Notices (app / WhatsApp)",
+      "queued": "{count, plural, =0 {queue empty} one {1 waiting to send} other {# waiting to send}}"
+    },
+    "carriers": {
+      "title": "Carriers: punctuality",
+      "hint": "Reached the pre-gate within the slot tolerance; no-shows count as late.",
+      "of": "{punctual} of {total}",
+      "none": "No completed slots in the period yet."
+    }
+  },
+  "vesselExport": {
+    "title": "Export receiving by vessel",
+    "subtitle": "Bookings × containers already through the in-gate",
+    "updated": "updated at {time}",
+    "export": "Export spreadsheet",
+    "new": "New booking",
+    "noVessels": "No vessel calls with export receiving scheduled at this facility.",
+    "voyage": "Voyage {voyage}",
+    "cardProgress": "{received} of {booked} received ({pct})",
+    "deadline": {
+      "closed": "receiving closed",
+      "opens": "receiving opens {when}",
+      "noOpening": "no receiving start date",
+      "noCutoff": "receiving open, no cut-off",
+      "closesIn": "cut-off in {hours} h ({when})",
+      "closes": "cut-off {when}"
+    },
+    "selected": "Selected vessel",
+    "service": "service {code}",
+    "berth": "berth {quay}",
+    "dates": {
+      "etaEtb": "ETA / ETB",
+      "open": "Gate opens",
+      "cutoff": "Cargo cut-off",
+      "vgm": "VGM / draft cut-off"
+    },
+    "kpi": {
+      "booked": "Booked",
+      "received": "Received",
+      "missing": "Outstanding",
+      "scheduled": "Already booked in",
+      "unscheduled": "No appointment",
+      "over": "Over booking",
+      "bookedNote": "{teu} TEU · {count, plural, =0 {no bookings} one {# booking} other {# bookings}}",
+      "receivedNote": "{pct} · {teu} TEU",
+      "teu": "{teu} TEU",
+      "scheduledNote": "slot booked, not in yet",
+      "unscheduledNote": "outstanding with no slot yet",
+      "overNote": "received beyond the booked quantity"
+    },
+    "matrix": {
+      "title": "By port of discharge and container type",
+      "hint": "Cells: received / booked · click a row to filter the bookings",
+      "empty": "No active bookings on this vessel.",
+      "pod": "Port of discharge",
+      "other": "Other",
+      "booked": "Booked",
+      "received": "Received",
+      "missing": "Outstanding",
+      "scheduled": "Booked in",
+      "pct": "Received",
+      "total": "Vessel total"
+    },
+    "edi": {
+      "title": "Latest EDI messages",
+      "hint": "Carrier COPARN",
+      "empty": "No EDI messages received for this vessel: its bookings were entered manually. Those arriving via COPARN show up here (see Integrations).",
+      "actions": {
+        "create": "New",
+        "update": "Change",
+        "cancel": "Cancellation",
+        "gate_in": "Gate in",
+        "gate_out": "Gate out",
+        "load": "Load",
+        "discharge": "Discharge",
+        "ack": "Ack",
+        "none": "No effect"
+      },
+      "results": {
+        "pending": "Pending",
+        "ok": "Processed",
+        "error": "Error",
+        "skipped": "Skipped",
+        "duplicate": "Duplicate"
+      }
+    },
+    "list": {
+      "title": "Bookings",
+      "allPorts": "all ports",
+      "clearPort": "Clear port",
+      "onlyPending": "Only with issues",
+      "empty": "No bookings match these filters.",
+      "booking": "Booking",
+      "shipper": "Shipper",
+      "pod": "Port of discharge",
+      "type": "Type",
+      "source": "Source",
+      "state": "Status",
+      "override": "accepted after cut-off"
+    },
+    "source": {
+      "edi": "EDI",
+      "api": "API",
+      "manual": "Manual"
+    },
+    "state": {
+      "complete": "Complete",
+      "partial": "Partial",
+      "none": "Nothing in",
+      "over": "Over",
+      "overBy": "Over +{count}",
+      "cancelled": "Cancelled",
+      "closed": "Closed"
+    },
+    "csv": {
+      "booking": "Booking",
+      "line": "Carrier",
+      "shipper": "Shipper",
+      "pod": "Port of discharge",
+      "type": "Type",
+      "booked": "Booked",
+      "received": "Received",
+      "missing": "Outstanding",
+      "scheduled": "Booked in",
+      "over": "Over",
+      "state": "Status",
+      "source": "Source"
+    }
+  },
+  "bookings": {
+    "new": "New booking",
+    "edit": "Edit booking {booking}",
+    "linesTitle": "Booking lines",
+    "confirmCancel": "Cancel booking {booking}? Existing appointments remain; let the carrier know.",
+    "saved": {
+      "created": "Booking {booking} created.",
+      "updated": "Booking {booking} updated.",
+      "moved": "Booking {booking} rolled to {visit}.",
+      "active": "Booking {booking} reopened.",
+      "cancelled": "Booking {booking} cancelled.",
+      "closed": "Booking {booking} closed."
+    },
+    "fields": {
+      "vessel": "Vessel (call)",
+      "line": "Carrier",
+      "number": "Booking number",
+      "shipper": "Shipper",
+      "overrideCutoff": "Accept after cut-off",
+      "pod": "Port of discharge",
+      "isoType": "ISO type",
+      "quantity": "Quantity",
+      "commodity": "Commodity",
+      "dangerous": "Dangerous goods (IMO)",
+      "imoClass": "IMO class"
+    },
+    "hints": {
+      "rollover": "The booking moves to another vessel (roll-over). Containers already received will count on the new vessel.",
+      "overrideCutoff": "the gate accepts it even after the vessel cut-off"
+    },
+    "containers": {
+      "title": "Containers",
+      "empty": "No containers received or booked in for this booking.",
+      "container": "Container",
+      "status": "Status",
+      "when": "When",
+      "appointment": "Appointment",
+      "received": "Received",
+      "scheduled": "Booked in"
+    },
+    "actions": {
+      "edit": "Edit",
+      "close": "Close",
+      "cancel": "Cancel booking",
+      "reopen": "Reopen",
+      "change": "Change",
+      "addLine": "Add line",
+      "removeLine": "Remove line"
+    },
+    "errors": {
+      "pod": "Use the port UN/LOCODE (5 letters, e.g. NLRTM).",
+      "number": "Booking number: letters, digits and hyphen (3 to 30).",
+      "noLines": "Add at least one line to the booking.",
+      "duplicate": "A booking with this number already exists for this carrier.",
+      "notFound": "Booking not found.",
+      "visitNotFound": "Vessel call not found."
+    }
+  },
+  "edi": {
+    "errors": {
+      "empty": "Empty file.",
+      "unterminated": "Segment without terminator ({term}): the file could not be read.",
+      "badSegment": "Invalid segment: it doesn't start with a 3-letter tag.",
+      "noUnb": "The file doesn't start with a UNB envelope.",
+      "badUnb": "Incomplete UNB envelope (sender, recipient or control number).",
+      "noUnt": "Message {ref} has no UNT.",
+      "unzCount": "UNZ says {declared} messages but the file has {found}.",
+      "unzRef": "UNZ control number ({ref}) differs from UNB.",
+      "untCount": "Message {ref}: UNT says {declared} segments but there are {found}.",
+      "noUnz": "File has no closing UNZ.",
+      "wrongSender": "Sender {sender} isn't this partner's ({expected}).",
+      "unsupportedType": "{type} messages aren't handled by Docka; skipped.",
+      "partnerNoLine": "The EDI partner isn't linked to a carrier.",
+      "noBooking": "Missing or invalid booking number ({booking}).",
+      "bookingNotFound": "Cancellation of booking {booking}, which doesn't exist in Docka.",
+      "noVessel": "No vessel and voyage (TDT with IMO and voyage).",
+      "vesselNotFound": "Vessel call not found: IMO {imo}, voyage {voyage} {vessel}.",
+      "noEquipment": "Booking without equipment (EQD).",
+      "badIso": "Invalid ISO type {code}.",
+      "noPod": "No port of discharge (LOC+11).",
+      "unknownLocode": "LOC+11 {code} is not a known UN/LOCODE.",
+      "badQuantity": "Invalid quantity ({qty})."
+    }
+  },
+  "operations": {
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "arrive": "Record arrival",
+    "arrived": "{plate} arrived; now in the queue.",
+    "block": "Hold",
+    "blockReason": "Reason for the hold",
+    "blockConfirm": "Hold",
+    "blockedMsg": "{plate} on hold.",
+    "unblock": "Release hold",
+    "unblocked": "Hold on {plate} released.",
+    "cancel": "Cancel",
+    "cancelReason": "Reason for cancelling",
+    "cancelConfirm": "Confirm cancellation",
+    "cancelled": "Operation for {plate} cancelled.",
+    "blockedTitle": "On hold:",
+    "reason": "Reason (e.g. under maintenance)",
+    "blockEquipmentAsk": "Block",
+    "blockEquipment": "Block for maintenance",
+    "unblockEquipment": "Release",
+    "equipmentBlocked": "{equipment} blocked for maintenance.",
+    "equipmentFreed": "{equipment} released.",
+    "blocks": {
+      "manual": "Manual hold"
+    },
+    "errors": {
+      "notFound": "Operation not found.",
+      "notScheduled": "Arrival already recorded.",
+      "notArrived": "Record the truck's arrival first.",
+      "cannotCancel": "An operation in progress or done can't be cancelled.",
+      "notOpen": "That operation has already started, finished or been cancelled.",
+      "notRunning": "That operation isn't in progress.",
+      "blocked": "Operation on hold: clear the hold first.",
+      "equipmentNotFound": "Equipment not found.",
+      "equipmentBusy": "{equipment} is busy with {op}.",
+      "equipmentDown": "{equipment} is blocked."
+    }
+  },
+  "vehicleYard": {
+    "title": "Vehicle yard",
+    "subtitle": "Car carriers, loading/unloading ramps and yard positions",
+    "search": "Find VIN",
+    "searchBtn": "Search",
+    "new": "Schedule car carrier",
+    "found": "{count, plural, =0 {No VIN found} one {# VIN found} other {# VINs found}}",
+    "at": "at {where}",
+    "notReleased": "not customs-cleared",
+    "created": "{number} scheduled for {plate}.",
+    "kpi": {
+      "inTerminal": "Car carriers on terminal",
+      "inTerminalNote": "{count, plural, =0 {none queued} one {# queued} other {# queued}}",
+      "unloaded": "Unloaded today",
+      "unloadedNote": "vehicles into the yard",
+      "loaded": "Loaded today",
+      "loadedNote": "import pick-ups",
+      "areaA": "Area A · light",
+      "areaANote": "{used} of {total} spaces",
+      "areaB": "Area B · heavy",
+      "areaBNote": "trucks, buses, machinery",
+      "damages": "Damage today",
+      "damagesNote": "reported at the ramps"
+    },
+    "ramps": {
+      "title": "Ramps",
+      "hint": "R: car carriers (light vehicles) · P: lowboys (heavy)",
+      "running": "In operation",
+      "free": "Free",
+      "blocked": "Blocked",
+      "kind": {
+        "carrier": "car carrier",
+        "lowboy": "lowboy"
+      },
+      "progress": "{done} of {total} vehicles"
+    },
+    "dir": {
+      "unload": "Unloading",
+      "load": "Loading"
+    },
+    "dirLong": {
+      "unload": "Unloading (export)",
+      "load": "Loading (import pick-up)"
+    },
+    "tabs": {
+      "all": "All",
+      "waiting": "Queued",
+      "running": "At ramp",
+      "done": "Left"
+    },
+    "ops": {
+      "title": "Car carriers: in and out",
+      "empty": "No car carriers on this day. Add one with \"Schedule car carrier\".",
+      "truck": "Car carrier",
+      "operation": "Operation",
+      "carrier": "Carrier",
+      "lane": "Yard lane",
+      "ramp": "Ramp",
+      "vehicles": "Vehicles",
+      "status": "Status",
+      "damaged": "{count, plural, one {# damaged} other {# damaged}}",
+      "selected": "Car carrier",
+      "vessel": "Vessel",
+      "heavyAuto": "heavy position chosen by size",
+      "vins": "VINs"
+    },
+    "when": {
+      "left": "left {time}",
+      "ramp": "at ramp {time}",
+      "preGate": "arrived {time}",
+      "scheduled": "scheduled {time}"
+    },
+    "states": {
+      "scheduled": "Scheduled",
+      "waiting": "Queued",
+      "at_bay": "At ramp",
+      "running": "At ramp",
+      "weighing": "Weighing",
+      "done": "Left",
+      "cancelled": "Cancelled",
+      "blocked": "On hold"
+    },
+    "vin": {
+      "pending": {
+        "unload": "Pending",
+        "load": "Pending"
+      },
+      "done": {
+        "unload": "Unloaded",
+        "load": "Loaded"
+      },
+      "damaged": {
+        "unload": "Damaged",
+        "load": "Damaged"
+      },
+      "refused": {
+        "unload": "Not unloaded",
+        "load": "Not loaded"
+      }
+    },
+    "actions": {
+      "assign": "Assign a free ramp:",
+      "noFreeRamp": "no free ramp now",
+      "assigned": "{plate} sent to ramp {ramp}.",
+      "scan": "Scan next VIN",
+      "scanned": "VIN scanned.",
+      "damage": "Report damage",
+      "damaged": {
+        "unload": "Damage reported; the vehicle went to the damage lane.",
+        "load": "Damage reported; the vehicle stays held in the yard."
+      },
+      "finish": "Finish and release exit",
+      "finished": "{plate} cleared to leave."
+    },
+    "damage": {
+      "type": "Type (scratch, dent…)",
+      "location": "Location (bumper…)",
+      "severity": "Severity",
+      "severities": {
+        "minor": "Minor",
+        "major": "Major",
+        "critical": "Critical"
+      },
+      "save": "Report damage on next VIN"
+    },
+    "areaA": {
+      "title": "Area A · light vehicles",
+      "hint": "Lanes of 40 spaces; each reserved for one vessel and destination",
+      "used": "{used} / {total} spaces",
+      "lane": "Lane {code}",
+      "noReserve": "Not reserved",
+      "more": "… and {count} more",
+      "empty": "Empty lane."
+    },
+    "flow": {
+      "export": "Export",
+      "import": "Import",
+      "damage": "Damage",
+      "free": "Free"
+    },
+    "areaB": {
+      "title": "Area B · trucks, buses and machinery",
+      "hint": "Single positions with length and weight limits",
+      "used": "{used} / {total} positions",
+      "free": "free",
+      "spot": "Position {code} · limit {limit}",
+      "held": "Held: damage awaiting survey",
+      "freeText": "Free position.",
+      "pick": "Click a position to see the vehicle."
+    },
+    "cat": {
+      "light": "Light",
+      "van": "Van",
+      "truck": "Truck",
+      "bus": "Bus",
+      "tractor": "Tractor",
+      "harvester": "Harvester",
+      "sprayer": "Sprayer",
+      "construction": "Construction machine",
+      "other_heavy": "Other heavy"
+    },
+    "vstatus": {
+      "expected": "Expected",
+      "in_yard": "In the yard",
+      "held": "Held",
+      "loaded_on_vessel": "Loaded on vessel",
+      "discharged": "Discharged",
+      "on_carrier": "Left on car carrier",
+      "delivered": "Delivered"
+    },
+    "drawer": {
+      "title": "Schedule car carrier",
+      "subtitle": "Unloading: the VINs it brings for export. Loading: the import vehicles it takes.",
+      "direction": "Operation",
+      "time": "Time",
+      "plate": "Truck plate",
+      "carrier": "Carrier",
+      "driver": "Driver",
+      "vessel": "Vessel",
+      "noVessel": "no vessel set",
+      "lane": "Yard lane",
+      "anyLane": "all lanes",
+      "free": "{count} free",
+      "vins": "VINs (one per line: VIN and model)",
+      "vinsHint": "9BWZZZ377VT004251 Hatchback 1.0 white",
+      "vinsCount": "{count, plural, =0 {no VINs} one {# VIN} other {# VINs}} (up to 12)",
+      "badVins": "Invalid VIN: {vins}",
+      "category": "Vehicle type",
+      "pick": "Vehicles to load ({count} of up to 12)",
+      "noImports": "No import vehicles available in that lane.",
+      "save": "Schedule"
+    },
+    "errors": {
+      "vin": "Invalid VIN: 17 characters, no I, O or Q.",
+      "tooMany": "A car carrier takes up to 12 vehicles.",
+      "noVehicles": "Enter the vehicles.",
+      "vinRepeated": "VIN repeated in the list.",
+      "laneFull": "Not enough room in the lane: {free} free spaces.",
+      "vinInYard": "That VIN is already in the yard or on another carrier.",
+      "notInYard": "Vehicle isn't in the yard for pick-up.",
+      "vinBusy": "Vehicle is already on carrier {op}.",
+      "noPending": "No VINs pending.",
+      "noLane": "Set the yard lane to unload."
+    },
+    "blocks": {
+      "customs": "{count, plural, one {# VIN not customs-cleared} other {# VINs not customs-cleared}}"
+    }
+  },
+  "drybulk": {
+    "title": "Dry bulk – grain",
+    "subtitle": "Receiving through truck dumpers and hoppers · silo storage · load-out by telescopic spout and gravity bin",
+    "new": "New truck",
+    "created": "{number} created for {plate}.",
+    "kpi": {
+      "inTerminal": "Trucks on terminal",
+      "inTerminalNote": "{count, plural, =0 {none in triage} one {# in triage} other {# in triage}}",
+      "received": "Received today",
+      "receivedNote": "through the dumpers",
+      "dispatched": "Dispatched today",
+      "dispatchedNote": "spouts and gravity bins",
+      "stock": "Silo stock",
+      "stockNote": "{pct}% of capacity",
+      "dumpers": "Free dumpers",
+      "dumpersDown": "{list} out of service",
+      "dumpersAllUp": "all in service",
+      "alerts": "Silo alerts",
+      "alertsNone": "level and temperature normal",
+      "alertHigh": "{silo}: {pct}%",
+      "alertHot": "{silo}: {temp} °C"
+    },
+    "kind": {
+      "dumper": "Truck dumper",
+      "spout": "Telescopic spout",
+      "chute": "Gravity bin"
+    },
+    "unitKind": {
+      "silo": "Storage silo",
+      "loadout_bin": "Load-out bin",
+      "gravity_bin": "Gravity bin"
+    },
+    "point": {
+      "free": "Free",
+      "running": "In operation",
+      "blocked": "Blocked",
+      "phase": {
+        "free": "free",
+        "running": "tipping",
+        "blocked": "maintenance"
+      },
+      "waitingDumper": "Waiting for a graded truck",
+      "waitingLoad": "Waiting for a truck",
+      "hopper": "Hopper {hopper}",
+      "bin": "{unit}: {stock} / {cap} t",
+      "source": "fed by {silo}",
+      "empty": "No dumpers, spouts or gravity bins at this facility."
+    },
+    "dumpers": {
+      "title": "Receiving · truck dumpers and hoppers",
+      "hint": "Dumper → hopper → elevator/belt → storage silo"
+    },
+    "loadout": {
+      "title": "Load-out · telescopic spouts and gravity bins",
+      "hint": "Storage silo → load-out bin or gravity bin → truck"
+    },
+    "ops": {
+      "title": "Bulk trucks",
+      "empty": "No bulk trucks on this day.",
+      "plate": "Plate",
+      "operation": "Operation / product",
+      "owner": "Customer / document",
+      "grade": "Grading",
+      "point": "Point",
+      "weight": "Weight (t)",
+      "stage": "Stage",
+      "selected": "Truck",
+      "leftAt": "Left at {time}"
+    },
+    "tabs": {
+      "all": "All",
+      "unload": "Receiving",
+      "load": "Load-out"
+    },
+    "dir": {
+      "unload": "Receiving",
+      "load": "Load-out"
+    },
+    "states": {
+      "scheduled": "Scheduled",
+      "classifying": "Grading",
+      "queue": "Triage queue",
+      "running": "In operation",
+      "weighing": "Exit scale",
+      "done": "Left",
+      "cancelled": "Cancelled",
+      "blocked": "On hold"
+    },
+    "grade": {
+      "title": "Grading (probe sample)",
+      "na": "Not applicable",
+      "pending": "Awaiting report",
+      "ok": "Within spec",
+      "discount": "Off spec · {pct}% discount",
+      "reject": "Rejected",
+      "moisture": "Moisture",
+      "impurity": "Foreign matter",
+      "damaged": "Damaged kernels",
+      "limit": "max {max}%",
+      "decision": {
+        "accept": "Within spec: cleared to tip.",
+        "accept_with_discount": "Off spec: {pct}% weight discount.",
+        "send_to_dryer": "Moisture above limit: {pct}% weight discount and sent to drying.",
+        "reject": "Above the rejection limit: the load can't be received."
+      },
+      "at": "report at {time}",
+      "afterArrival": "The sample is taken after the entry weighing.",
+      "waiting": "Sample taken by the probe; awaiting report.",
+      "save": "Record report",
+      "redo": "Record new report",
+      "saved": "Report for {plate} recorded."
+    },
+    "weights": {
+      "grossIn": "Gross weight (entry)",
+      "nfe": "Invoice net",
+      "dumped": "Tipped",
+      "tareOut": "Tare (exit)",
+      "tareIn": "Tare (entry)",
+      "ordered": "Ordered",
+      "loaded": "Loaded",
+      "grossOut": "Gross weight (exit)",
+      "net": "Net on scale",
+      "afterDiscount": "{t} t after discount"
+    },
+    "actions": {
+      "entryWeight": {
+        "unload": "Gross weight at entry (kg)",
+        "load": "Tare at entry (kg)"
+      },
+      "arrive": {
+        "unload": "Record arrival and gross weight",
+        "load": "Record arrival and tare"
+      },
+      "free": {
+        "unload": "Free dumpers with a {product} silo:",
+        "load": "Spouts and bins with {product} available:"
+      },
+      "noFree": "no compatible point free right now; the truck stays in the triage queue.",
+      "called": {
+        "unload": "{plate} called to {point}; cleared to tip.",
+        "load": "{plate} called to {point}; cleared to load."
+      },
+      "step": {
+        "unload": "Record tipped (t)",
+        "load": "Record loaded (t)"
+      },
+      "stepped": "+{qty} t recorded.",
+      "finish": "Send to exit scale",
+      "finished": {
+        "unload": "{plate}: tipping finished; silo updated; go to the scale.",
+        "load": "{plate}: loading finished; stock updated; go to the scale."
+      },
+      "exitWeight": {
+        "unload": "Record tare and clear to leave",
+        "load": "Record gross weight and clear to leave"
+      },
+      "weighed": "{plate} weighed and cleared to leave."
+    },
+    "silos": {
+      "title": "Storage and load-out silos",
+      "hint": "Stock in tonnes · max temperature from thermometry · dashed mark at high level",
+      "noProduct": "no product",
+      "state": {
+        "idle": "Idle",
+        "receiving": "Receiving",
+        "dispatching": "Dispatching",
+        "high": "High level",
+        "hot": "High temperature",
+        "empty": "Empty",
+        "maintenance": "Out of service",
+        "unmeasured": "No stock count"
+      },
+      "stock": "Stock",
+      "free": "Free space",
+      "temperature": "Max temperature",
+      "aerate": "start aeration",
+      "thermoAt": "Last thermometry",
+      "measured": "Last stock count",
+      "source": "Fed by",
+      "note": "Stock = last count + what came in and went out since (dumpers, spouts, bins, transfers and wagons).",
+      "fill": "Fill from {silo}:",
+      "fillQty": "Quantity to transfer (t)",
+      "fillSave": "Transfer",
+      "filled": "{unit}: +{qty} t transferred.",
+      "thermometry": "Thermometry:",
+      "count": "Stock count (t):",
+      "countQty": "Counted stock (t)",
+      "save": "Record",
+      "thermoSaved": "{unit} thermometry recorded.",
+      "countSaved": "{unit} stock count recorded."
+    },
+    "limitsNote": "Illustrative grading limits: moisture {moisture}%, foreign matter {impurity}%, damaged {damaged}% (rejected above {rMoisture}%, {rImpurity}% and {rDamaged}%). Use the official standard and each customer's contract.",
+    "drawer": {
+      "title": "New bulk truck",
+      "subtitle": {
+        "unload": "Receiving: entry weighing, grading, dumper, exit scale.",
+        "load": "Load-out: tare, spout or bin, exit scale."
+      },
+      "direction": "Operation",
+      "time": "Time",
+      "plate": "Plate",
+      "planned": {
+        "unload": "Invoice net (t)",
+        "load": "Order quantity (t)"
+      },
+      "product": "Product",
+      "owner": "Customer (cargo owner)",
+      "carrier": "Carrier",
+      "driver": "Driver",
+      "document": "Document",
+      "documentHint": {
+        "unload": "Producer invoice",
+        "load": "Loading order"
+      },
+      "save": "Create"
+    },
+    "errors": {
+      "classifyFirst": "Record the grading report before calling to a dumper.",
+      "noClassification": "Grading only applies to receiving.",
+      "wrongPoint": "{equipment} isn't for this operation.",
+      "noUnit": "{equipment} isn't linked to a silo.",
+      "wrongProduct": "{equipment} uses {unit}, which holds a different product.",
+      "unitDown": "{unit} is out of service.",
+      "siloFull": "{unit} can't take it: {free} t free.",
+      "binLow": "{unit} only has {stock} t.",
+      "nothingDone": "Record what was tipped or loaded before finishing.",
+      "notWeighing": "The truck isn't at the exit scale.",
+      "tareAboveGross": "Tare must be below the entry gross weight ({gross} kg).",
+      "unitNotFound": "Silo not found.",
+      "noSource": "{unit} has no source silo on file.",
+      "overCapacity": "Above the silo's capacity ({capacity} t)."
+    },
+    "blocks": {
+      "rejected": "Load rejected at grading."
+    }
+  },
+  "rail": {
+    "title": "Rail terminal",
+    "subtitle": "Trains, wagons and cargo · rail receiving and dispatch",
+    "new": "New train",
+    "created": "Train {train} created.",
+    "footNote": "CT-e and MDF-e stay as drafts until a tax-document issuer is integrated; Docka doesn't submit documents to SEFAZ.",
+    "kpi": {
+      "inTerminal": "Trains on terminal",
+      "inTerminalNote": "{forming} forming · {unloading} unloading",
+      "wagons": "Wagons in yard",
+      "damaged": "{count, plural, =0 {none damaged} one {# damaged} other {# damaged}}",
+      "next": "Next departure",
+      "ready": "ready",
+      "pending": "{count, plural, =0 {nothing pending} one {# wagon pending} other {# wagons pending}}",
+      "noDeparture": "none scheduled",
+      "queue": "Containers to load",
+      "queueFor": "planned for {train}",
+      "queueNone": "none planned",
+      "grain": "Grain on trains",
+      "grainNote": "hoppers on departing trains",
+      "dispatched": "Dispatched today",
+      "dispatchedNote": "cargo on trains that left"
+    },
+    "trains": {
+      "title": "Today's trains",
+      "empty": "No trains on this day."
+    },
+    "train": {
+      "title": "Train",
+      "dir": {
+        "inbound": "Arrival",
+        "outbound": "Departure"
+      },
+      "state": {
+        "planned": "Expected",
+        "arrived": "Arrived",
+        "unloading": "Unloading",
+        "unloaded": "Unloaded",
+        "forming": "Forming",
+        "ready": "Ready to depart",
+        "released": "Cleared to depart",
+        "departed": "Departed",
+        "cancelled": "Cancelled"
+      },
+      "noWagons": "Wagon list not received yet.",
+      "summary": {
+        "inbound": "{wagons} wagons · {done} unloaded",
+        "outbound": "{wagons} wagons · {done} sealed · {gross} t"
+      },
+      "noLocos": "no locomotives assigned",
+      "gross": "Train gross weight",
+      "grossOf": "{gross} / {max} t",
+      "overweight": "{count, plural, one {# wagon over max weight} other {# wagons over max weight}}",
+      "noPermission": "No permission to release departures.",
+      "release": "Release departure",
+      "releasePending": "{count, plural, =0 {Release departure} one {Release departure (# pending)} other {Release departure (# pending)}}",
+      "released": "{train} cleared to depart; CT-e and MDF-e drafted.",
+      "depart": "Record train departure",
+      "departEmpty": "Record empty wagons leaving",
+      "departed": "{train} left the terminal.",
+      "arrive": "Record arrival",
+      "arrived": "{train} arrived.",
+      "plan": "Plan container",
+      "planHint": "Container in yard",
+      "planned": "{container} planned for {train}.",
+      "queueCount": "{count, plural, =0 {No containers in the loading queue.} one {# container in the loading queue.} other {# containers in the loading queue.}}",
+      "docsNote": "drafts; issuing needs the tax-document integration",
+      "noWagonsHere": "No wagons on this train yet.",
+      "col": {
+        "pos": "Pos.",
+        "wagon": "Wagon",
+        "type": "Type",
+        "cargo": "Cargo",
+        "gross": "Gross",
+        "state": "Status"
+      }
+    },
+    "doc": {
+      "draft": "draft",
+      "authorized": "authorized",
+      "cancelled": "cancelled",
+      "closed": "closed",
+      "rejected": "rejected"
+    },
+    "track": {
+      "title": "Yard tracks",
+      "hint": "Each track has its own equipment: reach stacker, load-out spout or unloading arm",
+      "legend": "Wagon status legend",
+      "empty": "No tracks at this facility.",
+      "blocked": "blocked",
+      "noTrain": "no train",
+      "noWagons": "track clear",
+      "noEquipment": "no equipment",
+      "purpose": {
+        "container_loading": "Containers",
+        "dry_bulk_loading": "Grain loading",
+        "dry_bulk_unloading": "Grain unloading",
+        "liquid_loading": "Liquid loading",
+        "liquid_unloading": "Tank-wagon unloading",
+        "vehicle_loading": "Vehicles",
+        "general_cargo": "General cargo",
+        "parking": "Parking",
+        "workshop": "Parking and workshop",
+        "reception": "Reception",
+        "departure": "Departure"
+      }
+    },
+    "wagon": {
+      "title": "Wagon",
+      "none": "Pick a wagon on the tracks.",
+      "state": {
+        "empty": "Empty",
+        "loading": "Loading",
+        "loaded": "Loaded",
+        "sealed": "Sealed / cleared",
+        "full": "Full (arrival)",
+        "unloading": "Unloading",
+        "unloaded": "Unloaded",
+        "damaged": "Damaged"
+      },
+      "emptyShort": "empty",
+      "aria": "Wagon {number}, {type}, {state}, {load}",
+      "position": "position {pos}",
+      "train": "Train",
+      "noTrain": "no train",
+      "destination": "Destination",
+      "tare": "Tare",
+      "capacity": "Capacity",
+      "maxGross": "max {t} t",
+      "cargo": "Current cargo",
+      "gross": "Gross weight",
+      "point": "Operating point",
+      "seals": "Seals",
+      "damageTitle": "Damage:",
+      "units": "Containers on wagon ({used} of {cap} TEU)",
+      "noUnits": "Empty.",
+      "remove": "Remove",
+      "removed": "{container} taken off the wagon; back in the queue.",
+      "queue": "Containers planned for {train} (reach stacker {equipment})",
+      "queueEmpty": "No containers planned for this train.",
+      "noRoom": "Doesn't fit in the wagon's free space.",
+      "loadedUnit": "{container} loaded on {wagon}.",
+      "loadQty": "Quantity to load (t)",
+      "loadBulk": "Load via spout {point}",
+      "loadedBulk": "+{qty} t on {wagon}.",
+      "finishLoading": "Finish loading",
+      "finishedLoading": "{wagon} loading finished; check seals.",
+      "unloadQty": "Quantity unloaded",
+      "unload": "Unload via {point} → {unit}",
+      "unloaded": "{qty} sent to {unit}.",
+      "sealsLabel": "Seal numbers",
+      "sealsHint": "Seals (comma-separated)",
+      "seal": {
+        "platform": "Check seals and clear",
+        "other": "Seal and clear"
+      },
+      "sealed": "{wagon} sealed and cleared for the train.",
+      "addTo": "Add to train…",
+      "add": "Add",
+      "added": "{wagon} added to the train.",
+      "repair": "Clear after repair",
+      "repaired": "{wagon} back in service.",
+      "damage": "Report damage",
+      "damageType": "Damage type",
+      "damageWhere": "Where on the wagon",
+      "severity": "Severity",
+      "sev": {
+        "minor": "Minor",
+        "major": "Major",
+        "critical": "Critical"
+      },
+      "damageNotes": "Notes",
+      "damageSave": "Report damage",
+      "damaged": "{wagon} damage reported; wagon on hold.",
+      "detach": "Detach from train",
+      "detachReason": "Reason for detaching",
+      "detached": "{wagon} detached and sent to the workshop."
+    },
+    "drawer": {
+      "title": "New train",
+      "subtitle": "Schedule from the railway: code, time, locomotives and weight limit.",
+      "direction": "Direction",
+      "code": "Train code",
+      "time": {
+        "inbound": "Expected arrival",
+        "outbound": "Scheduled departure"
+      },
+      "maxGross": "Max gross weight (t)",
+      "operator": "Railway",
+      "origin": "Origin",
+      "destination": "Destination",
+      "locomotives": "Locomotives",
+      "noLocos": "No locomotives on file for that railway.",
+      "notes": "Notes",
+      "save": "Create"
+    },
+    "errors": {
+      "trainCode": "Code: 3 to 20 letters, digits or hyphens.",
+      "trainCodeTaken": "An active train already has that code.",
+      "seal": "Seal: 4 to 20 letters, digits or hyphens.",
+      "trainNotFound": "Train not found.",
+      "wagonNotFound": "Wagon not found.",
+      "loadNotFound": "Load not found on the wagon.",
+      "notInbound": "That only applies to arriving trains.",
+      "notOutbound": "That only applies to departing trains.",
+      "alreadyArrived": "Arrival already recorded.",
+      "notArrived": "Record {train}'s arrival first.",
+      "trainClosed": "Train {train} has already been released or left.",
+      "wagonNotHere": "{wagon} isn't on a track at this terminal.",
+      "wagonUnavailable": "{wagon} isn't available (damaged, in maintenance or in use).",
+      "wagonInTrain": "{wagon} is already on train {train}.",
+      "wagonNoTrain": "The wagon isn't on any train.",
+      "containerNotInYard": "Container isn't in the yard.",
+      "containerLoaded": "{container} is already on a wagon.",
+      "containerPlanned": "{container} is already planned for {train}.",
+      "containerNotPlanned": "Container isn't planned for {train}.",
+      "noWagons": "The train has no wagons.",
+      "pendingWagons": "{count, plural, one {# wagon still needs sealing before departure.} other {# wagons still need sealing before departure.}}",
+      "wagonOverweight": "{count, plural, one {# wagon over max weight.} other {# wagons over max weight.}}",
+      "trainOverweight": "Train gross weight ({gross} t) over the limit ({max} t).",
+      "notReleased": "Release {train}'s departure first.",
+      "notUnloaded": "{train} still has wagons to unload.",
+      "noEquipment": "Track {track} has no equipment for that operation.",
+      "notPlatform": "{wagon} isn't a container platform.",
+      "notHopper": "{wagon} isn't a grain hopper.",
+      "wagonState": "{wagon} isn't in a state that allows that.",
+      "noTeu": "{wagon} has no room: {free} TEU free.",
+      "wagonMax": "Would exceed {wagon}'s max gross weight ({max} t).",
+      "overCapacity": "{wagon} only takes {free} t more.",
+      "sealNotLoaded": "Load {wagon} before sealing.",
+      "detachNotDamaged": "Only a damaged wagon can be detached here ({wagon}).",
+      "detachLoaded": "Unload {wagon} before detaching it.",
+      "repairNotDamaged": "{wagon} isn't a damaged loose wagon."
+    }
+  },
+  "portal": {
+    "title": "Carrier portal",
+    "subtitle": "Your company's appointments, gate, drivers and vehicles",
+    "book": "+ New appointment",
+    "companyStatus": "Your company's status at the terminal is “{status}”: new appointments may be refused. Contact the terminal.",
+    "footNote": "You only see your company's data. Drivers and documents sent here are checked by the terminal before they count for appointments.",
+    "save": "Register",
+    "send": "Send",
+    "file": "File (PDF or photo)",
+    "kpi": {
+      "today": "Appointments today",
+      "todayNote": "{done, plural, =0 {none completed} one {# completed} other {# completed}}",
+      "inTerminal": "On terminal now",
+      "inTerminalNote": "pre-gate and yard",
+      "turn": "Average turn time",
+      "turnNote": "gate in to gate out, this day",
+      "next7": "Next 7 days",
+      "next7Note": "booked appointments",
+      "noShow": "No-shows",
+      "noShowNote": "last 30 days",
+      "pending": "Things to fix",
+      "pendingNote": "drivers and vehicles",
+      "pendingNone": "nothing pending"
+    },
+    "notices": {
+      "title": "Terminal notices",
+      "hint": "Restrictions and closed slots in the next 3 days",
+      "none": "No restrictions in the next 3 days.",
+      "kind": {
+        "closure": "Gate closed",
+        "capacity_reduction": "Capacity cut to {value} per slot",
+        "company_quota": "Your company's quota: {value} per slot",
+        "vessel_cutoff": "Vessel cut-off",
+        "slot_closed": "Slot closed"
+      }
+    },
+    "days": {
+      "title": "Coming days",
+      "hint": "Your company's appointments per day",
+      "count": "{count, plural, =0 {no appointments} one {# appointment} other {# appointments}}"
+    },
+    "attention": {
+      "title": "To fix",
+      "hint": "Items that can block appointments",
+      "driversPending": "{count, plural, =0 {No drivers under review} one {# driver under review by the terminal} other {# drivers under review by the terminal}}",
+      "driversRejected": "{count, plural, =0 {No rejected drivers} one {# rejected driver} other {# rejected drivers}}",
+      "driversExpiring": "{count, plural, =0 {No licences or MOPP expiring} one {# licence or MOPP expires within 30 days} other {# licences or MOPP expire within 30 days}}",
+      "vehiclesExpired": "{count, plural, =0 {No vehicles with expired certificates} one {# vehicle with an expired certificate} other {# vehicles with expired certificates}}",
+      "vehiclesExpiring": "{count, plural, =0 {No certificates expiring} one {# vehicle with a certificate expiring} other {# vehicles with certificates expiring}}"
+    },
+    "appts": {
+      "title": "Appointments of the day",
+      "empty": "No appointments for your company on this day.",
+      "tabs": {
+        "all": "All",
+        "now": "On terminal",
+        "next": "Coming",
+        "done": "Completed",
+        "issues": "Issues"
+      },
+      "window": "Slot",
+      "reference": "Appointment",
+      "operation": "Operation",
+      "driver": "Driver / plates",
+      "units": "Cargo",
+      "gate": "Gate",
+      "state": "Status",
+      "preGate": "pre-gate",
+      "in": "in {time}",
+      "out": "out {time}",
+      "more": "Show more ({count})"
+    },
+    "state": {
+      "scheduled": "Scheduled",
+      "pre_gate": "At pre-gate",
+      "in_terminal": "On terminal",
+      "done": "Completed",
+      "no_show": "No-show",
+      "cancelled": "Cancelled",
+      "rejected": "Refused at gate"
+    },
+    "fleet": {
+      "title": "Drivers and vehicles",
+      "drivers": "Drivers",
+      "vehicles": "Vehicles and trailers"
+    },
+    "drivers": {
+      "new": "Add driver",
+      "empty": "No drivers linked to your company.",
+      "pick": "Pick a driver to see documents or send a new one.",
+      "document": "Document",
+      "category": "category {cat}",
+      "pendingDocs": "{count, plural, one {# document awaiting review} other {# documents awaiting review}}",
+      "selected": "Driver",
+      "mopp": "MOPP expiry",
+      "docs": "Documents sent",
+      "noDocs": "No documents sent. Send the licence so the terminal can approve the driver.",
+      "docStatus": {
+        "pending": "Under review",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "review": {
+        "pending": "Under review by the terminal: can't be used for appointments yet.",
+        "rejected": "Rejected by the terminal: check the reason on the documents and send again.",
+        "expired": "Approval expired: send the updated licence."
+      },
+      "sendDoc": "Send document:",
+      "docType": "Document type",
+      "expiresOn": "Document expiry",
+      "docSent": "Document sent; the terminal will review it.",
+      "created": "{name} added; awaiting terminal approval.",
+      "linked": "{name} was already registered at the terminal and is now linked to your company.",
+      "drawerTitle": "Add driver",
+      "drawerHint": "The terminal checks the data and documents before clearing the driver.",
+      "drawerNote": "If the driver is already registered at the terminal (same CPF or ID), they're simply linked to your company. After adding, send a photo or PDF of the licence."
+    },
+    "vehicles": {
+      "new": "Add vehicle",
+      "empty": "No vehicles for your company.",
+      "pick": "Pick a vehicle to see certificates or send a new one.",
+      "nextExpiry": "Next expiry",
+      "noCerts": "no certificates",
+      "certs": "Certificates",
+      "sendCert": "Send certificate:",
+      "certType": "Certificate type",
+      "certNumber": "Number",
+      "validUntil": "Valid until",
+      "certSent": "Certificate sent.",
+      "created": "{plate} added.",
+      "kind": "Vehicle kind",
+      "drawerTitle": "Add vehicle",
+      "drawerHint": "Your company's tractor, truck or trailer",
+      "drawerNote": "After adding, send the CRLV (and the CIPP for dangerous-goods tanks)."
+    },
+    "errors": {
+      "noCompany": "Your user isn't linked to a carrier."
+    },
+    "users": {
+      "title": "Carrier team",
+      "hint": "Who in your company uses the portal. Invite colleagues and disable those who left.",
+      "invite": "Invite",
+      "empty": "No one but you for now.",
+      "columns": {
+        "user": "Person",
+        "role": "Role",
+        "lastLogin": "Last sign-in"
+      },
+      "status": {
+        "active": "Active",
+        "invited": "Invited",
+        "disabled": "Disabled"
+      },
+      "inviteUntil": "valid until {date}",
+      "inviteExpired": "invitation expired: resend it",
+      "resend": "Resend",
+      "disable": "Disable",
+      "enable": "Re-enable",
+      "disableConfirm": "Disable {name}? They lose portal access immediately.",
+      "disabled": "{name} was disabled.",
+      "enabled": "{name} was re-enabled.",
+      "inviteSent": "Invitation resent to {name}.",
+      "inviteHeld": "Invitation created for {name}, but the terminal hasn't set up email sending yet.",
+      "invited": "Invitation sent to {name} ({email}).",
+      "drawerTitle": "Invite a colleague",
+      "drawerHint": "They get an email with a link to create their own password.",
+      "role": "Role",
+      "roleHints": {
+        "carrier_admin": "Books, manages drivers and vehicles, and also invites and disables colleagues.",
+        "carrier_user": "Books and tracks; manages drivers and vehicles."
+      },
+      "drawerNote": "Access covers the same facilities as yours.",
+      "send": "Send invitation"
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "subtitle": "Gate, carriers, slots, yard, bulk and rail by period",
+    "export": "Export CSV (Excel)",
+    "print": "Print / PDF",
+    "period": "Period",
+    "from": "From",
+    "to": "To",
+    "total": "Total",
+    "empty": "No data in this period.",
+    "chartAria": "Bar chart: {title}. The same figures are in the table below.",
+    "presets": {
+      "today": "Today",
+      "d7": "7 days",
+      "d30": "30 days",
+      "month": "This month",
+      "lastMonth": "Last month",
+      "custom": "Pick dates"
+    },
+    "names": {
+      "gate": "Gate productivity",
+      "carriers": "Carriers",
+      "operations": "Operations and slots",
+      "hours": "Load by hour",
+      "yard": "Container yard",
+      "bulk": "Silos and tanks",
+      "rail": "Rail"
+    },
+    "hints": {
+      "gate": "Day by day: booked, completed, no-shows, punctuality and times",
+      "carriers": "Each carrier's performance in the period",
+      "operations": "Slot capacity, load and time by operation type",
+      "hours": "Capacity, bookings and actual gate-ins by hour of day",
+      "yard": "Current stock by status and what came in and left in the period",
+      "bulk": "Receipts, dispatches and transfers for each silo and tank",
+      "rail": "Trains scheduled, arrived or departed in the period"
+    },
+    "notes": {
+      "gate": "On time = reached the pre-gate before the slot ended. Wait = pre-gate to gate-in; turn time = gate-in to gate-out. No-show rate over booked appointments (cancelled excluded).",
+      "carriers": "Same rules as gate productivity, split by the appointment's carrier.",
+      "operations": "Load = booked (cancelled excluded) ÷ slot capacity in the period.",
+      "hours": "Gate-ins counted by the actual entry time, which can be before the slot starts.",
+      "yard": "In yard, age and over 7 days are as of now; arrivals, departures and average dwell are for the period.",
+      "bulk": "Quantities in each silo's or tank's unit (t or m³), from recorded stock movements. Trucks counted when they left in the period.",
+      "rail": "Cargo = sum of wagon load weights (t). Hours on terminal only when both arrival and departure are recorded."
+    },
+    "cols": {
+      "day": "Day",
+      "company": "Carrier",
+      "operation": "Operation",
+      "hour": "Hour",
+      "status": "Status",
+      "unit": "Silo / tank",
+      "unitType": "Type",
+      "product": "Product",
+      "uom": "Unit",
+      "train": "Train",
+      "direction": "Direction",
+      "scheduledAt": "Scheduled",
+      "arrivedAt": "Arrived",
+      "departedAt": "Departed",
+      "wagons": "Wagons",
+      "cargoT": "Cargo (t)",
+      "hours": "Hours on terminal",
+      "damaged": "Damaged wagons",
+      "booked": "Booked",
+      "completed": "Completed",
+      "noShow": "No-shows",
+      "noShowPct": "No-show rate",
+      "cancelled": "Cancelled",
+      "rejected": "Refused at gate",
+      "onTimePct": "On time",
+      "waitMin": "Average wait",
+      "turnMin": "Average turn time",
+      "capacity": "Capacity",
+      "occupancyPct": "Load",
+      "gateIns": "Gate-ins",
+      "gateInsPerDay": "Gate-ins per day",
+      "inYard": "In yard now",
+      "ageDays": "Average age",
+      "over7": "Over 7 days",
+      "arrived": "Arrivals",
+      "departed": "Departures",
+      "dwellDays": "Average dwell",
+      "receipts": "Received",
+      "dispatches": "Dispatched",
+      "transfersIn": "Transferred in",
+      "transfersOut": "Transferred out",
+      "adjustments": "Adjustments",
+      "movements": "Movements"
+    },
+    "sum": {
+      "completed": "Completed",
+      "noShowPct": "No-show rate",
+      "onTimePct": "On time",
+      "turnMin": "Average turn time",
+      "companies": "Carriers",
+      "capacity": "Slot capacity",
+      "booked": "Booked",
+      "occupancyPct": "Load",
+      "gateIns": "Gate-ins",
+      "peakHour": "Peak hour",
+      "gateInsPerDay": "Gate-ins per day",
+      "inYard": "In yard now",
+      "ageDays": "Average age",
+      "over7": "Over 7 days",
+      "dwellDays": "Average dwell (departures)",
+      "dryTrucks": "Grain trucks",
+      "dryT": "Grain handled (t)",
+      "liquidTrucks": "Tank trucks",
+      "liquidM3": "Liquids handled (m³)",
+      "vehicleOps": "Car carriers",
+      "trains": "Trains",
+      "cargoOut": "Cargo out (t)",
+      "cargoIn": "Cargo in (t)",
+      "damaged": "Damaged wagons"
+    },
+    "codes": {
+      "direction": {
+        "inbound": "Arrival",
+        "outbound": "Departure"
+      },
+      "unitType": {
+        "silo": "Silo",
+        "loadout_bin": "Load-out bin",
+        "gravity_bin": "Gravity bin",
+        "tank": "Tank"
+      },
+      "status": {
+        "import_full": "Import full",
+        "export_full": "Export full",
+        "awaiting_unstuff": "Awaiting unstuffing",
+        "unstuffed_empty": "Unstuffed (empty)",
+        "empty_for_stuffing": "Empty for stuffing",
+        "stuffed_awaiting_ship": "Stuffed, awaiting vessel",
+        "customs_hold": "Customs hold",
+        "empty_available": "Empty available",
+        "in_operation": "In operation",
+        "planned": "Expected",
+        "arrived": "Arrived",
+        "unloading": "Unloading",
+        "forming": "Forming",
+        "ready": "Ready",
+        "released": "Released",
+        "departed": "Departed"
+      }
+    },
+    "errors": {
+      "order": "The end date must be on or after the start date.",
+      "span": "Pick a period of up to 92 days.",
+      "notFound": "Report not found."
+    }
+  },
+  "notify": {
+    "bell": {
+      "title": "Notifications",
+      "unread": "{count, plural, one {# unread notification} other {# unread notifications}}",
+      "markAll": "Mark all as read",
+      "empty": "No notifications yet.",
+      "error": "Couldn't load notifications.",
+      "new": "New",
+      "preferences": "Choose what to get by email"
+    },
+    "events": {
+      "appointment_confirmed": "Appointment confirmed",
+      "appointment_rescheduled": "Appointment rescheduled",
+      "appointment_cancelled": "Appointment cancelled",
+      "gate_in": "Truck entered the terminal",
+      "gate_reject": "Entry refused at the gate",
+      "slot_notice": "Terminal notice about a slot",
+      "driver_pending": "Driver awaiting approval",
+      "password_reset": "New password link",
+      "invite": "Invitation",
+      "account_locked": "Access locked after failed attempts",
+      "driver_otp": "Driver access code (SMS)",
+      "go_to_gate": "Call to the gate"
+    },
+    "eventHints": {
+      "appointment_confirmed": "When one of your company's appointments is confirmed.",
+      "appointment_rescheduled": "When an appointment moves to another slot.",
+      "appointment_cancelled": "When an appointment is cancelled, with the reason.",
+      "gate_in": "When the truck passes the entry gate.",
+      "gate_reject": "When entry is refused at the gate, with the reason.",
+      "slot_notice": "Restrictions, closures and terminal notices about slots with your appointments.",
+      "driver_pending": "When a carrier registers a driver through the portal."
+    },
+    "prefs": {
+      "title": "Notifications",
+      "subtitle": "All notifications show up in the bell at the top of the screen. Tick the ones you also want by email at {email}.",
+      "event": "Notification",
+      "byEmail": "By email",
+      "saved": "Preferences saved.",
+      "accountNote": "Invitation, new password and account-locked emails are always sent: they protect your account."
+    },
+    "outbox": {
+      "title": "Outbox",
+      "subtitle": "Emails Docka has sent or will send: invitations, new password links and appointment notices.",
+      "modeSmtp": "Emails go out through {host}, sent from {from}.",
+      "modeOutboxTitle": "Email server not configured",
+      "modeOutbox": "Emails don't leave Docka: they are held here. To really send them, configure SMTP for this installation (see LEIA-ME).",
+      "search": "Recipient, name or subject",
+      "filters": {
+        "all": "All",
+        "queued": "Queued",
+        "sent": "Sent",
+        "held": "Held",
+        "failed": "Failed"
+      },
+      "status": {
+        "queued": "Queued",
+        "sent": "Sent",
+        "held": "Held",
+        "failed": "Failed"
+      },
+      "columns": {
+        "when": "Date",
+        "to": "To",
+        "subject": "Subject"
+      },
+      "empty": "No emails yet.",
+      "selectHint": "Select an email to see its text.",
+      "toLine": "To {to}",
+      "heldHint": "Not sent because the email server isn't configured.",
+      "sentAt": "Sent at",
+      "attempts": "Attempts",
+      "error": "Reason",
+      "preview": "Email preview",
+      "noPreview": "No preview: the text hasn't been built yet.",
+      "resend": "Send again",
+      "resent": "Email back in the queue.",
+      "notFound": "Email not found.",
+      "notResendable": "This email can't be resent: it was already sent or is queued.",
+      "sms": "Text",
+      "smsHeld": "Text not sent: no SMS provider is set up yet."
+    },
+    "errors": {
+      "no_recipient": "The person is disabled or has no email.",
+      "template_missing": "Message template not found.",
+      "no_device": "No app installed to receive it.",
+      "channel_unavailable": "Channel not available yet."
+    },
+    "mail": {
+      "footer": "Automatic message from Docka for {tenant} ({url}). Please don't reply.",
+      "buttonReset": "Create new password",
+      "buttonInvite": "Create my password"
+    }
+  },
+  "access": {
+    "invalid": "This link is invalid or was already used. Ask for a new one.",
+    "expired": "This link has expired. Ask for a new one under “Forgot password”.",
+    "inviteExpired": "This invitation has expired. Ask the person who invited you to resend it.",
+    "badTitle": "Invalid link",
+    "askNew": "Ask for a new link",
+    "toLogin": "Go to sign in",
+    "inviteTitle": "Welcome to Docka",
+    "inviteText": "{name}, create your password to access Docka ({tenant}) with the email {email}.",
+    "resetText": "{name}, create a new password for the account {email} ({tenant}).",
+    "submit": "Save password",
+    "validUntil": "This link is valid until {date}.",
+    "doneInviteTitle": "Account activated",
+    "doneResetTitle": "Password changed",
+    "doneText": "Done. Sign in with your email and the password you just created."
+  },
+  "driverApp": {
+    "hello": "Hi, {name}",
+    "tabs": {
+      "label": "App menu",
+      "trips": "Trips",
+      "inbox": "Alerts",
+      "profile": "Profile"
+    },
+    "login": {
+      "title": "Sign in",
+      "tagline": "Driver app",
+      "text": "Enter your document number. We'll text a code to the phone registered at the terminal.",
+      "document": "CPF or ID document",
+      "documentHint": "Foreign driver: the registered document number (DNI, CI, RUT…).",
+      "send": "Get code",
+      "codeTitle": "Enter the code",
+      "codeSent": "We texted a 6-digit code to the phone ending in {phone}. It's valid for {minutes} minutes.",
+      "codeMaybe": "If the document is registered, the code will arrive by text shortly. It's valid for {minutes} minutes.",
+      "demo": "Demo (no SMS): your code is",
+      "code": "Code",
+      "enter": "Sign in",
+      "resend": "Send another code",
+      "resendIn": "Another code in {seconds}s",
+      "otherDocument": "Change document",
+      "tenantTitle": "Choose the terminal",
+      "tenantText": "Your document is registered at more than one terminal.",
+      "otherUser": "You're signed in as {name}. To use the app, sign in as a driver.",
+      "privacy": "The terminal uses your data only for appointments and gate entry."
+    },
+    "trips": {
+      "title": "My trips",
+      "emptyTitle": "No trips scheduled",
+      "empty": "When your carrier books a delivery or pick-up with you, it shows up here.",
+      "earlier": "Earlier",
+      "today": "Today",
+      "tomorrow": "Tomorrow"
+    },
+    "state": {
+      "scheduled": "Scheduled",
+      "en_route": "On the way",
+      "waiting": "At the pre-gate",
+      "called": "Go ahead",
+      "in_terminal": "In the terminal",
+      "done": "Completed",
+      "rejected": "Refused at the gate",
+      "cancelled": "Cancelled",
+      "no_show": "No-show"
+    },
+    "trip": {
+      "reference": "Appointment",
+      "terminal": "Terminal",
+      "vehicle": "Vehicle",
+      "cargo": "Cargo",
+      "company": "Carrier",
+      "qrHint": "Show this QR code at the pre-gate. Tap to enlarge.",
+      "qrOpen": "Appointment QR code",
+      "qrFullHint": "Turn up the screen brightness. Tap to close.",
+      "enRoute": "I'm on my way",
+      "enRouteDone": "Terminal notified: you're on your way.",
+      "checkIn": "I've arrived",
+      "checkInConfirm": "Are you already in the pre-gate line?",
+      "checkInYes": "Yes, I'm here",
+      "checkInHint": "Use “I've arrived” only once you're at the terminal. The app asks for your location to confirm; you can decline.",
+      "checkInDone": "Arrival recorded. Wait to be called to the gate.",
+      "directions": "Directions",
+      "waiting": "In the pre-gate line since {time}. Wait to be called here in the app.",
+      "goTo": "Go to {lane}",
+      "calledAt": "Called at {time}. Have your QR code ready.",
+      "goToDest": "Go to {dest}",
+      "inside": "Entry cleared",
+      "inSince": "In the terminal since {time}.",
+      "doneAt": "Left at {time}. Safe travels!",
+      "reason": "Reason: {reason}"
+    },
+    "inbox": {
+      "title": "Terminal alerts",
+      "empty": "No alerts yet."
+    },
+    "profile": {
+      "document": "Document",
+      "phone": "Phone",
+      "companies": "Carriers",
+      "terminal": "Terminal",
+      "cnh": "License expiry",
+      "status": "Registration",
+      "identity": {
+        "pending": "Under review by the terminal",
+        "verified": "Approved",
+        "rejected": "Rejected: talk to your carrier",
+        "expired": "Expired: send the documents again"
+      },
+      "notifications": "Phone notifications",
+      "pushHint": "Turn on to be alerted when the gate calls you, even with the app closed.",
+      "pushEnable": "Turn on notifications",
+      "pushDisable": "Turn off on this phone",
+      "pushActive": "Notifications are on for this phone.",
+      "pushOn": "Done: you'll get alerts on your phone.",
+      "pushFailed": "Couldn't turn on notifications in this browser.",
+      "pushDenied": "Notifications are blocked. Allow them for this site in your browser settings.",
+      "pushIos": "On iPhone, notifications work with the app on the home screen: tap Share › Add to Home Screen and open it from there.",
+      "pushUnsupported": "This browser can't receive notifications. Alerts still show up in the Alerts tab.",
+      "install": "Install the app on your home screen",
+      "installHint": "Tip: in your browser menu, use “Add to Home screen” to open Docka like an app.",
+      "documents": "My documents",
+      "documentsHint": "Take the photo with your phone. The terminal reviews it before approving.",
+      "noDocs": "No documents sent.",
+      "photo": "Send photo",
+      "docSent": "Document sent. The terminal will review it."
+    },
+    "errors": {
+      "document": "Enter your CPF or document number.",
+      "codeFormat": "The code has 6 digits.",
+      "badCode": "Wrong or expired code. Check it or ask for another.",
+      "tooMany": "Too many codes requested. Wait 15 minutes and try again.",
+      "tripNotFound": "Trip not found.",
+      "notNow": "That isn't available for this trip right now."
+    }
+  }
+}

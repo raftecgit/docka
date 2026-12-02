@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/*.tsbuildinfo
+**/.env
+**/.env.local
+apps/api/storage
+deploy/.env
+deploy/backups
+.git

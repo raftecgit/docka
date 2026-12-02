@@ -1,0 +1,1552 @@
+-- =====================================================================
+--  Dados de DESENVOLVIMENTO do Docka. Nunca rode em produção.
+--  Rodar como postgres, depois das migrações 001 a 018:
+--    sudo -u postgres psql -d docka < scripts/dev-seed.sql
+--  Pode rodar de novo: não duplica nada.
+--
+--  Logins criados (senha de todos: Docka@2026!)
+--    ana@docka.dev     Administradora · Terminal Santos (2 instalações → escolhe na entrada)
+--    carlos@docka.dev  Operador de gate · só STS01 (pode ver cadastros, não alterar)
+--    bruno@docka.dev   Administrador · Outro cliente
+--    multi@docka.dev   existe nos dois clientes (testa a escolha de empresa)
+--    bloqueio@docka.dev usado pelo teste automático de bloqueio por tentativas
+-- =====================================================================
+
+-- Usuários de banco da API (troque as senhas fora do ambiente local)
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'api_user') THEN
+    CREATE ROLE api_user LOGIN PASSWORD 'dev-api-pass' IN ROLE app_runtime;    -- consultas da aplicação (sujeito ao RLS)
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'auth_user') THEN
+    CREATE ROLE auth_user LOGIN PASSWORD 'dev-auth-pass' IN ROLE app_auth;     -- só login e sessões
+  END IF;
+END $$;
+
+-- Clientes
+INSERT INTO tenants (id, name) VALUES
+ ('11111111-1111-1111-1111-111111111111', 'Terminal Santos (dev)'),
+ ('22222222-2222-2222-2222-222222222222', 'Outro cliente (dev)')
+ON CONFLICT (id) DO NOTHING;
+SELECT seed_tenant_defaults('11111111-1111-1111-1111-111111111111');
+SELECT seed_tenant_defaults('22222222-2222-2222-2222-222222222222');
+
+-- Em desenvolvimento a verificação em duas etapas fica desligada (o padrão da política é exigir).
+UPDATE security_policies SET mfa_required = false
+WHERE tenant_id IN ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222');
+
+-- Instalações
+INSERT INTO facilities (id, tenant_id, code, name, facility_type) VALUES
+ ('f1111111-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'STS01', 'Terminal de Contêineres Santos', 'container_terminal'),
+ ('f1111111-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'STS02', 'Armazém Alfandegado Santos',     'bonded_warehouse'),
+ ('f2222222-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'REC01', 'Terminal Recife',                'multipurpose_terminal')
+ON CONFLICT (id) DO NOTHING;
+
+-- Usuários (hash argon2id de "Docka@2026!")
+INSERT INTO users (id, tenant_id, name, email, status, locale, password_hash, password_changed_at) VALUES
+ ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Ana Ribeiro',  'ana@docka.dev',    'active', 'pt-BR',
+  '$argon2id$v=19$m=65536,t=3,p=4$Tb66EHlwNwTp461NIFScWw$b4/UAfCIjur7+ZgHO+Q3PjVypGEANxM3VNArKP55YIQ', now()),
+ ('aaaaaaaa-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Carlos Souza', 'carlos@docka.dev', 'active', 'pt-BR',
+  '$argon2id$v=19$m=65536,t=3,p=4$Tb66EHlwNwTp461NIFScWw$b4/UAfCIjur7+ZgHO+Q3PjVypGEANxM3VNArKP55YIQ', now()),
+ ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Bruno Lima',   'bruno@docka.dev',  'active', 'es',
+  '$argon2id$v=19$m=65536,t=3,p=4$Tb66EHlwNwTp461NIFScWw$b4/UAfCIjur7+ZgHO+Q3PjVypGEANxM3VNArKP55YIQ', now()),
+ ('cccccccc-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Marta Duas Empresas', 'multi@docka.dev', 'active', 'pt-BR',
+  '$argon2id$v=19$m=65536,t=3,p=4$Tb66EHlwNwTp461NIFScWw$b4/UAfCIjur7+ZgHO+Q3PjVypGEANxM3VNArKP55YIQ', now()),
+ ('cccccccc-0000-0000-0000-000000000002', '22222222-2222-2222-2222-222222222222', 'Marta Duas Empresas', 'multi@docka.dev', 'active', 'pt-BR',
+  '$argon2id$v=19$m=65536,t=3,p=4$Tb66EHlwNwTp461NIFScWw$b4/UAfCIjur7+ZgHO+Q3PjVypGEANxM3VNArKP55YIQ', now()),
+ ('dddddddd-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Teste Bloqueio', 'bloqueio@docka.dev', 'active', 'pt-BR',
+  '$argon2id$v=19$m=65536,t=3,p=4$Tb66EHlwNwTp461NIFScWw$b4/UAfCIjur7+ZgHO+Q3PjVypGEANxM3VNArKP55YIQ', now())
+ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, password_hash = EXCLUDED.password_hash,
+                               status = 'active', failed_attempts = 0, locked_until = NULL;
+
+-- Perfis
+INSERT INTO user_roles (user_id, role_id, facility_id)
+SELECT v.user_id::uuid, r.id, v.facility_id::uuid
+FROM (VALUES
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'admin',         NULL),
+  ('aaaaaaaa-0000-0000-0000-000000000002', 'gate_operator', 'f1111111-0000-0000-0000-000000000001'),
+  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'admin',         NULL),
+  ('cccccccc-0000-0000-0000-000000000001', 'admin',         NULL),
+  ('cccccccc-0000-0000-0000-000000000002', 'admin',         NULL),
+  ('dddddddd-0000-0000-0000-000000000001', 'gate_operator', 'f1111111-0000-0000-0000-000000000001')
+) AS v(user_id, role_code, facility_id)
+JOIN roles r ON r.tenant_id IS NULL AND r.code = v.role_code
+ON CONFLICT DO NOTHING;
+
+-- Empresas de exemplo
+INSERT INTO companies (tenant_id, company_type, legal_name, trade_name, cnpj, city, uf, status, rntrc, scac_code) VALUES
+ ('11111111-1111-1111-1111-111111111111', 'trucking',      'Alfa Transportes Rodoviários Ltda.',   'Transportadora Alfa', '11222333000181', 'Santos',    'SP', 'active',    '045123987', NULL),
+ ('11111111-1111-1111-1111-111111111111', 'shipping_line', 'Linha Azul Navegação do Brasil Ltda.', 'Linha Azul',          '34028316000103', 'São Paulo', 'SP', 'active',    NULL, 'LAZU'),
+ ('11111111-1111-1111-1111-111111111111', 'rail_operator', 'FerroSul Logística Ferroviária S.A.',  'FerroSul',            '02558157000162', 'Campinas',  'SP', 'active',    NULL, NULL),
+ ('11111111-1111-1111-1111-111111111111', 'trucking',      'Via Porto Cargas e Transportes Ltda.', 'Via Porto Cargas',    '61198164000160', 'Santos',    'SP', 'suspended', '033987120', NULL),
+ ('22222222-2222-2222-2222-222222222222', 'trucking',      'Empresa do Outro Cliente Ltda.',       'Outro',               '45997418000153', 'Recife',    'PE', 'active',    NULL, NULL)
+ON CONFLICT DO NOTHING;
+
+-- Motoristas (CPF e CNH de teste, com dígitos válidos). CNH de Pedro vence em 12 dias.
+INSERT INTO drivers (id, tenant_id, full_name, nationality, cpf, id_document_type, id_document_number, id_document_country,
+                     phone, cnh_number, cnh_category, cnh_expires_on, license_country, identity_status, status, approved_at, locale)
+VALUES
+ ('d0000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'João Batista Ferreira', 'BR', '89388745329', 'CPF', '89388745329', 'BR',
+  '(13) 99701-2201', '45732717667', 'E',  current_date + 720, 'BR', 'verified', 'active', now(), 'pt-BR'),
+ ('d0000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Marcos Antônio Lima', 'BR', '57466099513', 'CPF', '57466099513', 'BR',
+  '(13) 99702-3302', '53942703570', 'E',  current_date + 400, 'BR', 'pending',  'active', NULL, 'pt-BR'),
+ ('d0000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'Pedro Henrique Costa', 'BR', '85085686659', 'CPF', '85085686659', 'BR',
+  '(11) 98803-4403', '65242145807', 'AE', current_date + 12,  'BR', 'verified', 'active', now(), 'pt-BR'),
+ ('d0000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'Ricardo Gómez', 'AR', NULL, 'DNI', '30123456', 'AR',
+  '+54 9 11 5555-0101', 'B-30123456', 'E', current_date + 900, 'AR', 'pending', 'active', NULL, 'es'),
+ ('d0000000-0000-0000-0000-000000000005', '11111111-1111-1111-1111-111111111111', 'Sérgio Ramos', 'BR', '88623112300', 'CPF', '88623112300', 'BR',
+  '(13) 99705-6605', '13424958720', 'B',  current_date + 500, 'BR', 'rejected', 'suspended', NULL, 'pt-BR'),
+ ('d0000000-0000-0000-0000-000000000006', '22222222-2222-2222-2222-222222222222', 'Motorista do Outro Cliente', 'BR', '26629498305', 'CPF', '26629498305', 'BR',
+  '(81) 99706-7706', '83229037910', 'E',  current_date + 600, 'BR', 'verified', 'active', now(), 'pt-BR')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO driver_companies (driver_id, company_id)
+SELECT d.id::uuid, c.id FROM (VALUES
+  ('d0000000-0000-0000-0000-000000000001', '11222333000181'),
+  ('d0000000-0000-0000-0000-000000000002', '11222333000181'),
+  ('d0000000-0000-0000-0000-000000000003', '61198164000160'),
+  ('d0000000-0000-0000-0000-000000000004', '11222333000181')
+) AS d(id, cnpj)
+JOIN companies c ON c.cnpj = d.cnpj AND c.company_type = 'trucking' AND c.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT DO NOTHING;
+
+-- Veículos e carretas
+INSERT INTO vehicles (id, tenant_id, company_id, plate, renavam, vehicle_type, status)
+SELECT v.id::uuid, '11111111-1111-1111-1111-111111111111', c.id, v.plate, v.renavam, v.vtype, v.status
+FROM (VALUES
+  ('e0000000-0000-0000-0000-000000000001', 'ABC1D23', '34975154650', 'tractor', 'active',  '11222333000181'),
+  ('e0000000-0000-0000-0000-000000000002', 'RIO2A18', '11494397948', 'truck',   'blocked', '61198164000160')
+) AS v(id, plate, renavam, vtype, status, cnpj)
+LEFT JOIN companies c ON c.cnpj = v.cnpj AND c.company_type = 'trucking' AND c.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO trailers (id, tenant_id, company_id, plate, renavam, trailer_type)
+SELECT v.id::uuid, '11111111-1111-1111-1111-111111111111', c.id, v.plate, v.renavam, v.ttype
+FROM (VALUES
+  ('e1000000-0000-0000-0000-000000000001', 'QWE4R56', '50657619937', 'chassis_40', '11222333000181'),
+  ('e1000000-0000-0000-0000-000000000002', 'SID3B45', NULL,          'sider',      '11222333000181')
+) AS v(id, plate, renavam, ttype, cnpj)
+LEFT JOIN companies c ON c.cnpj = v.cnpj AND c.company_type = 'trucking' AND c.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO vehicle_certificates (id, tenant_id, vehicle_id, trailer_id, cert_type, number, valid_until)
+VALUES
+ ('ec000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'e0000000-0000-0000-0000-000000000001', NULL, 'CRLV', '2026/123456', current_date + 20),
+ ('ec000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'e0000000-0000-0000-0000-000000000001', NULL, 'ANTT', '045123987',   current_date + 300),
+ ('ec000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', NULL, 'e1000000-0000-0000-0000-000000000001', 'CRLV', '2026/654321', current_date + 200)
+ON CONFLICT (id) DO NOTHING;
+UPDATE vehicles SET crlv_expires_on = current_date + 20 WHERE id = 'e0000000-0000-0000-0000-000000000001' AND crlv_expires_on IS NULL;
+
+-- ---------------------------------------------------------------------
+-- Cadastros da operação (migração 011)
+-- ---------------------------------------------------------------------
+INSERT INTO facility_areas (id, tenant_id, facility_id, code, name, area_type, lanes, status, status_reason)
+VALUES
+ ('a0000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'GATE-IN-1',  'Gate de entrada principal', 'gate_in',  4, 'available', NULL),
+ ('a0000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'GATE-OUT-1', 'Gate de saída',             'gate_out', 3, 'available', NULL),
+ ('a0000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'BAL-01',     'Balança rodoviária',        'scale',    1, 'available', NULL),
+ ('a0000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'PAT-A',      'Pátio A – exportação',      'yard_block', NULL, 'available', NULL),
+ ('a0000000-0000-0000-0000-000000000005', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'PAT-B',      'Pátio B – importação',      'yard_block', NULL, 'maintenance', 'Repavimentação até sexta'),
+ ('a0000000-0000-0000-0000-000000000006', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000002', 'DOCA-01',    'Doca 1',                    'dock',     1, 'available', NULL),
+ ('a0000000-0000-0000-0000-000000000007', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000002', 'DOCA-02',    'Doca 2',                    'dock',     1, 'in_use', NULL),
+ ('a0000000-0000-0000-0000-000000000008', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000002', 'ARM-1',      'Armazém 1',                 'warehouse', NULL, 'available', NULL),
+ ('a0000000-0000-0000-0000-000000000009', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'LINHA-1',    'Feixe ferroviário',         'rail_yard', NULL, 'available', NULL),
+ ('a0000000-0000-0000-0000-00000000000a', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'PAT-C',      'Pátio C – importação',      'yard_block', NULL, 'available', NULL)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO storage_units (id, tenant_id, facility_id, area_id, code, unit_type, capacity, uom, status)
+VALUES
+ ('b5000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000008', 'A1-R01-N1', 'warehouse_location', 24, 'pallet', 'active'),
+ ('b5000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000008', 'A1-R01-N2', 'warehouse_location', 24, 'pallet', 'active'),
+ ('b5000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000004', 'A-01',      'yard_slot', 30, 'teu', 'active'),
+ ('b5000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-00000000000a', 'C-01',      'yard_slot', 40, 'teu', 'active'),
+ ('b5000000-0000-0000-0000-000000000005', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-00000000000a', 'C-02',      'yard_slot', 40, 'teu', 'active'),
+ ('b5000000-0000-0000-0000-000000000006', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-00000000000a', 'C-03',      'yard_slot', 40, 'teu', 'active'),
+ ('b5000000-0000-0000-0000-000000000007', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-00000000000a', 'C-04',      'yard_slot', 40, 'teu', 'active')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO equipment (id, tenant_id, facility_id, area_id, code, equipment_type, mode, nominal_rate, rate_uom, status, tos_ref)
+VALUES
+ ('e9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000003', 'BAL-RODO-1', 'weighbridge',   NULL,   NULL, NULL,      'available', 'SCALE01'),
+ ('e9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000004', 'RS-01',      'reach_stacker', 'both', 25,   'moves/h', 'in_use',    'RS01'),
+ ('e9000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000006', 'EMP-01',     'forklift',      'both', NULL, NULL,      'maintenance', NULL)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO vessels (id, tenant_id, name, imo_number, vessel_type, flag, loa_m) VALUES
+ ('fe000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'MSC AURORA',      '9839131', 'container', 'PA', 366),
+ ('fe000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'MAERSK SANTANA',  '9476202', 'container', 'DK', 299.9),
+ ('fe000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'GRANDE AMBURGO',  '9611553', 'roro',      'IT', 236)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO blocklist_entries (id, tenant_id, driver_id, vehicle_id, company_id, facility_id, reason, starts_at, ends_at)
+VALUES
+ ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'd0000000-0000-0000-0000-000000000005', NULL, NULL, NULL,
+  'Documentação reprovada e conduta inadequada no gate em 12/11.', now() - interval '10 days', NULL),
+ ('b1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', NULL, 'e0000000-0000-0000-0000-000000000002', NULL, 'f1111111-0000-0000-0000-000000000001',
+  'CRLV vencido – liberar após regularização.', now() - interval '2 days', now() + interval '28 days')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO locomotives (id, tenant_id, operator_company_id, number, model, power_hp, status)
+SELECT 'c0c00000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', c.id, '9102', 'AC44i', 4400, 'active'
+FROM companies c WHERE c.cnpj = '02558157000162' AND c.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO rail_tracks (id, tenant_id, facility_id, area_id, code, name, purpose, usable_length_m, max_wagons, gauge, status)
+VALUES
+ ('7a000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000009', 'L1', 'Linha 1 – recepção',  'reception',         820, 40, 'broad', 'active'),
+ ('7a000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000009', 'L2', 'Linha 2 – contêineres', 'container_loading', 640, 30, 'broad', 'active')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO wagons (id, tenant_id, number, wagon_type_id, owner_company_id, tare_t, status)
+SELECT 'a9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'PQD 001234-5', wt.id, c.id, 22.5, 'available'
+FROM wagon_types wt, companies c
+WHERE wt.tenant_id = '11111111-1111-1111-1111-111111111111' AND wt.code = 'PQD'
+  AND c.cnpj = '02558157000162' AND c.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO compliance_requirements (id, tenant_id, req_type, title, content, validity_days, active) VALUES
+ ('c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'terms', 'Regras de circulação no terminal',
+  '{"text": "Velocidade máxima de 20 km/h. Uso obrigatório de colete, capacete e botina fora da cabine. Proibido transitar a pé no pátio."}', 365, true),
+ ('c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'video', 'Vídeo de integração de segurança',
+  '{"url": "https://exemplo.docka.dev/videos/integracao.mp4"}', 365, true)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO tariffs (id, tenant_id, charge_type, amount, currency, valid_from) VALUES
+ ('7f000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'no_show',     150.00, 'BRL', '2026-01-01'),
+ ('7f000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'booking_fee',  35.00, 'BRL', '2026-01-01')
+ON CONFLICT (id) DO NOTHING;
+
+-- ---------------------------------------------------------------------
+-- Programação de navios (migração 012)
+-- ---------------------------------------------------------------------
+INSERT INTO companies (tenant_id, company_type, legal_name, trade_name, cnpj, city, uf, status, scac_code)
+VALUES ('11111111-1111-1111-1111-111111111111', 'shipping_line', 'Atlântico Sul Navegação S.A.', 'Atlântico Sul', '34720246000150', 'Rio de Janeiro', 'RJ', 'active', 'ATSU')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO facility_areas (id, tenant_id, facility_id, code, name, area_type, status, length_m, bollard_first, bollard_last) VALUES
+ ('a0000000-0000-0000-0000-0000000000c1', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'BERCO-1', 'Berço 1', 'quay', 'available', 360, 1, 20),
+ ('a0000000-0000-0000-0000-0000000000c2', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'BERCO-2', 'Berço 2', 'quay', 'available', 320, 21, 38)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO shipping_services (id, tenant_id, code, name, operator_company_id, rotation)
+SELECT '5e000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'SAEC', 'South America East Coast', c.id,
+       'BRSSZ BRPNG BRITJ ARBUE UYMVD BRRIG BRSSZ'
+  FROM companies c WHERE c.cnpj = '34028316000103' AND c.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT (id) DO NOTHING;
+
+-- 4 escalas em fases diferentes, com horários relativos a hoje
+INSERT INTO vessel_visits (id, tenant_id, facility_id, vessel_id, visit_ref, classification, shipping_line_id, service_id,
+                           voyage_in, voyage_out, phase, eta, etb, etd, ata, atd, start_work_at,
+                           begin_receive_at, empty_pickup_at, dry_cutoff_at, reefer_cutoff_at, vgm_cutoff_at, doc_cutoff_at, begin_delivery_at, first_free_day)
+SELECT x.id::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', x.vessel::uuid, x.ref, 'deepsea',
+       c.id, '5e000000-0000-0000-0000-000000000001', x.vin, x.vout, x.phase,
+       now() + x.eta, now() + x.eta + interval '4 hours', now() + x.etd,
+       CASE WHEN x.arrived THEN now() + x.eta END, CASE WHEN x.departed THEN now() + x.etd END,
+       CASE WHEN x.arrived THEN now() + x.eta + interval '5 hours' END,
+       now() + x.eta - interval '6 days', now() + x.eta - interval '7 days', now() + x.eta - interval '1 day',
+       now() + x.eta - interval '20 hours', now() + x.eta - interval '2 days', now() + x.eta - interval '3 days',
+       now() + x.eta + interval '12 hours', (now() + x.eta + interval '1 day')::date
+  FROM (VALUES
+    ('7e000000-0000-0000-0000-000000000001', 'fe000000-0000-0000-0000-000000000001', 'MSCA451S', '451N', '451S', 'working',  interval '-14 hours', interval '18 hours', true,  false),
+    ('7e000000-0000-0000-0000-000000000002', 'fe000000-0000-0000-0000-000000000002', 'MAES612S', '612N', '612S', 'inbound',  interval '30 hours',  interval '58 hours', false, false),
+    ('7e000000-0000-0000-0000-000000000003', 'fe000000-0000-0000-0000-000000000003', 'GRAN027E', '027W', '027E', 'created',  interval '4 days',    interval '5 days',   false, false),
+    ('7e000000-0000-0000-0000-000000000004', 'fe000000-0000-0000-0000-000000000002', 'MAES598S', '598N', '598S', 'departed', interval '-6 days',   interval '-4 days',  true,  true)
+  ) AS x(id, vessel, ref, vin, vout, phase, eta, etd, arrived, departed)
+  JOIN companies c ON c.cnpj = '34028316000103' AND c.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT (id) DO NOTHING;
+
+-- a MAERSK SANTANA 612S é compartilhada (VSA): Atlântico Sul com viagem e cutoff próprios
+INSERT INTO vessel_visit_lines (tenant_id, vessel_visit_id, line_company_id, in_voyage, out_voyage, dry_cutoff_at)
+SELECT '11111111-1111-1111-1111-111111111111', '7e000000-0000-0000-0000-000000000002', c.id, x.vin, x.vout, x.cut
+  FROM (VALUES ('34028316000103', '612N', '612S', NULL::timestamptz),
+               ('34720246000150', 'AS12N', 'AS12S', now() + interval '12 hours')) AS x(cnpj, vin, vout, cut)
+  JOIN companies c ON c.cnpj = x.cnpj AND c.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO vessel_berthings (tenant_id, vessel_visit_id, quay_area_id, sequence, side_to, bollard_fore, bollard_aft, berth_eta, berth_etd, berth_ata, berth_atd)
+SELECT '11111111-1111-1111-1111-111111111111', x.visit::uuid, x.quay::uuid, 1, x.side, x.bf, x.ba,
+       v.etb, v.etd, CASE WHEN v.ata IS NOT NULL THEN v.ata + interval '3 hours' END, v.atd
+  FROM (VALUES ('7e000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-0000000000c1', 'starboard', 3, 17),
+               ('7e000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-0000000000c2', 'port', 22, 34),
+               ('7e000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-0000000000c1', 'port', 5, 15),
+               ('7e000000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-0000000000c2', 'port', 22, 35)) AS x(visit, quay, side, bf, ba)
+  JOIN vessel_visits v ON v.id = x.visit::uuid
+ON CONFLICT DO NOTHING;
+
+-- ---------------------------------------------------------------------
+-- Janelas do gate (migração 013): modelo semanal do STS01, uma restrição, uma janela fechada e agendamentos
+-- ---------------------------------------------------------------------
+INSERT INTO slot_templates (id, tenant_id, facility_id, operation_type_id, weekdays, start_time, end_time, slot_minutes, capacity, priority_reserved, valid_from)
+SELECT x.id::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', o.id, x.days::smallint[], x.st::time, x.en::time, 60, x.cap, x.prio, current_date - 30
+  FROM (VALUES ('51000000-0000-0000-0000-000000000001', 'IMP_FULL',     '{1,2,3,4,5,6}', '06:00', '22:00', 24, 2),
+               ('51000000-0000-0000-0000-000000000002', 'EXP_FULL',     '{1,2,3,4,5,6}', '06:00', '22:00', 20, 2),
+               ('51000000-0000-0000-0000-000000000003', 'EMPTY_PICKUP', '{1,2,3,4,5,6}', '06:00', '22:00', 16, 0),
+               ('51000000-0000-0000-0000-000000000004', 'EMPTY_RETURN', '{1,2,3,4,5,6}', '06:00', '22:00', 16, 0),
+               ('51000000-0000-0000-0000-000000000005', 'BREAKBULK_IN', '{1,2,3,4,5,6}', '07:00', '19:00',  8, 0),
+               ('51000000-0000-0000-0000-000000000006', 'CFS_STUFF',    '{1,2,3,4,5}',   '07:00', '19:00',  6, 0),
+               ('51000000-0000-0000-0000-000000000007', 'IMP_FULL',     '{0}',           '06:00', '18:00', 12, 0),
+               ('51000000-0000-0000-0000-000000000008', 'EXP_FULL',     '{0}',           '06:00', '18:00', 12, 0)
+       ) AS x(id, code, days, st, en, cap, prio)
+  JOIN operation_types o ON o.code = x.code AND o.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT (id) DO NOTHING;
+
+SELECT * FROM sync_time_slots('f1111111-0000-0000-0000-000000000001', current_date, current_date + 30);
+
+INSERT INTO capacity_constraints (id, tenant_id, facility_id, operation_type_id, period, constraint_type, value, reason)
+SELECT '52000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', o.id,
+       tstzrange((current_date + time '14:00') AT TIME ZONE 'America/Sao_Paulo', (current_date + time '16:00') AT TIME ZONE 'America/Sao_Paulo'),
+       'capacity_reduction', 12, 'Manutenção do RTG na quadra B'
+  FROM operation_types o WHERE o.code = 'IMP_FULL' AND o.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT (id) DO NOTHING;
+
+UPDATE time_slots s SET status = 'closed', closed_reason = 'Almoço da equipe do armazém', closed_at = now()
+  FROM operation_types o
+ WHERE o.id = s.operation_type_id AND o.code IN ('BREAKBULK_IN', 'CFS_STUFF')
+   AND s.facility_id = 'f1111111-0000-0000-0000-000000000001'
+   AND s.starts_at = (current_date + time '12:00') AT TIME ZONE 'America/Sao_Paulo';
+
+-- mais transportadoras, com motorista e cavalo próprios (para a grade e a lista de agendamentos)
+INSERT INTO companies (tenant_id, company_type, legal_name, trade_name, cnpj, city, uf, status, rntrc) VALUES
+ ('11111111-1111-1111-1111-111111111111', 'trucking', 'Rodolog Sul Transportes Ltda.',  'Rodolog Sul',     '45120378000167', 'Cubatão',  'SP', 'active', '051230987'),
+ ('11111111-1111-1111-1111-111111111111', 'trucking', 'TransCais Logística Ltda.',      'TransCais',       '58291034000162', 'Guarujá',  'SP', 'active', '062340198'),
+ ('11111111-1111-1111-1111-111111111111', 'trucking', 'Litoral Express Cargas Ltda.',   'Litoral Express', '63014492000194', 'São Vicente', 'SP', 'active', '073450219')
+ON CONFLICT DO NOTHING;
+INSERT INTO drivers (id, tenant_id, full_name, nationality, cpf, id_document_type, id_document_number, id_document_country,
+                     phone, cnh_number, cnh_category, cnh_expires_on, license_country, identity_status, status, approved_at, locale)
+VALUES
+ ('d0000000-0000-0000-0000-000000000007', '11111111-1111-1111-1111-111111111111', 'Carlos Mendes',  'BR', '41278536035', 'CPF', '41278536035', 'BR', '(13) 99707-1107', '70412345678', 'E', current_date + 610, 'BR', 'verified', 'active', now(), 'pt-BR'),
+ ('d0000000-0000-0000-0000-000000000008', '11111111-1111-1111-1111-111111111111', 'Luís Fernandes', 'BR', '52931684791', 'CPF', '52931684791', 'BR', '(13) 99708-2208', '80512345679', 'E', current_date + 820, 'BR', 'verified', 'active', now(), 'pt-BR'),
+ ('d0000000-0000-0000-0000-000000000009', '11111111-1111-1111-1111-111111111111', 'Paulo Lima',     'BR', '63810429589', 'CPF', '63810429589', 'BR', '(13) 99709-3309', '90612345670', 'E', current_date + 300, 'BR', 'verified', 'active', now(), 'pt-BR')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO driver_companies (driver_id, company_id)
+SELECT d.id::uuid, c.id FROM (VALUES
+  ('d0000000-0000-0000-0000-000000000007', '45120378000167'),
+  ('d0000000-0000-0000-0000-000000000008', '58291034000162'),
+  ('d0000000-0000-0000-0000-000000000009', '63014492000194'),
+  ('d0000000-0000-0000-0000-000000000002', '63014492000194')
+) AS d(id, cnpj)
+JOIN companies c ON c.cnpj = d.cnpj AND c.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT DO NOTHING;
+INSERT INTO vehicles (id, tenant_id, company_id, plate, vehicle_type, status)
+SELECT v.id::uuid, '11111111-1111-1111-1111-111111111111', c.id, v.plate, 'tractor', 'active'
+FROM (VALUES ('e0000000-0000-0000-0000-000000000011', 'RKT2C18', '45120378000167'),
+             ('e0000000-0000-0000-0000-000000000012', 'QWE3C27', '58291034000162'),
+             ('e0000000-0000-0000-0000-000000000013', 'FJB4C36', '63014492000194'),
+             ('e0000000-0000-0000-0000-000000000014', 'GHN5C45', '11222333000181')) AS v(id, plate, cnpj)
+JOIN companies c ON c.cnpj = v.cnpj AND c.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT DO NOTHING;
+INSERT INTO trailers (id, tenant_id, company_id, plate, trailer_type)
+SELECT v.id::uuid, '11111111-1111-1111-1111-111111111111', c.id, v.plate, 'chassis_40'
+FROM (VALUES ('e1000000-0000-0000-0000-000000000011', 'DKP9A11', '45120378000167'),
+             ('e1000000-0000-0000-0000-000000000012', 'FTR2B44', '58291034000162'),
+             ('e1000000-0000-0000-0000-000000000013', 'LKM7C02', '63014492000194')) AS v(id, plate, cnpj)
+JOIN companies c ON c.cnpj = v.cnpj AND c.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT DO NOTHING;
+
+SELECT set_config('app.event_source', 'system', false);
+
+-- agendamentos de hoje e amanhã: mais cheios no pico (8–11h e 14–17h)
+WITH pool AS (
+    SELECT (SELECT array_agg(id ORDER BY legal_name) FROM companies
+             WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND company_type = 'trucking' AND status = 'active') AS carriers
+), s AS (
+    SELECT v.id, v.tenant_id, v.facility_id, v.starts_at, o.code, v.effective_capacity AS cap,
+           extract(hour FROM v.starts_at AT TIME ZONE 'America/Sao_Paulo')::int AS h,
+           ((extract(hour FROM v.starts_at AT TIME ZONE 'America/Sao_Paulo')::int * 37 + ascii(o.code) * 13
+             + ascii(substr(o.code, strpos(o.code, '_') + 1)) * 7 + extract(day FROM v.starts_at)::int * 11) % 23) / 23.0 AS seed
+      FROM v_time_slots v JOIN operation_types o ON o.id = v.operation_type_id
+     WHERE v.facility_id = 'f1111111-0000-0000-0000-000000000001'
+       AND v.starts_at >= current_date::timestamp AT TIME ZONE 'America/Sao_Paulo'
+       AND v.starts_at <  (current_date + 2)::timestamp AT TIME ZONE 'America/Sao_Paulo'
+), n AS (
+    SELECT s.*, LEAST(cap, GREATEST(0, round(cap * (CASE WHEN h BETWEEN 8 AND 11 OR h BETWEEN 14 AND 17 THEN 0.9
+                                                         WHEN h < 7 OR h > 19 THEN 0.35 ELSE 0.62 END - 0.2 + seed * 0.45))))::int AS qty
+      FROM s
+)
+INSERT INTO appointments (tenant_id, facility_id, slot_id, reference, company_id, driver_id, vehicle_id, is_priority, status, eta, created_via)
+SELECT n.tenant_id, n.facility_id, n.id,
+       'AG-' || to_char(n.starts_at AT TIME ZONE 'America/Sao_Paulo', 'DDHH24') || left(n.code, 1) || substr(n.code, strpos(n.code, '_') + 1, 1) || lpad(g::text, 2, '0'),
+       k.company_id,
+       (SELECT dc.driver_id FROM driver_companies dc JOIN drivers dr ON dr.id = dc.driver_id AND dr.status = 'active'
+         WHERE dc.company_id = k.company_id ORDER BY dc.driver_id
+        OFFSET g % GREATEST(1, (SELECT count(*) FROM driver_companies x WHERE x.company_id = k.company_id)) LIMIT 1),
+       (SELECT ve.id FROM vehicles ve WHERE ve.company_id = k.company_id AND ve.status = 'active' ORDER BY ve.plate LIMIT 1),
+       g = 1 AND n.code = 'EXP_FULL',
+       CASE WHEN n.starts_at + interval '1 hour' < now() THEN CASE WHEN g % 9 = 0 THEN 'no_show' ELSE 'completed' END
+            WHEN n.starts_at < now() THEN CASE WHEN g % 3 = 0 THEN 'in_process' ELSE 'arrived' END
+            WHEN n.starts_at < now() + interval '2 hours' THEN (ARRAY['confirmed', 'en_route', 'en_route', 'confirmed'])[1 + g % 4]
+            ELSE 'confirmed' END,
+       n.starts_at + make_interval(mins => (g * 7) % 50), 'web'
+  FROM n CROSS JOIN pool p CROSS JOIN generate_series(1, n.qty) g
+ CROSS JOIN LATERAL (SELECT p.carriers[1 + (g + n.h) % cardinality(p.carriers)] AS company_id) k
+ON CONFLICT DO NOTHING;
+
+-- QR Code dos agendamentos de exemplo
+UPDATE appointments SET qr_token = md5(id::text || reference) WHERE qr_token IS NULL AND reference LIKE 'AG-%';
+
+INSERT INTO appointment_items (tenant_id, appointment_id, operation_type_id, item_kind, container_number, iso_type, cargo_description, packages, vessel_visit_id)
+SELECT a.tenant_id, a.id, s.operation_type_id,
+       CASE WHEN o.code LIKE 'EMPTY%' THEN 'empty_container' WHEN o.cargo_kind = 'container' THEN 'container' ELSE 'cargo_lot' END,
+       CASE WHEN o.cargo_kind = 'container'
+            THEN (CASE o.code WHEN 'IMP_FULL' THEN 'MSKU' WHEN 'EXP_FULL' THEN 'MSCU' ELSE 'TGHU' END) || lpad((abs(hashtext(a.reference)) % 10000000)::text, 7, '0') END,
+       CASE WHEN o.cargo_kind = 'container' THEN (ARRAY['45G1', '22G1', '45R1'])[1 + abs(hashtext(a.reference)) % 3] END,
+       CASE WHEN o.cargo_kind <> 'container' THEN 'Lote ' || (300 + abs(hashtext(a.reference)) % 600) END,
+       CASE WHEN o.cargo_kind <> 'container' THEN 10 + abs(hashtext(a.reference)) % 40 END,
+       CASE WHEN o.code = 'EXP_FULL' THEN '7e000000-0000-0000-0000-000000000002'::uuid END
+  FROM appointments a
+  JOIN time_slots s ON s.id = a.slot_id
+  JOIN operation_types o ON o.id = s.operation_type_id
+ WHERE a.reference LIKE 'AG-%' AND a.tenant_id = '11111111-1111-1111-1111-111111111111'
+   AND NOT EXISTS (SELECT 1 FROM appointment_items i WHERE i.appointment_id = a.id);
+
+-- ---------------------------------------------------------------------
+-- Agendamentos (migração 014): bookings, pátio, bloqueios de carga, integração dos motoristas
+-- ---------------------------------------------------------------------
+INSERT INTO bookings (id, tenant_id, vessel_visit_id, shipping_line_id, booking_number, shipper_company_id, shipper_name, status, source)
+SELECT x.id::uuid, '11111111-1111-1111-1111-111111111111', x.visit::uuid, l.id, x.nbr, sh.id, sh.legal_name, 'active', 'manual'
+  FROM (VALUES ('b0000000-0000-0000-0000-000000000001', '7e000000-0000-0000-0000-000000000002', '34028316000103', 'LAZ612001'),
+               ('b0000000-0000-0000-0000-000000000002', '7e000000-0000-0000-0000-000000000002', '34720246000150', 'ATS612010'),
+               ('b0000000-0000-0000-0000-000000000003', '7e000000-0000-0000-0000-000000000003', '34028316000103', 'LAZ027050'),
+               ('b0000000-0000-0000-0000-000000000004', '7e000000-0000-0000-0000-000000000001', '34028316000103', 'LAZ451099')) AS x(id, visit, cnpj, nbr)
+  JOIN companies l ON l.cnpj = x.cnpj AND l.tenant_id = '11111111-1111-1111-1111-111111111111'
+  LEFT JOIN companies sh ON sh.legal_name LIKE 'Café São Bento%' AND sh.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO booking_lines (tenant_id, booking_id, pod_unlocode, iso_type, cargo_kind, quantity, is_reefer, commodity)
+SELECT '11111111-1111-1111-1111-111111111111', x.b::uuid, x.pod, x.iso, 'container', x.q, x.reefer, x.comm
+  FROM (VALUES ('b0000000-0000-0000-0000-000000000001', 'NLRTM', '45G1', 20, false, 'Café em grãos'),
+               ('b0000000-0000-0000-0000-000000000001', 'NLRTM', '45R1', 4,  true,  'Frutas'),
+               ('b0000000-0000-0000-0000-000000000002', 'DEHAM', '22G1', 10, false, 'Peças automotivas'),
+               ('b0000000-0000-0000-0000-000000000003', 'BEANR', '45G1', 12, false, 'Café em grãos'),
+               ('b0000000-0000-0000-0000-000000000004', 'NLRTM', '45G1', 6,  false, 'Suco concentrado')) AS x(b, pod, iso, q, reefer, comm)
+ WHERE NOT EXISTS (SELECT 1 FROM booking_lines bl WHERE bl.booking_id = x.b::uuid);
+
+-- ---------------------------------------------------------------------
+-- Navios e bookings: carteira de exportação da MAERSK SANTANA (MAES612S) e da GRANDE (GRAN027E)
+-- k = 1 é o LAZ612001 acima; k = 2..16 são novos. 5 e 10 ficam completos, 7 excedente, 13 cancelado, 13..16 sem entrada.
+-- ---------------------------------------------------------------------
+INSERT INTO bookings (id, tenant_id, vessel_visit_id, shipping_line_id, booking_number, shipper_company_id, shipper_name, status, source)
+SELECT ('b0000000-0000-0000-0001-' || lpad(x.k::text, 12, '0'))::uuid, '11111111-1111-1111-1111-111111111111', x.visit::uuid, l.id,
+       x.nbr, CASE WHEN x.sh IS NULL THEN sh.id END, COALESCE(x.sh, sh.legal_name), x.st, 'manual'
+  FROM (VALUES (2,  '7e000000-0000-0000-0000-000000000002', 'LAZ612002', NULL, 'active'),
+               (3,  '7e000000-0000-0000-0000-000000000002', 'LAZ612003', 'Cooperativa Agroindustrial do Litoral', 'active'),
+               (4,  '7e000000-0000-0000-0000-000000000002', 'ATS612004', 'Frutas do Vale Exportação', 'active'),
+               (5,  '7e000000-0000-0000-0000-000000000002', 'LAZ612005', NULL, 'active'),
+               (6,  '7e000000-0000-0000-0000-000000000002', 'LAZ612006', 'Madeiras Guaraqueçaba', 'active'),
+               (7,  '7e000000-0000-0000-0000-000000000002', 'LAZ612007', 'Autopeças Paranaguá', 'active'),
+               (8,  '7e000000-0000-0000-0000-000000000002', 'ATS612008', NULL, 'active'),
+               (9,  '7e000000-0000-0000-0000-000000000002', 'LAZ612009', 'Frutas do Vale Exportação', 'active'),
+               (10, '7e000000-0000-0000-0000-000000000002', 'LAZ612010', 'Cooperativa Agroindustrial do Litoral', 'active'),
+               (11, '7e000000-0000-0000-0000-000000000002', 'LAZ612011', NULL, 'active'),
+               (12, '7e000000-0000-0000-0000-000000000002', 'ATS612012', 'Madeiras Guaraqueçaba', 'active'),
+               (13, '7e000000-0000-0000-0000-000000000002', 'LAZ612013', NULL, 'cancelled'),
+               (14, '7e000000-0000-0000-0000-000000000002', 'LAZ612014', 'Autopeças Paranaguá', 'active'),
+               (15, '7e000000-0000-0000-0000-000000000002', 'LAZ612015', 'Frutas do Vale Exportação', 'active'),
+               (16, '7e000000-0000-0000-0000-000000000002', 'ATS612016', NULL, 'active'),
+               (21, '7e000000-0000-0000-0000-000000000003', 'LAZ027051', 'Cooperativa Agroindustrial do Litoral', 'active'),
+               (22, '7e000000-0000-0000-0000-000000000003', 'ATS027052', 'Frutas do Vale Exportação', 'active')) AS x(k, visit, nbr, sh, st)
+  JOIN companies l ON l.cnpj = CASE WHEN x.nbr LIKE 'ATS%' THEN '34720246000150' ELSE '34028316000103' END
+                  AND l.tenant_id = '11111111-1111-1111-1111-111111111111'
+  LEFT JOIN companies sh ON sh.legal_name LIKE 'Café São Bento%' AND sh.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO booking_lines (tenant_id, booking_id, pod_unlocode, iso_type, cargo_kind, quantity, is_reefer, commodity)
+SELECT '11111111-1111-1111-1111-111111111111', ('b0000000-0000-0000-0001-' || lpad(x.k::text, 12, '0'))::uuid, x.pod, x.iso, 'container', x.q,
+       x.iso LIKE '_5R_' OR x.iso LIKE '_2R_', x.comm
+  FROM (VALUES (2, 'DEHAM', '22G1', 1, 'Peças automotivas'),  (3, 'BEANR', '45G1', 1, 'Café em grãos'),
+               (4, 'ESVLC', '45R1', 1, 'Frutas'),             (5, 'NLRTM', '45G1', 1, 'Café em grãos'),
+               (6, 'BEANR', '22G1', 1, 'Madeira serrada'),    (7, 'DEHAM', '22G1', 1, 'Peças automotivas'),
+               (8, 'ESVLC', '45G1', 1, 'Café em grãos'),      (9, 'BEANR', '45R1', 1, 'Frutas'),
+               (10, 'NLRTM', '22G1', 1, 'Açúcar ensacado'),   (11, 'DEHAM', '45G1', 1, 'Café em grãos'),
+               (12, 'ESVLC', '22G1', 1, 'Madeira serrada'),   (13, 'NLRTM', '45G1', 6, 'Café em grãos'),
+               (14, 'BEANR', '42G1', 8, 'Peças automotivas'), (15, 'DEHAM', '45R1', 5, 'Frutas'),
+               (16, 'ESVLC', '22G1', 10, 'Madeira serrada'),  (21, 'NLRTM', '22G1', 8, 'Açúcar ensacado'),
+               (22, 'ESVLC', '45R1', 4, 'Frutas')) AS x(k, pod, iso, q, comm)
+ WHERE NOT EXISTS (SELECT 1 FROM booking_lines bl WHERE bl.booking_id = ('b0000000-0000-0000-0001-' || lpad(x.k::text, 12, '0'))::uuid);
+
+-- contêineres de importação no pátio (vieram da MSC AURORA)
+INSERT INTO yard_inventory (tenant_id, facility_id, container_number, iso_type, is_full, storage_unit_id, status, vessel_visit_id, bl_number, gross_weight_kg, arrived_at, tos_unit_ref)
+SELECT DISTINCT ON (i.container_number) i.tenant_id, 'f1111111-0000-0000-0000-000000000001', i.container_number, i.iso_type, true,
+       ('b5000000-0000-0000-0000-00000000000' || (4 + abs(hashtext(i.container_number)) % 4))::uuid, 'import_full', '7e000000-0000-0000-0000-000000000001',
+       'MEDU' || lpad((abs(hashtext(i.container_number)) % 1000000)::text, 6, '0'), 18000 + abs(hashtext(i.container_number)) % 9000,
+       now() - interval '2 days', 'U' || abs(hashtext(i.container_number)) % 100000
+  FROM appointment_items i JOIN time_slots s ON s.id = (SELECT slot_id FROM appointments WHERE id = i.appointment_id)
+  JOIN operation_types o ON o.id = s.operation_type_id AND o.code = 'IMP_FULL'
+ WHERE i.container_number IS NOT NULL
+   AND (SELECT reference FROM appointments WHERE id = i.appointment_id) ~ '^AG-\d{4}[A-Z]{2}\d{2}$'   -- só os de exemplo
+   AND NOT EXISTS (SELECT 1 FROM yard_inventory y WHERE y.container_number = i.container_number);
+-- importação que o seed antigo pôs no bloco de exportação vai para o bloco de importação
+UPDATE yard_inventory SET storage_unit_id = ('b5000000-0000-0000-0000-00000000000' || (4 + abs(hashtext(container_number)) % 4))::uuid
+ WHERE status = 'import_full' AND storage_unit_id = 'b5000000-0000-0000-0000-000000000003';
+-- contêineres usados nos testes
+INSERT INTO yard_inventory (tenant_id, facility_id, container_number, iso_type, is_full, status, vessel_visit_id, bl_number, arrived_at)
+SELECT '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', x.c, '45G1', true, 'import_full', '7e000000-0000-0000-0000-000000000001', x.bl, now() - interval '1 day'
+  FROM (VALUES ('MSKU7654328', 'MEDU100001'), ('TGHU8800115', 'MEDU100002'), ('HLXU6612094', 'MEDU100003'), ('MSKU7654333', 'MEDU100004')) AS x(c, bl)
+ WHERE NOT EXISTS (SELECT 1 FROM yard_inventory y WHERE y.container_number = x.c);
+
+-- bloqueios de carga: um aduaneiro, um do armador e um de pagamento em agendamentos de amanhã
+INSERT INTO cargo_holds (tenant_id, facility_id, container_number, hold_type, source_system, active, applied_at, external_ref)
+SELECT DISTINCT ON (x.n) '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', i.container_number, x.t, 'TOS', true, now() - interval '1 day', x.ref
+  FROM (VALUES (1, 'customs', 'DI 26/1855090-4'), (2, 'shipping_line', 'Frete em aberto'), (3, 'payment', 'Armazenagem')) AS x(n, t, ref)
+  JOIN LATERAL (
+        SELECT i.container_number FROM appointments a
+          JOIN appointment_items i ON i.appointment_id = a.id
+          JOIN time_slots s ON s.id = a.slot_id JOIN operation_types o ON o.id = s.operation_type_id AND o.code = 'IMP_FULL'
+         WHERE a.status IN ('confirmed', 'requested') AND s.starts_at > now() + interval '3 hours'
+         ORDER BY s.starts_at, a.reference OFFSET x.n * 7 LIMIT 1) i ON true
+ WHERE NOT EXISTS (SELECT 1 FROM cargo_holds h WHERE h.external_ref = x.ref);
+INSERT INTO cargo_holds (tenant_id, facility_id, container_number, hold_type, source_system, active, applied_at, external_ref)
+SELECT '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TGHU8800115', 'customs', 'TOS', true, now() - interval '1 day', 'Canal vermelho'
+ WHERE NOT EXISTS (SELECT 1 FROM cargo_holds WHERE container_number = 'TGHU8800115');
+-- exemplo antigo (antes da 014): "aguardando liberação" sem bloqueio volta a confirmado
+UPDATE appointments a SET status = 'confirmed'
+ WHERE a.status IN ('pending_release', 'requested') AND a.reference ~ '^AG-\d{4}[A-Z]{2}\d{2}$'
+   AND NOT EXISTS (SELECT 1 FROM appointment_items i JOIN cargo_holds h ON h.active AND h.container_number = i.container_number
+                    WHERE i.appointment_id = a.id);
+UPDATE appointments a SET status = 'pending_release'
+  FROM appointment_items i
+ WHERE i.appointment_id = a.id AND a.status IN ('confirmed', 'requested')
+   AND EXISTS (SELECT 1 FROM cargo_holds h WHERE h.active AND h.container_number = i.container_number);
+
+-- motoristas aprovados: integração de segurança feita e Gate Pass do STS01
+INSERT INTO driver_compliance (tenant_id, driver_id, requirement_id, requirement_version, completed_at, score, passed, expires_at)
+SELECT d.tenant_id, d.id, r.id, r.version, now() - interval '18 days', 100, true, now() - interval '18 days' + make_interval(days => COALESCE(r.validity_days, 365))
+  FROM drivers d JOIN compliance_requirements r ON r.tenant_id = d.tenant_id AND r.active AND r.title NOT LIKE 'Termo %'
+ WHERE d.id::text LIKE 'd0000000-%' AND d.identity_status = 'verified'
+   AND NOT EXISTS (SELECT 1 FROM driver_compliance c WHERE c.driver_id = d.id AND c.requirement_id = r.id);
+INSERT INTO gate_passes (tenant_id, driver_id, facility_id, pass_number, valid_from, valid_to, status)
+SELECT d.tenant_id, d.id, 'f1111111-0000-0000-0000-000000000001', 'GP-' || right(d.id::text, 6), now() - interval '30 days', now() + interval '335 days', 'active'
+  FROM drivers d
+ WHERE d.id::text LIKE 'd0000000-%' AND d.identity_status = 'verified'
+   AND NOT EXISTS (SELECT 1 FROM gate_passes g WHERE g.driver_id = d.id);
+
+-- ---------------------------------------------------------------------
+-- Gate (migração 015): visitas dos caminhões de hoje coerentes com os agendamentos
+-- ---------------------------------------------------------------------
+-- numeração de documentos (EIR, pesagem…) dos terminais de exemplo
+SELECT seed_facility_sequences(f.tenant_id, f.id) FROM facilities f
+ WHERE NOT EXISTS (SELECT 1 FROM document_sequences d WHERE d.facility_id = f.id AND d.doc_type = 'eir');
+
+-- lacre esperado e VGM declarado da exportação; lacre dos contêineres de importação no pátio
+UPDATE appointment_items i
+   SET seal_expected = 'SL' || lpad((abs(hashtext(i.container_number || 's')) % 1000000)::text, 6, '0'),
+       vgm_kg = 18000 + abs(hashtext(i.container_number)) % 11000
+ WHERE i.vessel_visit_id = '7e000000-0000-0000-0000-000000000002' AND i.container_number IS NOT NULL AND i.seal_expected IS NULL
+   AND (SELECT reference FROM appointments WHERE id = i.appointment_id) ~ '^AG-\d{4}[A-Z]{2}\d{2}$';
+UPDATE yard_inventory SET seal_number = 'ML' || lpad((abs(hashtext(container_number || 'm')) % 1000000)::text, 6, '0')
+ WHERE seal_number IS NULL AND status = 'import_full';
+
+-- seed antigo podia gravar saída "no futuro": traz para agora
+UPDATE truck_visits v SET gate_out_at = GREATEST(v.gate_in_at + interval '5 minutes', now() - interval '2 minutes')
+  FROM appointments a
+ WHERE a.id = v.appointment_id AND a.reference ~ '^AG-\d{4}[A-Z]{2}\d{2}$' AND v.gate_out_at > now();
+UPDATE gate_transactions g SET processed_at = v.gate_out_at
+  FROM truck_visits v WHERE v.id = g.truck_visit_id AND g.stage = 'gate_out' AND g.processed_at > now();
+
+-- visitas de exemplo de dias anteriores que ficaram abertas: o caminhão saiu (registra entrada e saída)
+UPDATE truck_visits v
+   SET status = 'completed',
+       gate_in_at = COALESCE(v.gate_in_at, v.pre_gate_at + interval '8 minutes'),
+       gate_in_lane_id = COALESCE(v.gate_in_lane_id, 'a0000000-0000-0000-0000-000000000001'),
+       gate_out_at = COALESCE(v.gate_in_at, v.pre_gate_at + interval '8 minutes') + make_interval(mins => 30 + abs(hashtext(a.reference)) % 50),
+       gate_out_lane_id = 'a0000000-0000-0000-0000-000000000002'
+  FROM appointments a
+ WHERE a.id = v.appointment_id AND a.reference ~ '^AG-\d{4}[A-Z]{2}\d{2}$'
+   AND v.status IN ('pre_gate', 'in_yard', 'troubled')
+   AND v.pre_gate_at < ((now() AT TIME ZONE 'America/Sao_Paulo')::date)::timestamp AT TIME ZONE 'America/Sao_Paulo';
+UPDATE appointments a SET status = 'completed', completed_at = v.gate_out_at
+  FROM truck_visits v
+ WHERE v.appointment_id = a.id AND v.status = 'completed' AND a.status IN ('arrived', 'in_process')
+   AND a.reference ~ '^AG-\d{4}[A-Z]{2}\d{2}$';
+
+-- rodar o seed num dia novo "atualiza o hoje": os agendamentos de exemplo de hoje ganham a situação da hora atual
+-- (janela que já passou → concluído ou no-show; janela em andamento → chegou ou no pátio; próximas 2 h → a caminho)
+UPDATE appointments a
+   SET status = CASE WHEN upper(s.period) < now() THEN CASE WHEN abs(hashtext(a.reference)) % 9 = 0 THEN 'no_show' ELSE 'completed' END
+                     WHEN s.starts_at < now() THEN CASE WHEN abs(hashtext(a.reference)) % 3 = 0 THEN 'in_process' ELSE 'arrived' END
+                     WHEN s.starts_at < now() + interval '2 hours' AND abs(hashtext(a.reference)) % 2 = 0 THEN 'en_route'
+                     ELSE 'confirmed' END,
+       no_show_at = CASE WHEN upper(s.period) < now() AND abs(hashtext(a.reference)) % 9 = 0 THEN upper(s.period) + interval '30 minutes' END
+  FROM time_slots s
+ WHERE s.id = a.slot_id AND a.facility_id = 'f1111111-0000-0000-0000-000000000001'
+   AND a.reference ~ '^AG-\d{4}[A-Z]{2}\d{2}$'
+   AND a.status IN ('confirmed', 'en_route', 'requested', 'no_show')
+   AND s.starts_at >= ((now() AT TIME ZONE 'America/Sao_Paulo')::date)::timestamp AT TIME ZONE 'America/Sao_Paulo'
+   AND s.starts_at < now() + interval '2 hours'
+   AND NOT EXISTS (SELECT 1 FROM truck_visits v WHERE v.appointment_id = a.id);
+
+-- na fila do pré-gate ficam só os 6 primeiros que chegaram; os outros já entraram
+WITH arr AS (
+    SELECT a.id, row_number() OVER (ORDER BY s.starts_at, a.reference) AS rn
+      FROM appointments a JOIN time_slots s ON s.id = a.slot_id
+     WHERE a.status = 'arrived' AND a.facility_id = 'f1111111-0000-0000-0000-000000000001'
+       AND NOT EXISTS (SELECT 1 FROM truck_visits v WHERE v.appointment_id = a.id))
+UPDATE appointments a SET status = 'in_process' FROM arr WHERE arr.id = a.id AND arr.rn > 6;
+
+INSERT INTO truck_visits (tenant_id, facility_id, appointment_id, company_id, driver_id, vehicle_plate, trailer_plate, arrival_method,
+                          pre_gate_at, gate_in_at, gate_out_at, gate_in_lane_id, gate_out_lane_id, status)
+SELECT a.tenant_id, a.facility_id, a.id, a.company_id, a.driver_id, ve.plate, tr.plate,
+       (ARRAY['qr_scan', 'ocr', 'geofence', 'qr_scan'])[1 + x.h % 4],
+       x.pre, x.gin, x.gout,
+       CASE WHEN x.gin IS NOT NULL THEN 'a0000000-0000-0000-0000-000000000001'::uuid END,
+       CASE WHEN x.gout IS NOT NULL THEN 'a0000000-0000-0000-0000-000000000002'::uuid END,
+       CASE a.status WHEN 'arrived' THEN 'pre_gate' WHEN 'in_process' THEN 'in_yard' ELSE 'completed' END
+  FROM appointments a
+  JOIN time_slots s ON s.id = a.slot_id
+  LEFT JOIN vehicles ve ON ve.id = a.vehicle_id
+  LEFT JOIN trailers tr ON tr.id = a.trailer_id
+  CROSS JOIN LATERAL (SELECT abs(hashtext(a.reference)) AS h) hh
+  -- nenhum horário depois de agora: chegada, entrada e saída sempre no passado e em ordem
+  CROSS JOIN LATERAL (SELECT LEAST(now() - interval '12 minutes', s.starts_at + make_interval(mins => hh.h % 45) - interval '10 minutes') AS pre) p
+  CROSS JOIN LATERAL (SELECT CASE WHEN a.status = 'completed' THEN LEAST(p.pre + make_interval(mins => 30 + hh.h % 50), now() - interval '2 minutes') END AS gout) o
+  CROSS JOIN LATERAL (
+        SELECT p.pre,
+               CASE WHEN a.status IN ('in_process', 'completed')
+                    THEN LEAST(p.pre + make_interval(mins => 4 + hh.h % 9), COALESCE(o.gout, now()) - interval '1 minute') END AS gin,
+               o.gout, hh.h) x
+ WHERE a.facility_id = 'f1111111-0000-0000-0000-000000000001'
+   AND a.status IN ('arrived', 'in_process', 'completed')
+   AND a.reference ~ '^AG-\d{4}[A-Z]{2}\d{2}$'
+   AND NOT EXISTS (SELECT 1 FROM truck_visits v WHERE v.appointment_id = a.id);
+
+UPDATE appointments a SET arrived_at = v.pre_gate_at, completed_at = v.gate_out_at
+  FROM truck_visits v WHERE v.appointment_id = a.id AND a.arrived_at IS NULL;
+
+-- passagens pelo gate (entrada e, nas concluídas, saída)
+INSERT INTO gate_transactions (tenant_id, truck_visit_id, appointment_item_id, stage, counter_type, container_number, seal_read, seal_ok, result, lane_id, processed_at)
+SELECT v.tenant_id, v.id, i.id, 'gate_in', 'standard',
+       CASE WHEN o.direction = 'in' THEN i.container_number END,
+       CASE WHEN o.direction = 'in' THEN i.seal_expected END, true, 'ok', v.gate_in_lane_id, v.gate_in_at
+  FROM truck_visits v JOIN appointment_items i ON i.appointment_id = v.appointment_id
+  JOIN operation_types o ON o.id = i.operation_type_id
+ WHERE v.gate_in_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM gate_transactions g WHERE g.truck_visit_id = v.id AND g.stage = 'gate_in');
+INSERT INTO gate_transactions (tenant_id, truck_visit_id, appointment_item_id, stage, counter_type, container_number, seal_read, seal_ok, result, lane_id, processed_at)
+SELECT v.tenant_id, v.id, i.id, 'gate_out', 'standard',
+       CASE WHEN o.direction = 'out' THEN i.container_number END, NULL, true, 'ok', v.gate_out_lane_id, v.gate_out_at
+  FROM truck_visits v JOIN appointment_items i ON i.appointment_id = v.appointment_id
+  JOIN operation_types o ON o.id = i.operation_type_id
+ WHERE v.gate_out_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM gate_transactions g WHERE g.truck_visit_id = v.id AND g.stage = 'gate_out');
+
+-- pátio: importação que saiu dá baixa; exportação que entrou passa a constar
+UPDATE yard_inventory y SET departed_at = v.gate_out_at, out_truck_visit_id = v.id
+  FROM truck_visits v JOIN appointment_items i ON i.appointment_id = v.appointment_id
+  JOIN operation_types o ON o.id = i.operation_type_id AND o.code = 'IMP_FULL'
+ WHERE v.status = 'completed' AND y.container_number = i.container_number AND y.departed_at IS NULL;
+INSERT INTO yard_inventory (tenant_id, facility_id, container_number, iso_type, is_full, status, vessel_visit_id, seal_number, vgm_kg, in_truck_visit_id, arrived_at)
+SELECT v.tenant_id, v.facility_id, i.container_number, i.iso_type, true, 'export_full', i.vessel_visit_id, i.seal_expected, i.vgm_kg, v.id, v.gate_in_at
+  FROM truck_visits v JOIN appointment_items i ON i.appointment_id = v.appointment_id
+  JOIN operation_types o ON o.id = i.operation_type_id AND o.code = 'EXP_FULL'
+ WHERE v.gate_in_at IS NOT NULL AND i.container_number IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM yard_inventory y WHERE y.container_number = i.container_number AND y.departed_at IS NULL);
+
+-- ---------------------------------------------------------------------
+-- Navios e bookings (no fim: depende das passagens de gate acima)
+-- ---------------------------------------------------------------------
+-- exportação dos agendamentos de exemplo da MAES612S espalhada pelos bookings 1..12, pelo tipo do contêiner
+WITH it AS (
+  SELECT i.id, i.iso_type, abs(hashtext(i.container_number)) AS h,
+         EXISTS (SELECT 1 FROM gate_transactions g WHERE g.appointment_item_id = i.id AND g.stage = 'gate_in') AS gin
+    FROM appointment_items i JOIN appointments a ON a.id = i.appointment_id
+   WHERE i.vessel_visit_id = '7e000000-0000-0000-0000-000000000002'
+     AND a.reference ~ '^AG-\d{4}[A-Z]{2}\d{2}$'
+     AND (i.booking_number IS NULL OR i.booking_number = 'LAZ612001' OR i.booking_number ~ '^(LAZ|ATS)6120\d\d$')
+), pick AS (
+  SELECT id, CASE
+           WHEN gin THEN (CASE iso_type WHEN '45R1' THEN ARRAY[1, 4, 9] WHEN '22G1' THEN ARRAY[2, 6, 7, 10, 12] ELSE ARRAY[1, 3, 5, 8, 11] END)
+           ELSE (CASE iso_type WHEN '45R1' THEN ARRAY[1, 4, 9] WHEN '22G1' THEN ARRAY[2, 6, 12] ELSE ARRAY[1, 3, 8, 11] END) END AS c, h
+    FROM it
+)
+UPDATE appointment_items i
+   SET booking_number = CASE k WHEN 1 THEN 'LAZ612001' ELSE (CASE WHEN k % 4 = 0 THEN 'ATS6120' ELSE 'LAZ6120' END) || lpad(k::text, 2, '0') END,
+       shipping_line_id = NULL
+  FROM (SELECT id, c[1 + h % array_length(c, 1)] AS k FROM pick) p
+ WHERE i.id = p.id;
+
+-- quantidade em booking: o que vem (recebido + agendado) e mais alguns sem agendamento; 5 e 10 completos, 7 com excedente
+WITH n AS (
+  SELECT b.id AS booking_id, COALESCE(i.iso_type, '') AS iso,
+         count(*) FILTER (WHERE g.gin) AS recv,
+         count(*) FILTER (WHERE g.gin OR a.status IN ('requested', 'pending_release', 'confirmed', 'en_route', 'arrived')) AS coming
+    FROM bookings b
+    JOIN appointment_items i ON i.booking_number = b.booking_number
+    JOIN appointments a ON a.id = i.appointment_id
+    CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM gate_transactions g WHERE g.appointment_item_id = i.id AND g.stage = 'gate_in') AS gin) g
+   WHERE b.vessel_visit_id = '7e000000-0000-0000-0000-000000000002' AND a.reference ~ '^AG-\d{4}[A-Z]{2}\d{2}$'
+   GROUP BY 1, 2
+)
+UPDATE booking_lines bl
+   SET quantity = GREATEST(1, CASE right(bl.booking_id::text, 2)::int
+                    WHEN 5 THEN n.recv WHEN 10 THEN n.recv WHEN 7 THEN n.recv - 2
+                    ELSE n.coming + 2 + right(bl.booking_id::text, 2)::int % 4 END)
+  FROM n
+ WHERE bl.booking_id = n.booking_id AND bl.iso_type = n.iso
+   AND (bl.booking_id::text LIKE 'b0000000-0000-0000-0001-%' AND right(bl.booking_id::text, 2)::int BETWEEN 2 AND 12
+        OR bl.booking_id = 'b0000000-0000-0000-0000-000000000001');
+
+-- ---------------------------------------------------------------------
+-- Integrações (migração 016): conectores EDI dos armadores (SFTP do terminal → pasta de troca do Docka)
+-- Sem tráfego inventado: os arquivos de exemplo ficam em scripts/edi-exemplos (copiar.sh) e são lidos de verdade.
+-- ---------------------------------------------------------------------
+INSERT INTO integration_connectors (id, tenant_id, facility_id, name, system_type, protocol, vendor, config, active, stale_after_min)
+VALUES ('c1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001',
+        'Linha Azul · EDI', 'EDI', 'sftp_edi', 'Linha Azul', '{"locode": "BRSSZ"}', true, 1440),
+       ('c1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001',
+        'Atlântico Sul · EDI', 'EDI', 'sftp_edi', 'Atlântico Sul', '{"locode": "BRSSZ"}', true, 1440)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO edi_partners (id, tenant_id, company_id, connector_id, name, unb_sender_id, unb_receiver_id, inbound_types, outbound_types, message_version, inbound_path, outbound_path, active)
+SELECT x.id::uuid, '11111111-1111-1111-1111-111111111111', c.id, x.conn::uuid, x.name, x.sender, 'STS01', '{COPARN}', '{CODECO,APERAK}', 'D:00B:UN:SMDG20', x.inp, x.outp, true
+  FROM (VALUES ('c2000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'Linha Azul · EDI', 'LINHAAZUL', '34028316000103', 'linha-azul/entrada', 'linha-azul/saida'),
+               ('c2000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000002', 'Atlântico Sul · EDI', 'ATLSUL', '34720246000150', 'atlantico-sul/entrada', 'atlantico-sul/saida'))
+       AS x(id, conn, name, sender, cnpj, inp, outp)
+  JOIN companies c ON c.cnpj = x.cnpj AND c.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT DO NOTHING;
+
+-- ---------------------------------------------------------------------
+-- Armazém (migração 017): Armazém 1 – carga solta e CFS no STS01, docas, ruas, câmara fria, área IMO e pátio W
+-- ---------------------------------------------------------------------
+INSERT INTO companies (tenant_id, company_type, legal_name, trade_name, cnpj, city, uf, status) VALUES
+ ('11111111-1111-1111-1111-111111111111', 'cargo_owner', 'Importadora Atlântica Ltda.', 'Importadora Atlântica', '40005310000113', 'Santos', 'SP', 'active'),
+ ('11111111-1111-1111-1111-111111111111', 'cargo_owner', 'Metalúrgica Litoral S.A.', 'Metalúrgica Litoral', '40005347000141', 'Santos', 'SP', 'active'),
+ ('11111111-1111-1111-1111-111111111111', 'cargo_owner', 'Eletro Brasil Importadora Ltda.', 'Eletro Brasil Import.', '40005384000150', 'Santos', 'SP', 'active'),
+ ('11111111-1111-1111-1111-111111111111', 'cargo_owner', 'Agro Cerrado S.A.', 'Agro Cerrado', '40005421000120', 'Santos', 'SP', 'active'),
+ ('11111111-1111-1111-1111-111111111111', 'cargo_owner', 'Têxtil Serra Ltda.', 'Têxtil Serra', '40005458000158', 'Santos', 'SP', 'active'),
+ ('11111111-1111-1111-1111-111111111111', 'cargo_owner', 'Papel & Celulose Sul S.A.', 'Papel & Celulose Sul', '40005495000166', 'Santos', 'SP', 'active'),
+ ('11111111-1111-1111-1111-111111111111', 'cargo_owner', 'Química Baixada Ltda.', 'Química Baixada', '40005532000136', 'Santos', 'SP', 'active'),
+ ('11111111-1111-1111-1111-111111111111', 'cargo_owner', 'Frutas do Vale Exportação Ltda.', 'Frutas do Vale', '40005569000164', 'Santos', 'SP', 'active'),
+ ('11111111-1111-1111-1111-111111111111', 'cargo_owner', 'Café Planalto Exportadora Ltda.', 'Café Planalto Export.', '40005606000134', 'Santos', 'SP', 'active')
+ON CONFLICT DO NOTHING;
+INSERT INTO facility_areas (id, tenant_id, facility_id, code, name, area_type, status, status_reason, attrs) VALUES
+ ('a0000000-0000-0000-0002-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'ARM-W1', 'Armazém 1 – carga solta e CFS', 'warehouse', 'available', NULL, '{"area_m2": 4750}'),
+ ('a0000000-0000-0000-0002-000000000002', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'W-D1', 'Doca 1', 'dock', 'available', NULL, '{"kind": "truck", "short": "D1"}'),
+ ('a0000000-0000-0000-0002-000000000003', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'W-D2', 'Doca 2', 'dock', 'available', NULL, '{"kind": "truck", "short": "D2"}'),
+ ('a0000000-0000-0000-0002-000000000004', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'W-D3', 'Doca 3', 'dock', 'available', NULL, '{"kind": "truck", "short": "D3"}'),
+ ('a0000000-0000-0000-0002-000000000005', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'W-D4', 'Doca 4', 'dock', 'available', NULL, '{"kind": "truck", "short": "D4"}'),
+ ('a0000000-0000-0000-0002-000000000006', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'W-D5', 'Doca 5', 'dock', 'maintenance', 'Nivelador em manutenção', '{"kind": "truck", "short": "D5"}'),
+ ('a0000000-0000-0000-0002-000000000007', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'W-D6', 'Doca 6', 'dock', 'available', NULL, '{"kind": "container", "short": "D6"}'),
+ ('a0000000-0000-0000-0002-000000000008', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'W-D7', 'Doca 7', 'dock', 'available', NULL, '{"kind": "container", "short": "D7"}'),
+ ('a0000000-0000-0000-0002-000000000009', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'W-D8', 'Doca 8', 'dock', 'available', NULL, '{"kind": "container", "short": "D8"}'),
+ ('a0000000-0000-0000-0002-000000000010', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'CF-1', 'Câmara fria CF-1', 'cold_room', 'available', NULL, '{}'),
+ ('a0000000-0000-0000-0002-000000000011', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'IMO-1', 'Área IMO', 'imo_area', 'available', NULL, '{}'),
+ ('a0000000-0000-0000-0002-000000000012', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'PAT-W', 'Pátio W – reservado ao armazém', 'yard_block', 'available', NULL, '{"reservedFor": "warehouse"}')
+ON CONFLICT (id) DO NOTHING;
+
+-- posições: ruas A–F (12 por rua), câmara fria e área IMO; pátio W com 3 filas × 8
+INSERT INTO storage_units (id, tenant_id, facility_id, area_id, code, unit_type, capacity, uom, status)
+SELECT md5('wh-' || x.code)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', x.area::uuid, x.code, x.kind, x.cap, x.uom, 'active'
+  FROM (SELECT 'RUA-' || r || '-' || lpad(n::text, 2, '0') AS code, 'a0000000-0000-0000-0002-000000000001' AS area, 'warehouse_location' AS kind, 24 AS cap, 'pallet' AS uom
+          FROM unnest(ARRAY['A','B','C','D','E','F']) r, generate_series(1, 12) n
+        UNION ALL SELECT 'CF-1-' || lpad(n::text, 2, '0'), 'a0000000-0000-0000-0002-000000000010', 'cold_room_location', 12, 'pallet' FROM generate_series(1, 4) n
+        UNION ALL SELECT 'IMO-' || lpad(n::text, 2, '0'), 'a0000000-0000-0000-0002-000000000011', 'warehouse_location', 8, 'pallet' FROM generate_series(1, 4) n
+        UNION ALL SELECT 'W-' || r || lpad(n::text, 2, '0'), 'a0000000-0000-0000-0002-000000000012', 'yard_slot', 1, 'un'
+          FROM unnest(ARRAY['A','B','C']) r, generate_series(1, 8) n) x
+ON CONFLICT (facility_id, code) DO NOTHING;
+
+INSERT INTO equipment (tenant_id, facility_id, area_id, code, equipment_type, status)
+SELECT '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0002-000000000001', x, 'forklift', 'available'
+  FROM unnest(ARRAY['E-01','E-02','E-03','E-04','E-05']) x
+ON CONFLICT (facility_id, code) DO NOTHING;
+
+-- trabalhos de exemplo de hoje: num dia novo (ou se não existem) são recriados do zero, com lotes e contêineres do pátio W
+DO $wh$
+DECLARE today date := (now() AT TIME ZONE 'America/Sao_Paulo')::date;
+BEGIN
+  IF EXISTS (SELECT 1 FROM warehouse_jobs WHERE id = 'c0000000-0000-0000-0002-000000000001'
+              AND (scheduled_at AT TIME ZONE 'America/Sao_Paulo')::date = today) THEN
+    RETURN;
+  END IF;
+  DELETE FROM stock_movements WHERE cargo_lot_id::text LIKE 'e0000000-0000-0000-0002-%' OR warehouse_job_id IN (
+    SELECT id FROM warehouse_jobs WHERE id::text LIKE 'c0000000-0000-0000-0002-%' OR yard_inventory_id::text LIKE 'd0000000-0000-0000-0002-%');
+  DELETE FROM warehouse_job_lots WHERE cargo_lot_id::text LIKE 'e0000000-0000-0000-0002-%' OR job_id IN (
+    SELECT id FROM warehouse_jobs WHERE id::text LIKE 'c0000000-0000-0000-0002-%' OR yard_inventory_id::text LIKE 'd0000000-0000-0000-0002-%');
+  DELETE FROM warehouse_jobs WHERE id::text LIKE 'c0000000-0000-0000-0002-%' OR yard_inventory_id::text LIKE 'd0000000-0000-0000-0002-%';
+  DELETE FROM cargo_lots WHERE id::text LIKE 'e0000000-0000-0000-0002-%';
+  DELETE FROM yard_inventory WHERE id::text LIKE 'd0000000-0000-0000-0002-%';
+  DELETE FROM cargo_holds WHERE external_ref = 'seed-armazem';
+
+  INSERT INTO yard_inventory (id, tenant_id, facility_id, container_number, iso_type, is_full, storage_unit_id, status, arrived_at) VALUES
+   ('d0000000-0000-0000-0002-000000000010', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'MSKU5512005', '45G1', true, md5('wh-W-A01')::uuid, 'awaiting_unstuff', now() - interval '2 days'),
+   ('d0000000-0000-0000-0002-000000000011', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TGHU1180239', '22G1', true, md5('wh-W-A02')::uuid, 'stuffed_awaiting_ship', now() - interval '2 days'),
+   ('d0000000-0000-0000-0002-000000000012', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'MSCU7781200', '42G1', false, md5('wh-W-A03')::uuid, 'unstuffed_empty', now() - interval '2 days'),
+   ('d0000000-0000-0000-0002-000000000013', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'BMOU4410983', '45G1', true, md5('wh-W-A05')::uuid, 'awaiting_unstuff', now() - interval '2 days'),
+   ('d0000000-0000-0000-0002-000000000014', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'HLXU6612319', '22G1', true, md5('wh-W-A06')::uuid, 'customs_hold', now() - interval '2 days'),
+   ('d0000000-0000-0000-0002-000000000015', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'CAIU7720010', '45G1', true, md5('wh-W-A08')::uuid, 'stuffed_awaiting_ship', now() - interval '2 days'),
+   ('d0000000-0000-0000-0002-000000000016', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TCNU2290877', '45G1', true, md5('wh-W-B01')::uuid, 'awaiting_unstuff', now() - interval '2 days'),
+   ('d0000000-0000-0000-0002-000000000017', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'FSCU8812231', '22G1', false, md5('wh-W-B02')::uuid, 'empty_for_stuffing', now() - interval '2 days'),
+   ('d0000000-0000-0000-0002-000000000018', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TCLU3302152', '45G1', true, md5('wh-W-B05')::uuid, 'awaiting_unstuff', now() - interval '2 days'),
+   ('d0000000-0000-0000-0002-000000000019', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'SEGU4401926', '45R1', true, md5('wh-W-B06')::uuid, 'customs_hold', now() - interval '2 days'),
+   ('d0000000-0000-0000-0002-000000000020', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'MRKU7781090', '22G1', true, md5('wh-W-B07')::uuid, 'stuffed_awaiting_ship', now() - interval '2 days'),
+   ('d0000000-0000-0000-0002-000000000021', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'CAIU5521148', '45G1', false, md5('wh-W-C02')::uuid, 'empty_for_stuffing', now() - interval '2 days'),
+   ('d0000000-0000-0000-0002-000000000022', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'DFSU6620194', '45G1', false, md5('wh-W-C03')::uuid, 'empty_for_stuffing', now() - interval '2 days'),
+   ('d0000000-0000-0000-0002-000000000023', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'GESU5518825', '22G1', false, md5('wh-W-C04')::uuid, 'empty_for_stuffing', now() - interval '2 days'),
+   ('d0000000-0000-0000-0002-000000000024', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TEMU9911209', '45G1', true, md5('wh-W-C07')::uuid, 'awaiting_unstuff', now() - interval '2 days');
+
+  INSERT INTO cargo_holds (tenant_id, facility_id, container_number, hold_type, source_system, active, applied_at, external_ref) VALUES
+   ('11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'HLXU6612319', 'customs', 'RFB', true, now() - interval '1 day', 'seed-armazem'),
+   ('11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'SEGU4401926', 'customs', 'RFB', true, now() - interval '1 day', 'seed-armazem');
+
+  INSERT INTO cargo_lots (id, tenant_id, facility_id, lot_number, client_company_id, customs_doc_type, customs_doc_number, description, packaging, packages_total, packages_on_hand,
+                          gross_weight_kg, is_dangerous, imo_class, needs_cold, storage_unit_id, origin_container, status, hold_reason, received_at) VALUES
+   ('e0000000-0000-0000-0002-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'LOTE-1101', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Importadora Atlântica Ltda.' LIMIT 1), 'DI', '26/1834410-2', 'Eletrodomésticos (caixas)', 'caixas', 840, 840, 18200, false, NULL, false, md5('wh-RUA-C-01')::uuid, 'MSCU7781200', 'stored', NULL, now()),
+   ('e0000000-0000-0000-0002-000000000002', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'LOTE-1104', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Metalúrgica Litoral S.A.' LIMIT 1), 'DUE', '26BR000781234', 'Lote 317 · bobinas de aço', 'volumes', 42, 0, 31500, false, NULL, false, NULL, NULL, 'expected', NULL, NULL),
+   ('e0000000-0000-0000-0002-000000000003', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'LOTE-1105', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Eletro Brasil Importadora Ltda.' LIMIT 1), 'DI', '26/1855090-4', 'Componentes eletrônicos (caixas)', 'caixas', 1120, 0, 21600, false, NULL, false, NULL, 'TCLU3302152', 'expected', NULL, NULL),
+   ('e0000000-0000-0000-0002-000000000004', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'LOTE-1106', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Agro Cerrado S.A.' LIMIT 1), 'DI', '26/1840011-7', 'Lote 298 · fertilizante ensacado', 'volumes', 64, 64, 19200, false, NULL, false, md5('wh-RUA-B-03')::uuid, NULL, 'stored', NULL, now()),
+   ('e0000000-0000-0000-0002-000000000005', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'LOTE-1107', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Café Planalto Exportadora Ltda.' LIMIT 1), 'DUE', '26BR000790115', 'Lote 305 · café em grãos', 'sacas', 300, 300, 18000, false, NULL, false, md5('wh-RUA-E-07')::uuid, NULL, 'stored', NULL, now()),
+   ('e0000000-0000-0000-0002-000000000006', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'LOTE-1108', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Têxtil Serra Ltda.' LIMIT 1), 'DTA', '26/0045120', 'Lote 301 · tecidos', 'volumes', 18, 18, 2400, false, NULL, false, md5('wh-RUA-A-12')::uuid, NULL, 'held', 'payment', now()),
+   ('e0000000-0000-0000-0002-000000000007', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'LOTE-1109', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Papel & Celulose Sul S.A.' LIMIT 1), 'DUE', '26BR000792301', 'Lote 322 · papel em bobinas', 'volumes', 120, 0, 60000, false, NULL, false, NULL, NULL, 'expected', NULL, NULL),
+   ('e0000000-0000-0000-0002-000000000008', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'LOTE-1110', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Química Baixada Ltda.' LIMIT 1), 'DI', '26/1851733-2', 'Resinas (paletes)', 'paletes', 26, 0, 9400, true, '3', false, NULL, 'HLXU6612319', 'expected', NULL, NULL),
+   ('e0000000-0000-0000-0002-000000000009', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'LOTE-1111', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Frutas do Vale Exportação Ltda.' LIMIT 1), 'DI', '26/1858112-9', 'Lote 310 · frutas frescas', 'volumes', 36, 36, 7200, false, NULL, true, md5('wh-CF-1-01')::uuid, NULL, 'stored', NULL, now());
+
+  INSERT INTO warehouse_jobs (id, tenant_id, facility_id, job_number, job_type, scheduled_at, yard_inventory_id, dock_area_id, client_company_id, team,
+                              qty_planned, qty_done, uom, status, started_at, finished_at, vehicle_plate, target_unit_id) VALUES
+   ('c0000000-0000-0000-0002-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'T-1101', 'unstuff', (today + time '07:30') AT TIME ZONE 'America/Sao_Paulo', (SELECT id FROM yard_inventory WHERE container_number = 'MSCU7781200' AND departed_at IS NULL LIMIT 1), 'a0000000-0000-0000-0002-000000000007', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Importadora Atlântica Ltda.' LIMIT 1), 'Equipe 2 · empilhadeira E-04', 840, 840, 'vol', 'done', (today + time '07:30' + interval '5 minutes') AT TIME ZONE 'America/Sao_Paulo', (today + time '07:30' + interval '100 minutes') AT TIME ZONE 'America/Sao_Paulo', NULL, md5('wh-RUA-C-01')::uuid),
+   ('c0000000-0000-0000-0002-000000000002', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'T-1104', 'receive', (today + time '09:00') AT TIME ZONE 'America/Sao_Paulo', NULL, 'a0000000-0000-0000-0002-000000000002', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Metalúrgica Litoral S.A.' LIMIT 1), 'Equipe 1 · E-01', 42, 28, 'vol', 'in_progress', (today + time '09:00' + interval '5 minutes') AT TIME ZONE 'America/Sao_Paulo', NULL, 'SPL6C54', md5('wh-RUA-A-11')::uuid),
+   ('c0000000-0000-0000-0002-000000000003', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'T-1105', 'unstuff', (today + time '10:30') AT TIME ZONE 'America/Sao_Paulo', (SELECT id FROM yard_inventory WHERE container_number = 'TCLU3302152' AND departed_at IS NULL LIMIT 1), 'a0000000-0000-0000-0002-000000000008', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Eletro Brasil Importadora Ltda.' LIMIT 1), 'Equipe 3 · E-02, E-05', 1120, 610, 'vol', 'in_progress', (today + time '10:30' + interval '5 minutes') AT TIME ZONE 'America/Sao_Paulo', NULL, NULL, md5('wh-RUA-D-01')::uuid),
+   ('c0000000-0000-0000-0002-000000000004', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'T-1106', 'deliver', (today + time '13:00') AT TIME ZONE 'America/Sao_Paulo', NULL, 'a0000000-0000-0000-0002-000000000004', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Agro Cerrado S.A.' LIMIT 1), 'Equipe 1 · E-03', 64, 40, 'vol', 'in_progress', (today + time '13:00' + interval '5 minutes') AT TIME ZONE 'America/Sao_Paulo', NULL, 'GHN5C45', md5('wh-RUA-B-03')::uuid),
+   ('c0000000-0000-0000-0002-000000000005', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'T-1107', 'stuff', (today + time '14:00') AT TIME ZONE 'America/Sao_Paulo', (SELECT id FROM yard_inventory WHERE container_number = 'CAIU5521148' AND departed_at IS NULL LIMIT 1), NULL, (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Café Planalto Exportadora Ltda.' LIMIT 1), 'Equipe 2 · E-04', 300, 0, 'vol', 'scheduled', NULL, NULL, NULL, md5('wh-RUA-E-07')::uuid),
+   ('c0000000-0000-0000-0002-000000000006', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'T-1108', 'deliver', (today + time '15:00') AT TIME ZONE 'America/Sao_Paulo', NULL, NULL, (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Têxtil Serra Ltda.' LIMIT 1), NULL, 18, 0, 'vol', 'scheduled', NULL, NULL, 'HGF4H51', md5('wh-RUA-A-12')::uuid),
+   ('c0000000-0000-0000-0002-000000000007', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'T-1109', 'receive', (today + time '15:30') AT TIME ZONE 'America/Sao_Paulo', NULL, 'a0000000-0000-0000-0002-000000000003', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Papel & Celulose Sul S.A.' LIMIT 1), 'Equipe 1 · E-01', 120, 0, 'vol', 'assigned', NULL, NULL, 'NML1E24', md5('wh-RUA-F-01')::uuid),
+   ('c0000000-0000-0000-0002-000000000008', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'T-1110', 'unstuff', (today + time '16:30') AT TIME ZONE 'America/Sao_Paulo', (SELECT id FROM yard_inventory WHERE container_number = 'HLXU6612319' AND departed_at IS NULL LIMIT 1), NULL, (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Química Baixada Ltda.' LIMIT 1), 'Equipe 3 · E-02', 26, 0, 'pallet', 'scheduled', NULL, NULL, NULL, md5('wh-IMO-02')::uuid),
+   ('c0000000-0000-0000-0002-000000000009', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'T-1111', 'deliver', (today + time '17:00') AT TIME ZONE 'America/Sao_Paulo', NULL, NULL, (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND legal_name = 'Frutas do Vale Exportação Ltda.' LIMIT 1), 'Equipe 1 · E-03', 36, 0, 'vol', 'scheduled', NULL, NULL, 'LKJ3G42', md5('wh-CF-1-01')::uuid);
+
+  INSERT INTO warehouse_job_lots (job_id, cargo_lot_id, qty_planned, qty_done) VALUES
+   ('c0000000-0000-0000-0002-000000000001', 'e0000000-0000-0000-0002-000000000001', 840, 840),
+   ('c0000000-0000-0000-0002-000000000002', 'e0000000-0000-0000-0002-000000000002', 42, 28),
+   ('c0000000-0000-0000-0002-000000000003', 'e0000000-0000-0000-0002-000000000003', 1120, 610),
+   ('c0000000-0000-0000-0002-000000000004', 'e0000000-0000-0000-0002-000000000004', 64, 40),
+   ('c0000000-0000-0000-0002-000000000005', 'e0000000-0000-0000-0002-000000000005', 300, 0),
+   ('c0000000-0000-0000-0002-000000000006', 'e0000000-0000-0000-0002-000000000006', 18, 0),
+   ('c0000000-0000-0000-0002-000000000007', 'e0000000-0000-0000-0002-000000000007', 120, 0),
+   ('c0000000-0000-0000-0002-000000000008', 'e0000000-0000-0000-0002-000000000008', 26, 0),
+   ('c0000000-0000-0000-0002-000000000009', 'e0000000-0000-0000-0002-000000000009', 36, 0);
+END $wh$;
+
+-- novos trabalhos e lotes continuam depois dos de exemplo
+UPDATE document_sequences SET next_value = GREATEST(next_value, 1200)
+ WHERE facility_id = 'f1111111-0000-0000-0000-000000000001' AND doc_type IN ('warehouse_job', 'cargo_lot');
+
+
+-- ---------------------------------------------------------------------
+-- Pátio de veículos e granéis líquidos (migração 018), no STS01
+-- ---------------------------------------------------------------------
+INSERT INTO facility_areas (id, tenant_id, facility_id, code, name, area_type, status, status_reason, attrs) VALUES
+ ('a0000000-0000-0000-0003-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'RAMPAS', 'Rampas de cegonhas e pranchas', 'ramp', 'available', NULL, '{}'),
+ ('a0000000-0000-0000-0003-000000000002', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'VEH-A', 'Área A – veículos leves', 'vehicle_yard', 'available', NULL, '{}'),
+ ('a0000000-0000-0000-0003-000000000003', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'VEH-B', 'Área B – caminhões, ônibus e máquinas', 'heavy_yard', 'available', NULL, '{}'),
+ ('a0000000-0000-0000-0003-000000000010', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TQ-PARQUE', 'Parque de tanques', 'tank_farm', 'available', NULL, '{}')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO facility_areas (id, tenant_id, facility_id, code, name, area_type, status, attrs)
+SELECT ('a0000000-0000-0000-0003-0000000000' || (20 + n))::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'BAIA-' || n, 'Baia ' || n, 'loading_bay', 'available', '{}'
+  FROM generate_series(1, 6) n
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO storage_units (id, tenant_id, facility_id, area_id, code, unit_type, capacity, uom, reserved_for, status) VALUES
+ (md5('veh-lane-L01')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000002', 'L01', 'vehicle_lane', 40, 'un', '{"flow": "export", "label": "MAERSK SANTANA 612S → Zeebrugge", "pod": "BEZEE"}'::jsonb, 'active'),
+ (md5('veh-lane-L02')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000002', 'L02', 'vehicle_lane', 40, 'un', '{"flow": "export", "label": "MAERSK SANTANA 612S → Zeebrugge", "pod": "BEZEE"}'::jsonb, 'active'),
+ (md5('veh-lane-L03')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000002', 'L03', 'vehicle_lane', 40, 'un', '{"flow": "export", "label": "MAERSK SANTANA 612S → Southampton", "pod": "GBSOU"}'::jsonb, 'active'),
+ (md5('veh-lane-L04')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000002', 'L04', 'vehicle_lane', 40, 'un', '{"flow": "export", "label": "MAERSK SANTANA 612S → Zeebrugge", "pod": "BEZEE"}'::jsonb, 'active'),
+ (md5('veh-lane-L05')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000002', 'L05', 'vehicle_lane', 40, 'un', '{"flow": "export", "label": "MAERSK SANTANA 612S → Southampton", "pod": "GBSOU"}'::jsonb, 'active'),
+ (md5('veh-lane-L06')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000002', 'L06', 'vehicle_lane', 40, 'un', '{"flow": "free", "label": null}'::jsonb, 'active'),
+ (md5('veh-lane-L07')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000002', 'L07', 'vehicle_lane', 40, 'un', '{"flow": "free", "label": null}'::jsonb, 'active'),
+ (md5('veh-lane-L08')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000002', 'L08', 'vehicle_lane', 40, 'un', '{"flow": "export", "label": "GRANDE AMBURGO 027E → Houston", "pod": "USHOU"}'::jsonb, 'active'),
+ (md5('veh-lane-L09')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000002', 'L09', 'vehicle_lane', 40, 'un', '{"flow": "import", "label": "Desembarque MSC AURORA 451N"}'::jsonb, 'active'),
+ (md5('veh-lane-L10')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000002', 'L10', 'vehicle_lane', 40, 'un', '{"flow": "import", "label": "Desembarque MSC AURORA 451N"}'::jsonb, 'active'),
+ (md5('veh-lane-L11')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000002', 'L11', 'vehicle_lane', 40, 'un', '{"flow": "import", "label": "Desembarque MSC AURORA 451N"}'::jsonb, 'active'),
+ (md5('veh-lane-L12')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000002', 'L12', 'vehicle_lane', 40, 'un', '{"flow": "damage", "label": "Retenção para vistoria"}'::jsonb, 'active')
+ON CONFLICT (facility_id, code) DO NOTHING;
+INSERT INTO storage_units (id, tenant_id, facility_id, area_id, code, unit_type, capacity, uom, max_length_m, max_weight_t, status) VALUES
+ (md5('veh-spot-H1-1')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H1-1', 'heavy_spot', 1, 'un', 14, 30, 'active'),
+ (md5('veh-spot-H1-2')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H1-2', 'heavy_spot', 1, 'un', 14, 30, 'active'),
+ (md5('veh-spot-H1-3')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H1-3', 'heavy_spot', 1, 'un', 14, 30, 'active'),
+ (md5('veh-spot-H1-4')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H1-4', 'heavy_spot', 1, 'un', 14, 30, 'active'),
+ (md5('veh-spot-H1-5')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H1-5', 'heavy_spot', 1, 'un', 14, 30, 'active'),
+ (md5('veh-spot-H2-1')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H2-1', 'heavy_spot', 1, 'un', 14, 30, 'active'),
+ (md5('veh-spot-H2-2')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H2-2', 'heavy_spot', 1, 'un', 14, 30, 'active'),
+ (md5('veh-spot-H2-3')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H2-3', 'heavy_spot', 1, 'un', 14, 30, 'active'),
+ (md5('veh-spot-H2-4')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H2-4', 'heavy_spot', 1, 'un', 14, 30, 'active'),
+ (md5('veh-spot-H2-5')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H2-5', 'heavy_spot', 1, 'un', 14, 30, 'active'),
+ (md5('veh-spot-H3-1')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H3-1', 'heavy_spot', 1, 'un', 15, 20, 'active'),
+ (md5('veh-spot-H3-2')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H3-2', 'heavy_spot', 1, 'un', 15, 20, 'active'),
+ (md5('veh-spot-H3-3')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H3-3', 'heavy_spot', 1, 'un', 15, 20, 'active'),
+ (md5('veh-spot-H3-4')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H3-4', 'heavy_spot', 1, 'un', 15, 20, 'active'),
+ (md5('veh-spot-H3-5')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H3-5', 'heavy_spot', 1, 'un', 15, 20, 'active'),
+ (md5('veh-spot-H4-1')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H4-1', 'heavy_spot', 1, 'un', 10, 15, 'active'),
+ (md5('veh-spot-H4-2')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H4-2', 'heavy_spot', 1, 'un', 10, 15, 'active'),
+ (md5('veh-spot-H4-3')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H4-3', 'heavy_spot', 1, 'un', 10, 15, 'active'),
+ (md5('veh-spot-H4-4')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H4-4', 'heavy_spot', 1, 'un', 10, 15, 'active'),
+ (md5('veh-spot-H4-5')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000003', 'H4-5', 'heavy_spot', 1, 'un', 10, 15, 'active')
+ON CONFLICT (facility_id, code) DO NOTHING;
+INSERT INTO equipment (id, tenant_id, facility_id, area_id, code, equipment_type, mode, status, status_reason) VALUES
+ (md5('veh-ramp-R1')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000001', 'R1', 'vehicle_ramp', 'both', 'available', NULL),
+ (md5('veh-ramp-R2')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000001', 'R2', 'vehicle_ramp', 'both', 'available', NULL),
+ (md5('veh-ramp-R3')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000001', 'R3', 'vehicle_ramp', 'both', 'available', NULL),
+ (md5('veh-ramp-R4')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000001', 'R4', 'vehicle_ramp', 'both', 'available', NULL),
+ (md5('veh-ramp-R5')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000001', 'R5', 'vehicle_ramp', 'both', 'available', NULL),
+ (md5('veh-ramp-R6')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000001', 'R6', 'vehicle_ramp', 'both', 'maintenance', 'Rampa hidráulica em manutenção'),
+ (md5('veh-ramp-P1')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000001', 'P1', 'lowboy_ramp', 'both', 'available', NULL),
+ (md5('veh-ramp-P2')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000001', 'P2', 'lowboy_ramp', 'both', 'available', NULL)
+ON CONFLICT (facility_id, code) DO NOTHING;
+INSERT INTO storage_units (id, tenant_id, facility_id, area_id, code, unit_type, capacity, uom, product_id, high_level_pct, low_level_pct, status, status_reason) VALUES
+ (md5('liq-tank-TQ-01')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000010', 'TQ-01', 'tank', 5000, 'm3', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'DIESEL_S10'), 90, 10, 'active', NULL),
+ (md5('liq-tank-TQ-02')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000010', 'TQ-02', 'tank', 5000, 'm3', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'DIESEL_S10'), 90, 10, 'active', NULL),
+ (md5('liq-tank-TQ-03')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000010', 'TQ-03', 'tank', 4000, 'm3', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'GASOLINA_A'), 90, 10, 'active', NULL),
+ (md5('liq-tank-TQ-04')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000010', 'TQ-04', 'tank', 4000, 'm3', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'ETANOL_HID'), 90, 10, 'active', NULL),
+ (md5('liq-tank-TQ-05')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000010', 'TQ-05', 'tank', 2000, 'm3', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'ETANOL_ANI'), 90, 10, 'active', NULL),
+ (md5('liq-tank-TQ-06')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000010', 'TQ-06', 'tank', 3000, 'm3', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'DIESEL_S500'), 90, 10, 'active', NULL),
+ (md5('liq-tank-TQ-07')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000010', 'TQ-07', 'tank', 1500, 'm3', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'BIODIESEL'), 90, 10, 'active', NULL),
+ (md5('liq-tank-TQ-08')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000010', 'TQ-08', 'tank', 3000, 'm3', NULL, 90, 10, 'cleaning', 'Limpeza programada')
+ON CONFLICT (facility_id, code) DO NOTHING;
+INSERT INTO equipment (id, tenant_id, facility_id, area_id, code, equipment_type, mode, product_id, source_unit_id, target_unit_id, nominal_rate, rate_uom, status, status_reason) VALUES
+ (md5('liq-skid-SK-01')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000021', 'SK-01', 'meter_skid', 'load', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'DIESEL_S10'), md5('liq-tank-TQ-01')::uuid, NULL, 2200, 'L/min', 'available', NULL),
+ (md5('liq-skid-SK-02')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000022', 'SK-02', 'meter_skid', 'load', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'GASOLINA_A'), md5('liq-tank-TQ-03')::uuid, NULL, 2200, 'L/min', 'available', NULL),
+ (md5('liq-skid-SK-03')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000023', 'SK-03', 'meter_skid', 'load', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'ETANOL_HID'), md5('liq-tank-TQ-04')::uuid, NULL, 2200, 'L/min', 'blocked', 'Sensor de aterramento em falha'),
+ (md5('liq-skid-SK-04')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000024', 'SK-04', 'meter_skid', 'load', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'DIESEL_S500'), md5('liq-tank-TQ-06')::uuid, NULL, 2200, 'L/min', 'available', NULL),
+ (md5('liq-skid-SK-05')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000025', 'SK-05', 'meter_skid', 'unload', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'ETANOL_ANI'), NULL, md5('liq-tank-TQ-05')::uuid, 2200, 'L/min', 'available', NULL),
+ (md5('liq-skid-SK-06')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0003-000000000026', 'SK-06', 'meter_skid', 'unload', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'BIODIESEL'), NULL, md5('liq-tank-TQ-07')::uuid, 2200, 'L/min', 'available', NULL)
+ON CONFLICT (facility_id, code) DO NOTHING;
+INSERT INTO trailers (id, tenant_id, company_id, plate, trailer_type, status)
+SELECT 'ab000000-0000-0000-0003-000000000001', '11111111-1111-1111-1111-111111111111', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Rodolog Sul'), 'TQN7R89', 'tank', 'active'
+ON CONFLICT DO NOTHING;
+
+-- operações de exemplo de hoje (cegonhas e caminhões-tanque): num dia novo são recriadas do zero
+DO $vl$
+DECLARE today date := (now() AT TIME ZONE 'America/Sao_Paulo')::date;
+BEGIN
+  IF EXISTS (SELECT 1 FROM truck_operations WHERE id = 'b1000000-0000-0000-0003-000000000001'
+              AND (scheduled_at AT TIME ZONE 'America/Sao_Paulo')::date = today) THEN
+    RETURN;
+  END IF;
+  DELETE FROM carrier_load_items WHERE truck_operation_id::text LIKE 'b1000000-%' OR cargo_vehicle_id IN (SELECT id FROM cargo_vehicles WHERE vin LIKE '9BWDK%');
+  DELETE FROM damage_reports WHERE cargo_vehicle_id IN (SELECT id FROM cargo_vehicles WHERE vin LIKE '9BWDK%');
+  DELETE FROM truck_operations WHERE id::text LIKE 'b1000000-%';
+  DELETE FROM cargo_vehicles WHERE vin LIKE '9BWDK%';
+  DELETE FROM stock_movements WHERE notes LIKE 'seed-liq%';
+  DELETE FROM vehicle_certificates WHERE trailer_id = 'ab000000-0000-0000-0003-000000000001';
+  INSERT INTO vehicle_certificates (tenant_id, trailer_id, cert_type, number, valid_until) VALUES ('11111111-1111-1111-1111-111111111111', 'ab000000-0000-0000-0003-000000000001', 'CIPP', 'CIPP-2025-88120', today - 10);
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, flow, vessel_visit_id, pod_unlocode, customs_released, storage_unit_id, status, arrived_at)
+  SELECT md5('veh-L01-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-L01-' || k), 1, 12)), (ARRAY['Hatch 1.0 · branco','Sedan 1.6 · prata','SUV compacto · preto','Picape média · cinza','Hatch 1.0 · vermelho','SUV médio · azul'])[1 + k % 6], 'light', 'export', '7e000000-0000-0000-0000-000000000002', 'BEZEE', true, md5('veh-lane-L01')::uuid, 'in_yard', now() - ((k + 20) || ' hours')::interval
+    FROM generate_series(1, 40) k;
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, flow, vessel_visit_id, pod_unlocode, customs_released, storage_unit_id, status, arrived_at)
+  SELECT md5('veh-L02-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-L02-' || k), 1, 12)), (ARRAY['Hatch 1.0 · branco','Sedan 1.6 · prata','SUV compacto · preto','Picape média · cinza','Hatch 1.0 · vermelho','SUV médio · azul'])[1 + k % 6], 'light', 'export', '7e000000-0000-0000-0000-000000000002', 'BEZEE', true, md5('veh-lane-L02')::uuid, 'in_yard', now() - ((k + 20) || ' hours')::interval
+    FROM generate_series(1, 36) k;
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, flow, vessel_visit_id, pod_unlocode, customs_released, storage_unit_id, status, arrived_at)
+  SELECT md5('veh-L03-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-L03-' || k), 1, 12)), (ARRAY['Hatch 1.0 · branco','Sedan 1.6 · prata','SUV compacto · preto','Picape média · cinza','Hatch 1.0 · vermelho','SUV médio · azul'])[1 + k % 6], 'light', 'export', '7e000000-0000-0000-0000-000000000002', 'GBSOU', true, md5('veh-lane-L03')::uuid, 'in_yard', now() - ((k + 20) || ' hours')::interval
+    FROM generate_series(1, 22) k;
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, flow, vessel_visit_id, pod_unlocode, customs_released, storage_unit_id, status, arrived_at)
+  SELECT md5('veh-L04-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-L04-' || k), 1, 12)), (ARRAY['Hatch 1.0 · branco','Sedan 1.6 · prata','SUV compacto · preto','Picape média · cinza','Hatch 1.0 · vermelho','SUV médio · azul'])[1 + k % 6], 'light', 'export', '7e000000-0000-0000-0000-000000000002', 'BEZEE', true, md5('veh-lane-L04')::uuid, 'in_yard', now() - ((k + 20) || ' hours')::interval
+    FROM generate_series(1, 17) k;
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, flow, vessel_visit_id, pod_unlocode, customs_released, storage_unit_id, status, arrived_at)
+  SELECT md5('veh-L05-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-L05-' || k), 1, 12)), (ARRAY['Hatch 1.0 · branco','Sedan 1.6 · prata','SUV compacto · preto','Picape média · cinza','Hatch 1.0 · vermelho','SUV médio · azul'])[1 + k % 6], 'light', 'export', '7e000000-0000-0000-0000-000000000002', 'GBSOU', true, md5('veh-lane-L05')::uuid, 'in_yard', now() - ((k + 20) || ' hours')::interval
+    FROM generate_series(1, 12) k;
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, flow, vessel_visit_id, pod_unlocode, customs_released, storage_unit_id, status, arrived_at)
+  SELECT md5('veh-L08-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-L08-' || k), 1, 12)), (ARRAY['Hatch 1.0 · branco','Sedan 1.6 · prata','SUV compacto · preto','Picape média · cinza','Hatch 1.0 · vermelho','SUV médio · azul'])[1 + k % 6], 'light', 'export', '7e000000-0000-0000-0000-000000000003', 'USHOU', true, md5('veh-lane-L08')::uuid, 'in_yard', now() - ((k + 20) || ' hours')::interval
+    FROM generate_series(1, 18) k;
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, flow, vessel_visit_id, pod_unlocode, customs_released, storage_unit_id, status, arrived_at)
+  SELECT md5('veh-L09-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-L09-' || k), 1, 12)), (ARRAY['Hatch 1.0 · branco','Sedan 1.6 · prata','SUV compacto · preto','Picape média · cinza','Hatch 1.0 · vermelho','SUV médio · azul'])[1 + k % 6], 'light', 'import', '7e000000-0000-0000-0000-000000000001', NULL, true, md5('veh-lane-L09')::uuid, 'in_yard', now() - ((k + 20) || ' hours')::interval
+    FROM generate_series(1, 21) k;
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, flow, vessel_visit_id, pod_unlocode, customs_released, storage_unit_id, status, arrived_at)
+  SELECT md5('veh-L10-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-L10-' || k), 1, 12)), (ARRAY['Hatch 1.0 · branco','Sedan 1.6 · prata','SUV compacto · preto','Picape média · cinza','Hatch 1.0 · vermelho','SUV médio · azul'])[1 + k % 6], 'light', 'import', '7e000000-0000-0000-0000-000000000001', NULL, true, md5('veh-lane-L10')::uuid, 'in_yard', now() - ((k + 20) || ' hours')::interval
+    FROM generate_series(1, 23) k;
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, flow, vessel_visit_id, pod_unlocode, customs_released, storage_unit_id, status, arrived_at)
+  SELECT md5('veh-L11-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-L11-' || k), 1, 12)), (ARRAY['Hatch 1.0 · branco','Sedan 1.6 · prata','SUV compacto · preto','Picape média · cinza','Hatch 1.0 · vermelho','SUV médio · azul'])[1 + k % 6], 'light', 'import', '7e000000-0000-0000-0000-000000000001', NULL, true, md5('veh-lane-L11')::uuid, 'in_yard', now() - ((k + 20) || ' hours')::interval
+    FROM generate_series(1, 40) k;
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, flow, vessel_visit_id, pod_unlocode, customs_released, storage_unit_id, status, arrived_at)
+  SELECT md5('veh-L12-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-L12-' || k), 1, 12)), (ARRAY['Hatch 1.0 · branco','Sedan 1.6 · prata','SUV compacto · preto','Picape média · cinza','Hatch 1.0 · vermelho','SUV médio · azul'])[1 + k % 6], 'light', 'export', NULL, NULL, true, md5('veh-lane-L12')::uuid, 'held', now() - ((k + 20) || ' hours')::interval
+    FROM generate_series(1, 7) k;
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, length_m, weight_t, flow, vessel_visit_id, pod_unlocode, customs_released, storage_unit_id, status, arrived_at) VALUES
+   (md5('veh-h-H1-1')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-h-H1-1'), 1, 12)), 'Colheitadeira', 'harvester', 11.2, 16.8, 'export', '7e000000-0000-0000-0000-000000000003', 'USHOU', true, md5('veh-spot-H1-1')::uuid, 'in_yard', now() - interval '2 days'),
+   (md5('veh-h-H1-2')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-h-H1-2'), 1, 12)), 'Trator 220 cv', 'tractor', 6.1, 9.4, 'export', '7e000000-0000-0000-0000-000000000003', 'USHOU', true, md5('veh-spot-H1-2')::uuid, 'in_yard', now() - interval '2 days'),
+   (md5('veh-h-H1-3')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-h-H1-3'), 1, 12)), 'Pulverizador', 'sprayer', 8.9, 12.0, 'export', '7e000000-0000-0000-0000-000000000003', 'USHOU', true, md5('veh-spot-H1-3')::uuid, 'in_yard', now() - interval '2 days'),
+   (md5('veh-h-H1-5')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-h-H1-5'), 1, 12)), 'Escavadeira', 'construction', 9.8, 21.5, 'export', '7e000000-0000-0000-0000-000000000002', 'BEANR', true, md5('veh-spot-H1-5')::uuid, 'in_yard', now() - interval '2 days'),
+   (md5('veh-h-H2-1')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-h-H2-1'), 1, 12)), 'Caminhão 6x4', 'truck', 7.4, 9.1, 'export', '7e000000-0000-0000-0000-000000000002', 'BEANR', true, md5('veh-spot-H2-1')::uuid, 'in_yard', now() - interval '2 days'),
+   (md5('veh-h-H2-2')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-h-H2-2'), 1, 12)), 'Caminhão 6x4', 'truck', 7.4, 9.1, 'export', '7e000000-0000-0000-0000-000000000002', 'BEANR', true, md5('veh-spot-H2-2')::uuid, 'in_yard', now() - interval '2 days'),
+   (md5('veh-h-H2-4')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-h-H2-4'), 1, 12)), 'Cavalo mecânico', 'truck', 6.2, 8.0, 'import', '7e000000-0000-0000-0000-000000000001', NULL, true, md5('veh-spot-H2-4')::uuid, 'in_yard', now() - interval '2 days'),
+   (md5('veh-h-H3-1')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-h-H3-1'), 1, 12)), 'Ônibus rodoviário', 'bus', 14.0, 14.2, 'export', '7e000000-0000-0000-0000-000000000003', 'COCTG', true, md5('veh-spot-H3-1')::uuid, 'in_yard', now() - interval '2 days'),
+   (md5('veh-h-H3-2')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-h-H3-2'), 1, 12)), 'Ônibus rodoviário', 'bus', 14.0, 14.2, 'export', '7e000000-0000-0000-0000-000000000003', 'COCTG', true, md5('veh-spot-H3-2')::uuid, 'in_yard', now() - interval '2 days'),
+   (md5('veh-h-H3-3')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-h-H3-3'), 1, 12)), 'Micro-ônibus', 'bus', 9.0, 6.8, 'export', '7e000000-0000-0000-0000-000000000003', 'COCTG', true, md5('veh-spot-H3-3')::uuid, 'in_yard', now() - interval '2 days'),
+   (md5('veh-h-H4-2')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-h-H4-2'), 1, 12)), 'Trator 120 cv', 'tractor', 4.8, 5.2, 'export', NULL, NULL, true, md5('veh-spot-H4-2')::uuid, 'held', now() - interval '2 days');
+  INSERT INTO truck_operations (id, tenant_id, facility_id, op_number, kind, direction, status, scheduled_at, vehicle_plate, carrier_company_id, driver_name, vessel_visit_id, lane_unit_id, equipment_id, planned_qty, done_qty, damaged_qty, arrived_at, called_at, started_at, finished_at, left_at) VALUES
+   ('b1000000-0000-0000-0003-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'CG-0101', 'vehicle', 'unload', 'running', (today + time '14:30') AT TIME ZONE 'America/Sao_Paulo', 'RTA4F12', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Rodolog Sul'), 'Marcos Oliveira', '7e000000-0000-0000-0000-000000000002', md5('veh-lane-L04')::uuid, md5('veh-ramp-R2')::uuid, 11, 7, 0, (today + time '14:40') AT TIME ZONE 'America/Sao_Paulo', (today + time '14:52') AT TIME ZONE 'America/Sao_Paulo', (today + time '14:52') AT TIME ZONE 'America/Sao_Paulo', NULL, NULL),
+   ('b1000000-0000-0000-0003-000000000002', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'CG-0102', 'vehicle', 'load', 'running', (today + time '14:45') AT TIME ZONE 'America/Sao_Paulo', 'VBN7K33', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'TransCais'), 'Ana Souza', '7e000000-0000-0000-0000-000000000001', md5('veh-lane-L09')::uuid, md5('veh-ramp-R4')::uuid, 9, 3, 0, (today + time '14:58') AT TIME ZONE 'America/Sao_Paulo', (today + time '15:05') AT TIME ZONE 'America/Sao_Paulo', (today + time '15:05') AT TIME ZONE 'America/Sao_Paulo', NULL, NULL),
+   ('b1000000-0000-0000-0003-000000000003', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'CG-0103', 'vehicle', 'unload', 'waiting', (today + time '15:15') AT TIME ZONE 'America/Sao_Paulo', 'KLM2P90', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Litoral Express'), 'Paulo Lima', '7e000000-0000-0000-0000-000000000002', md5('veh-lane-L05')::uuid, NULL, 11, 0, 0, (today + time '15:18') AT TIME ZONE 'America/Sao_Paulo', NULL, NULL, NULL, NULL),
+   ('b1000000-0000-0000-0003-000000000004', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'CG-0104', 'vehicle', 'load', 'waiting', (today + time '15:15') AT TIME ZONE 'America/Sao_Paulo', 'HJT5R41', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Rodolog Sul'), 'Luís Fernandes', '7e000000-0000-0000-0000-000000000001', md5('veh-lane-L10')::uuid, NULL, 10, 0, 0, (today + time '15:21') AT TIME ZONE 'America/Sao_Paulo', NULL, NULL, NULL, NULL),
+   ('b1000000-0000-0000-0003-000000000005', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'CG-0105', 'vehicle', 'unload', 'done', (today + time '13:30') AT TIME ZONE 'America/Sao_Paulo', 'QWX8T07', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Via Porto Cargas'), 'Carlos Mendes', '7e000000-0000-0000-0000-000000000002', md5('veh-lane-L04')::uuid, md5('veh-ramp-R1')::uuid, 8, 8, 1, (today + time '13:35') AT TIME ZONE 'America/Sao_Paulo', (today + time '13:50') AT TIME ZONE 'America/Sao_Paulo', (today + time '13:50') AT TIME ZONE 'America/Sao_Paulo', (today + time '15:10') AT TIME ZONE 'America/Sao_Paulo', (today + time '15:10') AT TIME ZONE 'America/Sao_Paulo'),
+   ('b1000000-0000-0000-0003-000000000006', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'CG-0106', 'vehicle', 'unload', 'scheduled', (today + time '16:00') AT TIME ZONE 'America/Sao_Paulo', 'PLM3Z66', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'TransCais'), 'João P. Santos', '7e000000-0000-0000-0000-000000000003', md5('veh-lane-L08')::uuid, NULL, 11, 0, 0, NULL, NULL, NULL, NULL, NULL),
+   ('b1000000-0000-0000-0003-000000000007', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'CG-0107', 'vehicle', 'unload', 'running', (today + time '14:00') AT TIME ZONE 'America/Sao_Paulo', 'LKR9B20', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Transportadora Alfa'), 'Rui Teixeira', '7e000000-0000-0000-0000-000000000003', NULL, md5('veh-ramp-P1')::uuid, 2, 1, 0, (today + time '14:05') AT TIME ZONE 'America/Sao_Paulo', (today + time '14:20') AT TIME ZONE 'America/Sao_Paulo', (today + time '14:20') AT TIME ZONE 'America/Sao_Paulo', NULL, NULL);
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, length_m, weight_t, flow, vessel_visit_id, customs_released, storage_unit_id, status, arrived_at)
+  SELECT md5('veh-op01-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-op01-' || k), 1, 12)), (ARRAY['Hatch 1.0 · branco','Sedan 1.6 · prata','SUV compacto · preto','Picape média · cinza','Hatch 1.0 · vermelho','SUV médio · azul'])[1 + k % 6], 'light', NULL, NULL, 'export', '7e000000-0000-0000-0000-000000000002', true, CASE WHEN k <= 0 THEN md5('veh-lane-L12')::uuid WHEN k <= 7 THEN md5('veh-lane-L04')::uuid END, CASE WHEN k <= 0 THEN 'held' WHEN k <= 7 THEN 'in_yard' ELSE 'expected' END, CASE WHEN k <= 7 THEN now() - ((60 - k) || ' minutes')::interval END
+    FROM generate_series(1, 11) k;
+  INSERT INTO carrier_load_items (tenant_id, truck_operation_id, cargo_vehicle_id, direction, status, seq, scanned_at, ramp_equipment_id)
+  SELECT '11111111-1111-1111-1111-111111111111', 'b1000000-0000-0000-0003-000000000001', md5('veh-op01-' || k)::uuid, 'unload', CASE WHEN k <= 0 THEN 'damaged' WHEN k <= 7 THEN 'done' ELSE 'pending' END, k,
+         CASE WHEN k <= 7 THEN now() - ((60 - k) || ' minutes')::interval END, md5('veh-ramp-R2')::uuid
+    FROM generate_series(1, 11) k;
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, flow, vessel_visit_id, customs_released, customs_doc_number, storage_unit_id, status, arrived_at, departed_at)
+  SELECT md5('veh-op02-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-op02-' || k), 1, 12)), (ARRAY['Hatch 1.0 · branco','Sedan 1.6 · prata','SUV compacto · preto','Picape média · cinza','Hatch 1.0 · vermelho','SUV médio · azul'])[1 + k % 6], 'light', 'import', '7e000000-0000-0000-0000-000000000001', true, '26/18' || lpad((5000 + k)::text, 5, '0') || '-1',
+         CASE WHEN k <= 3 THEN NULL ELSE md5('veh-lane-L09')::uuid END, CASE WHEN k <= 3 THEN 'on_carrier' ELSE 'in_yard' END, now() - interval '3 days', CASE WHEN k <= 3 THEN now() - ((40 - k) || ' minutes')::interval END
+    FROM generate_series(1, 9) k;
+  INSERT INTO carrier_load_items (tenant_id, truck_operation_id, cargo_vehicle_id, direction, status, seq, scanned_at, ramp_equipment_id)
+  SELECT '11111111-1111-1111-1111-111111111111', 'b1000000-0000-0000-0003-000000000002', md5('veh-op02-' || k)::uuid, 'load', CASE WHEN k <= 3 THEN 'done' ELSE 'pending' END, k,
+         CASE WHEN k <= 3 THEN now() - ((40 - k) || ' minutes')::interval END, md5('veh-ramp-R4')::uuid
+    FROM generate_series(1, 9) k;
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, length_m, weight_t, flow, vessel_visit_id, customs_released, storage_unit_id, status, arrived_at)
+  SELECT md5('veh-op03-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-op03-' || k), 1, 12)), (ARRAY['Hatch 1.0 · branco','Sedan 1.6 · prata','SUV compacto · preto','Picape média · cinza','Hatch 1.0 · vermelho','SUV médio · azul'])[1 + k % 6], 'light', NULL, NULL, 'export', '7e000000-0000-0000-0000-000000000002', true, CASE WHEN k <= 0 THEN md5('veh-lane-L12')::uuid WHEN k <= 0 THEN md5('veh-lane-L05')::uuid END, CASE WHEN k <= 0 THEN 'held' WHEN k <= 0 THEN 'in_yard' ELSE 'expected' END, CASE WHEN k <= 0 THEN now() - ((60 - k) || ' minutes')::interval END
+    FROM generate_series(1, 11) k;
+  INSERT INTO carrier_load_items (tenant_id, truck_operation_id, cargo_vehicle_id, direction, status, seq, scanned_at, ramp_equipment_id)
+  SELECT '11111111-1111-1111-1111-111111111111', 'b1000000-0000-0000-0003-000000000003', md5('veh-op03-' || k)::uuid, 'unload', CASE WHEN k <= 0 THEN 'damaged' WHEN k <= 0 THEN 'done' ELSE 'pending' END, k,
+         CASE WHEN k <= 0 THEN now() - ((60 - k) || ' minutes')::interval END, NULL
+    FROM generate_series(1, 11) k;
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, flow, vessel_visit_id, customs_released, customs_doc_number, storage_unit_id, status, arrived_at, departed_at)
+  SELECT md5('veh-op04-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-op04-' || k), 1, 12)), (ARRAY['Hatch 1.0 · branco','Sedan 1.6 · prata','SUV compacto · preto','Picape média · cinza','Hatch 1.0 · vermelho','SUV médio · azul'])[1 + k % 6], 'light', 'import', '7e000000-0000-0000-0000-000000000001', k > 2, '26/18' || lpad((5000 + k)::text, 5, '0') || '-1',
+         CASE WHEN k <= 0 THEN NULL ELSE md5('veh-lane-L10')::uuid END, CASE WHEN k <= 0 THEN 'on_carrier' ELSE 'in_yard' END, now() - interval '3 days', CASE WHEN k <= 0 THEN now() - ((40 - k) || ' minutes')::interval END
+    FROM generate_series(1, 10) k;
+  INSERT INTO carrier_load_items (tenant_id, truck_operation_id, cargo_vehicle_id, direction, status, seq, scanned_at, ramp_equipment_id)
+  SELECT '11111111-1111-1111-1111-111111111111', 'b1000000-0000-0000-0003-000000000004', md5('veh-op04-' || k)::uuid, 'load', CASE WHEN k <= 0 THEN 'done' ELSE 'pending' END, k,
+         CASE WHEN k <= 0 THEN now() - ((40 - k) || ' minutes')::interval END, NULL
+    FROM generate_series(1, 10) k;
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, length_m, weight_t, flow, vessel_visit_id, customs_released, storage_unit_id, status, arrived_at)
+  SELECT md5('veh-op05-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-op05-' || k), 1, 12)), (ARRAY['Hatch 1.0 · branco','Sedan 1.6 · prata','SUV compacto · preto','Picape média · cinza','Hatch 1.0 · vermelho','SUV médio · azul'])[1 + k % 6], 'light', NULL, NULL, 'export', '7e000000-0000-0000-0000-000000000002', true, CASE WHEN k <= 1 THEN md5('veh-lane-L12')::uuid WHEN k <= 8 THEN md5('veh-lane-L04')::uuid END, CASE WHEN k <= 1 THEN 'held' WHEN k <= 8 THEN 'in_yard' ELSE 'expected' END, CASE WHEN k <= 8 THEN now() - ((60 - k) || ' minutes')::interval END
+    FROM generate_series(1, 8) k;
+  INSERT INTO carrier_load_items (tenant_id, truck_operation_id, cargo_vehicle_id, direction, status, seq, scanned_at, ramp_equipment_id)
+  SELECT '11111111-1111-1111-1111-111111111111', 'b1000000-0000-0000-0003-000000000005', md5('veh-op05-' || k)::uuid, 'unload', CASE WHEN k <= 1 THEN 'damaged' WHEN k <= 8 THEN 'done' ELSE 'pending' END, k,
+         CASE WHEN k <= 8 THEN now() - ((60 - k) || ' minutes')::interval END, md5('veh-ramp-R1')::uuid
+    FROM generate_series(1, 8) k;
+  INSERT INTO damage_reports (tenant_id, entity_type, cargo_vehicle_id, location_on_unit, damage_type, severity, notes, reported_at)
+  VALUES ('11111111-1111-1111-1111-111111111111', 'vehicle', md5('veh-op05-1')::uuid, 'para-choque dianteiro', 'risco', 'minor', 'Encontrado na descarga da cegonha QWX8T07', now() - interval '80 minutes');
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, length_m, weight_t, flow, vessel_visit_id, customs_released, storage_unit_id, status, arrived_at)
+  SELECT md5('veh-op06-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-op06-' || k), 1, 12)), (ARRAY['Hatch 1.0 · branco','Sedan 1.6 · prata','SUV compacto · preto','Picape média · cinza','Hatch 1.0 · vermelho','SUV médio · azul'])[1 + k % 6], 'light', NULL, NULL, 'export', '7e000000-0000-0000-0000-000000000003', true, CASE WHEN k <= 0 THEN md5('veh-lane-L12')::uuid WHEN k <= 0 THEN md5('veh-lane-L08')::uuid END, CASE WHEN k <= 0 THEN 'held' WHEN k <= 0 THEN 'in_yard' ELSE 'expected' END, CASE WHEN k <= 0 THEN now() - ((60 - k) || ' minutes')::interval END
+    FROM generate_series(1, 11) k;
+  INSERT INTO carrier_load_items (tenant_id, truck_operation_id, cargo_vehicle_id, direction, status, seq, scanned_at, ramp_equipment_id)
+  SELECT '11111111-1111-1111-1111-111111111111', 'b1000000-0000-0000-0003-000000000006', md5('veh-op06-' || k)::uuid, 'unload', CASE WHEN k <= 0 THEN 'damaged' WHEN k <= 0 THEN 'done' ELSE 'pending' END, k,
+         CASE WHEN k <= 0 THEN now() - ((60 - k) || ' minutes')::interval END, NULL
+    FROM generate_series(1, 11) k;
+  INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, model, category, length_m, weight_t, flow, vessel_visit_id, customs_released, storage_unit_id, status, arrived_at)
+  SELECT md5('veh-op07-' || k)::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', '9BWDK' || upper(substr(md5('veh-op07-' || k), 1, 12)), 'Colheitadeira', 'harvester', 11.2, 16.8, 'export', '7e000000-0000-0000-0000-000000000003', true, CASE WHEN k <= 0 THEN md5('veh-lane-L12')::uuid WHEN k <= 1 THEN md5('veh-spot-H1-4')::uuid END, CASE WHEN k <= 0 THEN 'held' WHEN k <= 1 THEN 'in_yard' ELSE 'expected' END, CASE WHEN k <= 1 THEN now() - ((60 - k) || ' minutes')::interval END
+    FROM generate_series(1, 2) k;
+  INSERT INTO carrier_load_items (tenant_id, truck_operation_id, cargo_vehicle_id, direction, status, seq, scanned_at, ramp_equipment_id)
+  SELECT '11111111-1111-1111-1111-111111111111', 'b1000000-0000-0000-0003-000000000007', md5('veh-op07-' || k)::uuid, 'unload', CASE WHEN k <= 0 THEN 'damaged' WHEN k <= 1 THEN 'done' ELSE 'pending' END, k,
+         CASE WHEN k <= 1 THEN now() - ((60 - k) || ' minutes')::interval END, md5('veh-ramp-P1')::uuid
+    FROM generate_series(1, 2) k;
+  INSERT INTO storage_measurements (storage_unit_id, tenant_id, measured_at, source, quantity_obs, quantity_20c, temperature_c, density) VALUES
+   (md5('liq-tank-TQ-01')::uuid, '11111111-1111-1111-1111-111111111111', (today + time '06:00') AT TIME ZONE 'America/Sao_Paulo', 'manual', 3820, 3820, 27.4, 0.842),
+   (md5('liq-tank-TQ-02')::uuid, '11111111-1111-1111-1111-111111111111', (today + time '06:00') AT TIME ZONE 'America/Sao_Paulo', 'manual', 1260, 1260, 26.9, 0.841),
+   (md5('liq-tank-TQ-03')::uuid, '11111111-1111-1111-1111-111111111111', (today + time '06:00') AT TIME ZONE 'America/Sao_Paulo', 'manual', 2950, 2950, 26.1, 0.745),
+   (md5('liq-tank-TQ-04')::uuid, '11111111-1111-1111-1111-111111111111', (today + time '06:00') AT TIME ZONE 'America/Sao_Paulo', 'manual', 3755, 3755, 25.8, 0.809),
+   (md5('liq-tank-TQ-05')::uuid, '11111111-1111-1111-1111-111111111111', (today + time '06:00') AT TIME ZONE 'America/Sao_Paulo', 'manual', 640, 640, 25.5, 0.791),
+   (md5('liq-tank-TQ-06')::uuid, '11111111-1111-1111-1111-111111111111', (today + time '06:00') AT TIME ZONE 'America/Sao_Paulo', 'manual', 410, 410, 27.0, 0.851),
+   (md5('liq-tank-TQ-07')::uuid, '11111111-1111-1111-1111-111111111111', (today + time '06:00') AT TIME ZONE 'America/Sao_Paulo', 'manual', 980, 980, 28.2, 0.88),
+   (md5('liq-tank-TQ-08')::uuid, '11111111-1111-1111-1111-111111111111', (today + time '06:00') AT TIME ZONE 'America/Sao_Paulo', 'manual', 0, 0, NULL, NULL)
+  ON CONFLICT DO NOTHING;
+  INSERT INTO truck_operations (id, tenant_id, facility_id, op_number, kind, direction, status, scheduled_at, vehicle_plate, trailer_plate, carrier_company_id, driver_name, product_id, document, compartments, planned_qty, done_qty, checklist, tare_kg, gross_kg, equipment_id, arrived_at, called_at, started_at, finished_at, left_at) VALUES
+   ('b1000000-0000-0000-0003-000000000011', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TK-0101', 'liquid', 'load', 'running', (today + time '14:50') AT TIME ZONE 'America/Sao_Paulo', 'ABC1D23', 'TQK4E56', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Transportadora Alfa'), 'Marcos Oliveira', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'DIESEL_S10'), 'Ordem 88412', ARRAY[9, 9, 9, 9, 9]::numeric[], 45, 27, '{"ppe": true, "extinguishers": true, "mopp": true, "seals": true}'::jsonb, 15840, NULL, md5('liq-skid-SK-01')::uuid, (today + time '14:50') AT TIME ZONE 'America/Sao_Paulo', (today + time '14:50') AT TIME ZONE 'America/Sao_Paulo' + interval '10 minutes', (today + time '14:50') AT TIME ZONE 'America/Sao_Paulo' + interval '10 minutes', NULL, NULL),
+   ('b1000000-0000-0000-0003-000000000012', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TK-0102', 'liquid', 'load', 'running', (today + time '15:10') AT TIME ZONE 'America/Sao_Paulo', 'FRT2G34', 'TQL5H67', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Litoral Express'), 'Ana Souza', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'GASOLINA_A'), 'Ordem 88419', ARRAY[10, 10, 10]::numeric[], 30, 8, '{"ppe": true, "extinguishers": true, "mopp": true, "seals": true}'::jsonb, 15840, NULL, md5('liq-skid-SK-02')::uuid, (today + time '15:10') AT TIME ZONE 'America/Sao_Paulo', (today + time '15:10') AT TIME ZONE 'America/Sao_Paulo' + interval '10 minutes', (today + time '15:10') AT TIME ZONE 'America/Sao_Paulo' + interval '10 minutes', NULL, NULL),
+   ('b1000000-0000-0000-0003-000000000013', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TK-0103', 'liquid', 'unload', 'running', (today + time '15:00') AT TIME ZONE 'America/Sao_Paulo', 'JKL3M45', 'TQM6N78', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Via Porto Cargas'), 'Paulo Lima', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'ETANOL_ANI'), 'NF-e 35.112 · usina', ARRAY[8, 8, 8, 8, 8]::numeric[], 40, 15, '{"ppe": true, "extinguishers": true, "mopp": true, "seals": true}'::jsonb, 15840, NULL, md5('liq-skid-SK-05')::uuid, (today + time '15:00') AT TIME ZONE 'America/Sao_Paulo', (today + time '15:00') AT TIME ZONE 'America/Sao_Paulo' + interval '10 minutes', (today + time '15:00') AT TIME ZONE 'America/Sao_Paulo' + interval '10 minutes', NULL, NULL),
+   ('b1000000-0000-0000-0003-000000000014', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TK-0104', 'liquid', 'load', 'waiting', (today + time '15:25') AT TIME ZONE 'America/Sao_Paulo', 'NOP4Q56', 'TQN7R89', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Rodolog Sul'), 'Luís Fernandes', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'DIESEL_S500'), 'Ordem 88430', ARRAY[10, 10, 10]::numeric[], 30, 0, '{"ppe": true, "extinguishers": true, "mopp": true, "seals": false}'::jsonb, NULL, NULL, NULL, (today + time '15:25') AT TIME ZONE 'America/Sao_Paulo', NULL, NULL, NULL, NULL),
+   ('b1000000-0000-0000-0003-000000000015', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TK-0105', 'liquid', 'unload', 'waiting', (today + time '15:28') AT TIME ZONE 'America/Sao_Paulo', 'STU5V67', 'TQO8S90', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'TransCais'), 'Carlos Mendes', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'BIODIESEL'), 'NF-e 9.871 · biodiesel', ARRAY[7, 7, 7, 7, 7]::numeric[], 35, 0, '{"ppe": true, "extinguishers": true, "mopp": true, "seals": true}'::jsonb, 15840, NULL, NULL, (today + time '15:28') AT TIME ZONE 'America/Sao_Paulo', NULL, NULL, NULL, NULL),
+   ('b1000000-0000-0000-0003-000000000016', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TK-0106', 'liquid', 'load', 'done', (today + time '13:20') AT TIME ZONE 'America/Sao_Paulo', 'WXY6Z78', 'TQP9T01', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Litoral Express'), 'João P. Santos', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'ETANOL_HID'), 'NF-e 88.402 emitida', ARRAY[9, 9, 9, 9, 9]::numeric[], 45, 45, '{"ppe": true, "extinguishers": true, "mopp": true, "seals": true}'::jsonb, 15840, 52300, md5('liq-skid-SK-03')::uuid, (today + time '13:20') AT TIME ZONE 'America/Sao_Paulo', (today + time '13:20') AT TIME ZONE 'America/Sao_Paulo' + interval '10 minutes', (today + time '13:20') AT TIME ZONE 'America/Sao_Paulo' + interval '10 minutes', (today + time '13:20') AT TIME ZONE 'America/Sao_Paulo' + interval '50 minutes', (today + time '13:20') AT TIME ZONE 'America/Sao_Paulo' + interval '50 minutes');
+  INSERT INTO stock_movements (tenant_id, facility_id, storage_unit_id, product_id, movement_type, quantity, uom, quantity_20c, equipment_id, notes, occurred_at)
+  VALUES ('11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', md5('liq-tank-TQ-04')::uuid, (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'ETANOL_HID'), 'dispatch', 45, 'm3', 45, md5('liq-skid-SK-03')::uuid, 'seed-liq TK-0106', (today + time '14:10') AT TIME ZONE 'America/Sao_Paulo');
+END $vl$;
+
+UPDATE document_sequences SET next_value = GREATEST(next_value, 200)
+ WHERE facility_id = 'f1111111-0000-0000-0000-000000000001' AND doc_type IN ('vehicle_op', 'liquid_op');
+
+
+-- ---------------------------------------------------------------------
+-- Granéis sólidos e ferrovia (migração 019): tombadores, silos, bicas e tulhas; linhas, vagões e composições
+-- ---------------------------------------------------------------------
+INSERT INTO companies (tenant_id, company_type, legal_name, trade_name, cnpj, city, uf, status) VALUES
+ ('11111111-1111-1111-1111-111111111111', 'cargo_owner', 'Cooperativa Agrícola Planalto', 'Coop. Planalto', '50007110000153', 'Santos', 'SP', 'active'),
+ ('11111111-1111-1111-1111-111111111111', 'cargo_owner', 'Fazenda Boa Vista Ltda.', 'Fazenda Boa Vista', '50007163000174', 'Santos', 'SP', 'active'),
+ ('11111111-1111-1111-1111-111111111111', 'cargo_owner', 'Trading Atlântica de Grãos S.A.', 'Trading Atlântica', '50007216000157', 'Santos', 'SP', 'active'),
+ ('11111111-1111-1111-1111-111111111111', 'cargo_owner', 'Ração Sul Nutrição Animal Ltda.', 'Ração Sul', '50007269000178', 'Santos', 'SP', 'active'),
+ ('11111111-1111-1111-1111-111111111111', 'cargo_owner', 'Avícola Vale Ltda.', 'Avícola Vale', '50007322000130', 'Santos', 'SP', 'active'),
+ ('11111111-1111-1111-1111-111111111111', 'cargo_owner', 'Usina Vale Verde Açúcar e Etanol S.A.', 'Usina Vale Verde', '50007375000151', 'Santos', 'SP', 'active'),
+ ('11111111-1111-1111-1111-111111111111', 'rail_operator', 'Malha Litoral Ferrovias S.A.', 'Malha Litoral', '50007428000134', 'Santos', 'SP', 'active')
+ON CONFLICT DO NOTHING;
+INSERT INTO facility_areas (id, tenant_id, facility_id, code, name, area_type, status) VALUES
+ ('a0000000-0000-0000-0005-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TOMB', 'Tombadores e moegas', 'dumper_station', 'available'),
+ ('a0000000-0000-0000-0005-000000000002', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'SILOS', 'Silos de armazenagem', 'silo_farm', 'available'),
+ ('a0000000-0000-0000-0005-000000000003', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'EXPED', 'Expedição de grãos – bicas e tulhas', 'loadout_station', 'available')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO storage_units (id, tenant_id, facility_id, area_id, parent_id, code, unit_type, capacity, uom, product_id, high_level_pct, attrs) VALUES
+ (md5('gr-unit-SA-01')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000002', NULL, 'SA-01', 'silo', 10000, 't', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), 90, '{"maxTempC": 30}'),
+ (md5('gr-unit-SA-02')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000002', NULL, 'SA-02', 'silo', 10000, 't', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), 90, '{"maxTempC": 30}'),
+ (md5('gr-unit-SA-03')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000002', NULL, 'SA-03', 'silo', 10000, 't', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'MILHO'), 90, '{"maxTempC": 30}'),
+ (md5('gr-unit-SA-04')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000002', NULL, 'SA-04', 'silo', 10000, 't', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'MILHO'), 90, '{"maxTempC": 30}'),
+ (md5('gr-unit-SA-05')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000002', NULL, 'SA-05', 'silo', 6000, 't', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'FARELO_SOJA'), 90, '{"maxTempC": 30}'),
+ (md5('gr-unit-SA-06')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000002', NULL, 'SA-06', 'silo', 6000, 't', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'TRIGO'), 90, '{"maxTempC": 30}'),
+ (md5('gr-unit-SE-01')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000003', md5('gr-unit-SA-01')::uuid, 'SE-01', 'loadout_bin', 500, 't', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), 95, '{}'),
+ (md5('gr-unit-SE-02')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000003', md5('gr-unit-SA-03')::uuid, 'SE-02', 'loadout_bin', 500, 't', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'MILHO'), 95, '{}'),
+ (md5('gr-unit-TU-01')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000003', md5('gr-unit-SA-05')::uuid, 'TU-01', 'gravity_bin', 120, 't', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'FARELO_SOJA'), 95, '{}'),
+ (md5('gr-unit-TU-02')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000003', md5('gr-unit-SA-02')::uuid, 'TU-02', 'gravity_bin', 120, 't', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), 95, '{}')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO equipment (id, tenant_id, facility_id, area_id, code, equipment_type, mode, source_unit_id, target_unit_id, nominal_rate, rate_uom, status, status_reason, attrs) VALUES
+ (md5('gr-eq-T1')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000001', 'T1', 'truck_dumper', 'unload', NULL, md5('gr-unit-SA-02')::uuid, 300, 't/h', 'available', NULL, '{"hopper": "M1", "hopperT": 150}'),
+ (md5('gr-eq-T2')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000001', 'T2', 'truck_dumper', 'unload', NULL, md5('gr-unit-SA-03')::uuid, 300, 't/h', 'available', NULL, '{"hopper": "M2", "hopperT": 150}'),
+ (md5('gr-eq-T3')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000001', 'T3', 'truck_dumper', 'unload', NULL, md5('gr-unit-SA-01')::uuid, 300, 't/h', 'maintenance', 'Pistão hidráulico em manutenção', '{"hopper": "M3", "hopperT": 150}'),
+ (md5('gr-eq-SE-01')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000003', 'SE-01', 'telescopic_spout', 'load', md5('gr-unit-SE-01')::uuid, NULL, 500, 't/h', 'available', NULL, '{}'),
+ (md5('gr-eq-SE-02')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000003', 'SE-02', 'telescopic_spout', 'load', md5('gr-unit-SE-02')::uuid, NULL, 500, 't/h', 'available', NULL, '{}'),
+ (md5('gr-eq-TU-01')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000003', 'TU-01', 'gravity_chute', 'load', md5('gr-unit-TU-01')::uuid, NULL, 400, 't/h', 'available', NULL, '{}'),
+ (md5('gr-eq-TU-02')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0005-000000000003', 'TU-02', 'gravity_chute', 'load', md5('gr-unit-TU-02')::uuid, NULL, 400, 't/h', 'available', NULL, '{}'),
+ (md5('gr-eq-RS-02')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000009', 'RS-02', 'reach_stacker', 'both', NULL, NULL, 22, 'moves/h', 'available', NULL, '{}'),
+ (md5('gr-eq-BR-01')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000009', 'BR-01', 'rail_loading_spout', 'load', md5('gr-unit-SE-01')::uuid, NULL, 800, 't/h', 'available', NULL, '{}'),
+ (md5('gr-eq-BD-1')::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000009', 'BD-1', 'rail_unloading_arm', 'unload', NULL, md5('liq-tank-TQ-05')::uuid, 120, 'm3/h', 'available', NULL, '{}')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO locomotives (id, tenant_id, operator_company_id, number, model, power_hp, status) VALUES
+ ('c0c00000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), '9117', 'AC44i', 4400, 'active'),
+ ('c0c00000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Malha Litoral'), '7740', 'SD70ACe', 4300, 'active')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO rail_tracks (id, tenant_id, facility_id, area_id, code, name, purpose, usable_length_m, max_wagons, gauge, main_equipment_id, status) VALUES
+ ('7a000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000009', 'L1', 'Linha 1 – contêineres', 'container_loading', 640, 30, 'broad', md5('gr-eq-RS-02')::uuid, 'active'),
+ ('7a000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000009', 'L2', 'Linha 2 – grãos (bica SE-01)', 'dry_bulk_loading', 620, 30, 'broad', md5('gr-eq-BR-01')::uuid, 'active'),
+ ('7a000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000009', 'L3', 'Linha 3 – descarga de vagões-tanque', 'liquid_unloading', 420, 20, 'broad', md5('gr-eq-BD-1')::uuid, 'active'),
+ ('7a000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000009', 'L4', 'Linha 4 – estacionamento e oficina', 'workshop', 300, 15, 'broad', NULL, 'active')
+ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, purpose = EXCLUDED.purpose, usable_length_m = EXCLUDED.usable_length_m, max_wagons = EXCLUDED.max_wagons, main_equipment_id = EXCLUDED.main_equipment_id;
+INSERT INTO wagons (id, tenant_id, number, wagon_type_id, owner_company_id, tare_t, status) VALUES
+ (md5('rail-wg-PQD 701210-2')::uuid, '11111111-1111-1111-1111-111111111111', 'PQD 701210-2', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'PQD'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 22, 'available'),
+ (md5('rail-wg-PQD 701218-5')::uuid, '11111111-1111-1111-1111-111111111111', 'PQD 701218-5', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'PQD'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 22, 'available'),
+ (md5('rail-wg-PQD 701233-4')::uuid, '11111111-1111-1111-1111-111111111111', 'PQD 701233-4', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'PQD'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 22, 'available'),
+ (md5('rail-wg-PQD 701241-1')::uuid, '11111111-1111-1111-1111-111111111111', 'PQD 701241-1', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'PQD'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 22, 'available'),
+ (md5('rail-wg-PQD 701256-0')::uuid, '11111111-1111-1111-1111-111111111111', 'PQD 701256-0', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'PQD'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 22, 'available'),
+ (md5('rail-wg-PQD 701262-7')::uuid, '11111111-1111-1111-1111-111111111111', 'PQD 701262-7', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'PQD'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 22, 'available'),
+ (md5('rail-wg-HFE 640118-3')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640118-3', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640125-6')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640125-6', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640131-0')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640131-0', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640144-2')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640144-2', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640150-7')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640150-7', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640163-9')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640163-9', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-TCT 820301-5')::uuid, '11111111-1111-1111-1111-111111111111', 'TCT 820301-5', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'TCT'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Malha Litoral'), 30, 'available'),
+ (md5('rail-wg-TCT 820312-1')::uuid, '11111111-1111-1111-1111-111111111111', 'TCT 820312-1', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'TCT'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Malha Litoral'), 30, 'available'),
+ (md5('rail-wg-TCT 820327-8')::uuid, '11111111-1111-1111-1111-111111111111', 'TCT 820327-8', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'TCT'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Malha Litoral'), 30, 'available'),
+ (md5('rail-wg-TCT 820335-3')::uuid, '11111111-1111-1111-1111-111111111111', 'TCT 820335-3', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'TCT'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Malha Litoral'), 30, 'available'),
+ (md5('rail-wg-TCT 820349-0')::uuid, '11111111-1111-1111-1111-111111111111', 'TCT 820349-0', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'TCT'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Malha Litoral'), 30, 'available'),
+ (md5('rail-wg-HFE 640210-0')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640210-0', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640213-1')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640213-1', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640216-2')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640216-2', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640219-3')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640219-3', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640222-4')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640222-4', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640225-5')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640225-5', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640228-6')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640228-6', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640231-7')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640231-7', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640234-8')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640234-8', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640237-9')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640237-9', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640240-0')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640240-0', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640243-1')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640243-1', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640246-2')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640246-2', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640249-3')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640249-3', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640252-4')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640252-4', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640255-5')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640255-5', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640258-6')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640258-6', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640261-7')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640261-7', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640264-8')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640264-8', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640267-9')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640267-9', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640270-0')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640270-0', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640273-1')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640273-1', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640276-2')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640276-2', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-HFE 640279-3')::uuid, '11111111-1111-1111-1111-111111111111', 'HFE 640279-3', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'HFE'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 26, 'available'),
+ (md5('rail-wg-FHD 512077-4')::uuid, '11111111-1111-1111-1111-111111111111', 'FHD 512077-4', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'FHD'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 24, 'available'),
+ (md5('rail-wg-FHD 512081-9')::uuid, '11111111-1111-1111-1111-111111111111', 'FHD 512081-9', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'FHD'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 24, 'available'),
+ (md5('rail-wg-PQD 701274-3')::uuid, '11111111-1111-1111-1111-111111111111', 'PQD 701274-3', (SELECT id FROM wagon_types WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'PQD'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 22, 'available')
+ON CONFLICT (id) DO NOTHING;
+
+-- caminhões graneleiros e composições de exemplo de hoje: num dia novo são recriados do zero
+DO $gr$
+DECLARE today date := (now() AT TIME ZONE 'America/Sao_Paulo')::date;
+BEGIN
+  IF EXISTS (SELECT 1 FROM truck_operations WHERE id = 'b1000000-0000-0000-0005-000000000001'
+              AND (scheduled_at AT TIME ZONE 'America/Sao_Paulo')::date = today)
+     AND EXISTS (SELECT 1 FROM trains WHERE id = 'c7000000-0000-0000-0000-000000000001'
+              AND (scheduled_at AT TIME ZONE 'America/Sao_Paulo')::date = today) THEN
+    RETURN;
+  END IF;
+  DELETE FROM truck_operations WHERE id::text LIKE 'b1000000-0000-0000-0005-%';
+  DELETE FROM stock_movements WHERE notes LIKE 'seed-gr%' OR notes LIKE 'seed-rail%';
+  INSERT INTO storage_measurements (storage_unit_id, tenant_id, measured_at, source, quantity_obs) VALUES
+   (md5('gr-unit-SA-01')::uuid, '11111111-1111-1111-1111-111111111111', ((today + time '06:00') AT TIME ZONE 'America/Sao_Paulo'), 'manual', 8000),
+   (md5('gr-unit-SA-02')::uuid, '11111111-1111-1111-1111-111111111111', ((today + time '06:00') AT TIME ZONE 'America/Sao_Paulo'), 'manual', 6200),
+   (md5('gr-unit-SA-03')::uuid, '11111111-1111-1111-1111-111111111111', ((today + time '06:00') AT TIME ZONE 'America/Sao_Paulo'), 'manual', 4100),
+   (md5('gr-unit-SA-04')::uuid, '11111111-1111-1111-1111-111111111111', ((today + time '06:00') AT TIME ZONE 'America/Sao_Paulo'), 'manual', 9300),
+   (md5('gr-unit-SA-05')::uuid, '11111111-1111-1111-1111-111111111111', ((today + time '06:00') AT TIME ZONE 'America/Sao_Paulo'), 'manual', 2600),
+   (md5('gr-unit-SA-06')::uuid, '11111111-1111-1111-1111-111111111111', ((today + time '06:00') AT TIME ZONE 'America/Sao_Paulo'), 'manual', 900),
+   (md5('gr-unit-SE-01')::uuid, '11111111-1111-1111-1111-111111111111', ((today + time '06:00') AT TIME ZONE 'America/Sao_Paulo'), 'manual', 380),
+   (md5('gr-unit-SE-02')::uuid, '11111111-1111-1111-1111-111111111111', ((today + time '06:00') AT TIME ZONE 'America/Sao_Paulo'), 'manual', 156.5),
+   (md5('gr-unit-TU-01')::uuid, '11111111-1111-1111-1111-111111111111', ((today + time '06:00') AT TIME ZONE 'America/Sao_Paulo'), 'manual', 85),
+   (md5('gr-unit-TU-02')::uuid, '11111111-1111-1111-1111-111111111111', ((today + time '06:00') AT TIME ZONE 'America/Sao_Paulo'), 'manual', 0)
+  ON CONFLICT DO NOTHING;
+  INSERT INTO storage_measurements (storage_unit_id, tenant_id, measured_at, source, temperature_c) VALUES
+   (md5('gr-unit-SA-01')::uuid, '11111111-1111-1111-1111-111111111111', ((today + time '06:30') AT TIME ZONE 'America/Sao_Paulo'), 'thermometry', 24),
+   (md5('gr-unit-SA-02')::uuid, '11111111-1111-1111-1111-111111111111', ((today + time '06:30') AT TIME ZONE 'America/Sao_Paulo'), 'thermometry', 26),
+   (md5('gr-unit-SA-03')::uuid, '11111111-1111-1111-1111-111111111111', ((today + time '06:30') AT TIME ZONE 'America/Sao_Paulo'), 'thermometry', 25),
+   (md5('gr-unit-SA-04')::uuid, '11111111-1111-1111-1111-111111111111', ((today + time '06:30') AT TIME ZONE 'America/Sao_Paulo'), 'thermometry', 31),
+   (md5('gr-unit-SA-05')::uuid, '11111111-1111-1111-1111-111111111111', ((today + time '06:30') AT TIME ZONE 'America/Sao_Paulo'), 'thermometry', 27),
+   (md5('gr-unit-SA-06')::uuid, '11111111-1111-1111-1111-111111111111', ((today + time '06:30') AT TIME ZONE 'America/Sao_Paulo'), 'thermometry', 22)
+  ON CONFLICT DO NOTHING;
+  INSERT INTO truck_operations (id, tenant_id, facility_id, op_number, kind, direction, status, scheduled_at, vehicle_plate, carrier_company_id, owner_company_id, driver_name, product_id, document, planned_qty, done_qty, gross_kg, tare_kg, equipment_id, storage_unit_id, arrived_at, called_at, started_at, finished_at, left_at) VALUES
+   ('b1000000-0000-0000-0005-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'GR-0101', 'drybulk', 'unload', 'running', ((today + time '14:30') AT TIME ZONE 'America/Sao_Paulo'), 'GRA1A11', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Rodolog Sul'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Agro Cerrado'), 'Marcos Oliveira', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), 'NF-e 12.344', 40.2, 24.0, 57400, NULL, md5('gr-eq-T1')::uuid, md5('gr-unit-SA-02')::uuid, ((today + time '14:30') AT TIME ZONE 'America/Sao_Paulo'), ((today + time '14:30') AT TIME ZONE 'America/Sao_Paulo') + interval '12 minutes', ((today + time '14:30') AT TIME ZONE 'America/Sao_Paulo') + interval '12 minutes', NULL, NULL),
+   ('b1000000-0000-0000-0005-000000000002', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'GR-0102', 'drybulk', 'unload', 'waiting', ((today + time '15:05') AT TIME ZONE 'America/Sao_Paulo'), 'GRA2B22', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'TransCais'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Coop. Planalto'), 'Ana Ribeiro', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'MILHO'), 'NF-e 8.912', 35.2, 0, 52000, NULL, NULL, NULL, ((today + time '15:05') AT TIME ZONE 'America/Sao_Paulo'), NULL, NULL, NULL, NULL),
+   ('b1000000-0000-0000-0005-000000000003', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'GR-0103', 'drybulk', 'unload', 'waiting', ((today + time '15:20') AT TIME ZONE 'America/Sao_Paulo'), 'GRA3C33', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Litoral Express'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Fazenda Boa Vista'), 'Paulo Lima', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), 'NF-e 2.207', 38.1, 0, 55100, NULL, NULL, NULL, ((today + time '15:20') AT TIME ZONE 'America/Sao_Paulo'), NULL, NULL, NULL, NULL),
+   ('b1000000-0000-0000-0005-000000000004', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'GR-0104', 'drybulk', 'load', 'running', ((today + time '14:50') AT TIME ZONE 'America/Sao_Paulo'), 'EXP4D44', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Via Porto Cargas'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 'Carlos Mendes', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), 'Ordem 5.510', 37.0, 22.0, NULL, 16900, md5('gr-eq-SE-01')::uuid, md5('gr-unit-SE-01')::uuid, ((today + time '14:50') AT TIME ZONE 'America/Sao_Paulo'), ((today + time '14:50') AT TIME ZONE 'America/Sao_Paulo') + interval '12 minutes', ((today + time '14:50') AT TIME ZONE 'America/Sao_Paulo') + interval '12 minutes', NULL, NULL),
+   ('b1000000-0000-0000-0005-000000000005', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'GR-0105', 'drybulk', 'load', 'waiting', ((today + time '15:10') AT TIME ZONE 'America/Sao_Paulo'), 'EXP5E55', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Transportadora Alfa'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Ração Sul'), 'Luís Fernandes', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'FARELO_SOJA'), 'Ordem 5.518', 32.0, 0, NULL, 15800, NULL, NULL, ((today + time '15:10') AT TIME ZONE 'America/Sao_Paulo'), NULL, NULL, NULL, NULL),
+   ('b1000000-0000-0000-0005-000000000006', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'GR-0106', 'drybulk', 'load', 'waiting', ((today + time '15:25') AT TIME ZONE 'America/Sao_Paulo'), 'EXP7G77', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Rodolog Sul'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Avícola Vale'), 'Rita Souza', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'MILHO'), 'Ordem 5.521', 36.0, 0, NULL, 16200, NULL, NULL, ((today + time '15:25') AT TIME ZONE 'America/Sao_Paulo'), NULL, NULL, NULL, NULL),
+   ('b1000000-0000-0000-0005-000000000007', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'GR-0107', 'drybulk', 'load', 'done', ((today + time '13:40') AT TIME ZONE 'America/Sao_Paulo'), 'EXP6F66', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'TransCais'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Avícola Vale'), 'João P. Santos', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'MILHO'), 'NF-e 44.120 emitida', 36.5, 36.5, 52700, 16200, md5('gr-eq-SE-02')::uuid, md5('gr-unit-SE-02')::uuid, ((today + time '13:40') AT TIME ZONE 'America/Sao_Paulo'), ((today + time '13:40') AT TIME ZONE 'America/Sao_Paulo') + interval '12 minutes', ((today + time '13:40') AT TIME ZONE 'America/Sao_Paulo') + interval '12 minutes', ((today + time '13:40') AT TIME ZONE 'America/Sao_Paulo') + interval '40 minutes', ((today + time '13:40') AT TIME ZONE 'America/Sao_Paulo') + interval '40 minutes'),
+   ('b1000000-0000-0000-0005-000000000008', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'GR-0108', 'drybulk', 'unload', 'scheduled', ((today + time '17:30') AT TIME ZONE 'America/Sao_Paulo'), 'GRA8H88', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Litoral Express'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Coop. Planalto'), 'Sérgio Prado', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'TRIGO'), 'NF-e 9.004', 33.0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+  INSERT INTO quality_samples (tenant_id, truck_operation_id, product_id, sampled_at, method, moisture_pct, impurity_pct, damaged_pct, within_spec, discount_pct, decision) VALUES
+   ('11111111-1111-1111-1111-111111111111', 'b1000000-0000-0000-0005-000000000001', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), ((today + time '14:35') AT TIME ZONE 'America/Sao_Paulo'), 'calador', 13.1, 0.6, 3.2, true, 0, 'accept'),
+   ('11111111-1111-1111-1111-111111111111', 'b1000000-0000-0000-0005-000000000002', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'MILHO'), ((today + time '15:12') AT TIME ZONE 'America/Sao_Paulo'), 'calador', 15.2, 0.9, 4.1, false, 1.8, 'send_to_dryer');
+  INSERT INTO stock_movements (tenant_id, facility_id, storage_unit_id, product_id, owner_company_id, movement_type, quantity, uom, equipment_id, notes, occurred_at)
+  VALUES ('11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', md5('gr-unit-SE-02')::uuid, (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'MILHO'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Avícola Vale'), 'dispatch', 36.5, 't', md5('gr-eq-SE-02')::uuid, 'seed-gr GR-0107', ((today + time '14:20') AT TIME ZONE 'America/Sao_Paulo'));
+  -- ferrovia: composições do dia
+  UPDATE yard_inventory SET out_train_wagon_id = NULL, in_train_wagon_id = NULL, planned_train_id = NULL
+   WHERE out_train_wagon_id IN (SELECT id FROM train_wagons WHERE train_id::text LIKE 'c7000000-%') OR planned_train_id::text LIKE 'c7000000-%';
+  DELETE FROM rail_documents WHERE train_id::text LIKE 'c7000000-%';
+  DELETE FROM stock_movements WHERE train_wagon_id IN (SELECT id FROM train_wagons WHERE train_id::text LIKE 'c7000000-%');
+  DELETE FROM weighbridge_tickets WHERE train_wagon_id IN (SELECT id FROM train_wagons WHERE train_id::text LIKE 'c7000000-%');
+  DELETE FROM trains WHERE id::text LIKE 'c7000000-%';
+  DELETE FROM wagon_loads WHERE yard_inventory_id IN (SELECT id FROM yard_inventory WHERE container_number = ANY (ARRAY['BMOU9341015','SEGU9341028','FSCU9341033','TGHU9341047','MSKU9341050','TGHU9341068','CAIU9341078','MRKU9341085','TCNU9341092']));
+  DELETE FROM yard_inventory WHERE container_number = ANY (ARRAY['BMOU9341015','SEGU9341028','FSCU9341033','TGHU9341047','MSKU9341050','TGHU9341068','CAIU9341078','MRKU9341085','TCNU9341092']);
+  DELETE FROM damage_reports WHERE wagon_id IN (SELECT id FROM wagons WHERE number = ANY (ARRAY['PQD 701210-2','PQD 701218-5','PQD 701233-4','PQD 701241-1','PQD 701256-0','PQD 701262-7','HFE 640118-3','HFE 640125-6','HFE 640131-0','HFE 640144-2','HFE 640150-7','HFE 640163-9','TCT 820301-5','TCT 820312-1','TCT 820327-8','TCT 820335-3','TCT 820349-0','HFE 640210-0','HFE 640213-1','HFE 640216-2','HFE 640219-3','HFE 640222-4','HFE 640225-5','HFE 640228-6','HFE 640231-7','HFE 640234-8','HFE 640237-9','HFE 640240-0','HFE 640243-1','HFE 640246-2','HFE 640249-3','HFE 640252-4','HFE 640255-5','HFE 640258-6','HFE 640261-7','HFE 640264-8','HFE 640267-9','HFE 640270-0','HFE 640273-1','HFE 640276-2','HFE 640279-3','FHD 512077-4','FHD 512081-9','PQD 701274-3']));
+  UPDATE wagons SET status = 'available', current_track_id = NULL, current_position = NULL WHERE number = ANY (ARRAY['PQD 701210-2','PQD 701218-5','PQD 701233-4','PQD 701241-1','PQD 701256-0','PQD 701262-7','HFE 640118-3','HFE 640125-6','HFE 640131-0','HFE 640144-2','HFE 640150-7','HFE 640163-9','TCT 820301-5','TCT 820312-1','TCT 820327-8','TCT 820335-3','TCT 820349-0','HFE 640210-0','HFE 640213-1','HFE 640216-2','HFE 640219-3','HFE 640222-4','HFE 640225-5','HFE 640228-6','HFE 640231-7','HFE 640234-8','HFE 640237-9','HFE 640240-0','HFE 640243-1','HFE 640246-2','HFE 640249-3','HFE 640252-4','HFE 640255-5','HFE 640258-6','HFE 640261-7','HFE 640264-8','HFE 640267-9','HFE 640270-0','HFE 640273-1','HFE 640276-2','HFE 640279-3','FHD 512077-4','FHD 512081-9','PQD 701274-3']);
+  INSERT INTO trains (id, tenant_id, facility_id, train_code, operator_company_id, direction, origin_station, destination_station, scheduled_at, arrived_at, departed_at, released_at, max_gross_t, status, notes) VALUES
+   ('c7000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TRM-4521', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 'outbound', 'Terminal Santos', 'Terminal Interior Norte', ((today + time '18:40') AT TIME ZONE 'America/Sao_Paulo'), NULL, NULL, NULL, 2200, 'forming', NULL),
+   ('c7000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TRM-4533', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Malha Litoral'), 'inbound', 'Usina Vale Verde', 'Terminal Santos', ((today + time '15:10') AT TIME ZONE 'America/Sao_Paulo'), ((today + time '15:10') AT TIME ZONE 'America/Sao_Paulo'), NULL, NULL, 1600, 'unloading', NULL),
+   ('c7000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TRM-4540', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 'inbound', 'Terminal Interior Norte', 'Terminal Santos', ((today + time '21:30') AT TIME ZONE 'America/Sao_Paulo'), NULL, NULL, NULL, 2200, 'planned', 'Previsão da ferrovia: 24 vagões plataforma. Lista de vagões ainda não recebida.'),
+   ('c7000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TRM-4502', (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'FerroSul'), 'outbound', 'Terminal Santos', 'Terminal Interior Norte', ((today + time '11:20') AT TIME ZONE 'America/Sao_Paulo') - interval '50 minutes', NULL, ((today + time '11:20') AT TIME ZONE 'America/Sao_Paulo'), ((today + time '11:20') AT TIME ZONE 'America/Sao_Paulo') - interval '20 minutes', 2800, 'departed', NULL);
+  INSERT INTO train_locomotives (train_id, locomotive_id, sequence) VALUES
+   ('c7000000-0000-0000-0000-000000000001', 'c0c00000-0000-0000-0000-000000000001', 1), ('c7000000-0000-0000-0000-000000000001', 'c0c00000-0000-0000-0000-000000000002', 2), ('c7000000-0000-0000-0000-000000000002', 'c0c00000-0000-0000-0000-000000000003', 1), ('c7000000-0000-0000-0000-000000000004', 'c0c00000-0000-0000-0000-000000000001', 1);
+  INSERT INTO train_wagons (id, tenant_id, train_id, wagon_id, position, track_id, status) VALUES
+   (md5('rail-tw-PQD 701210-2')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000001', md5('rail-wg-PQD 701210-2')::uuid, 1, '7a000000-0000-0000-0000-000000000001'::uuid, 'sealed'),
+   (md5('rail-tw-PQD 701218-5')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000001', md5('rail-wg-PQD 701218-5')::uuid, 2, '7a000000-0000-0000-0000-000000000001'::uuid, 'sealed'),
+   (md5('rail-tw-PQD 701233-4')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000001', md5('rail-wg-PQD 701233-4')::uuid, 3, '7a000000-0000-0000-0000-000000000001'::uuid, 'loading'),
+   (md5('rail-tw-PQD 701241-1')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000001', md5('rail-wg-PQD 701241-1')::uuid, 4, '7a000000-0000-0000-0000-000000000001'::uuid, 'empty'),
+   (md5('rail-tw-PQD 701256-0')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000001', md5('rail-wg-PQD 701256-0')::uuid, 5, '7a000000-0000-0000-0000-000000000001'::uuid, 'damaged'),
+   (md5('rail-tw-PQD 701262-7')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000001', md5('rail-wg-PQD 701262-7')::uuid, 6, '7a000000-0000-0000-0000-000000000001'::uuid, 'empty'),
+   (md5('rail-tw-HFE 640118-3')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000001', md5('rail-wg-HFE 640118-3')::uuid, 7, '7a000000-0000-0000-0000-000000000002'::uuid, 'sealed'),
+   (md5('rail-tw-HFE 640125-6')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000001', md5('rail-wg-HFE 640125-6')::uuid, 8, '7a000000-0000-0000-0000-000000000002'::uuid, 'sealed'),
+   (md5('rail-tw-HFE 640131-0')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000001', md5('rail-wg-HFE 640131-0')::uuid, 9, '7a000000-0000-0000-0000-000000000002'::uuid, 'loaded'),
+   (md5('rail-tw-HFE 640144-2')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000001', md5('rail-wg-HFE 640144-2')::uuid, 10, '7a000000-0000-0000-0000-000000000002'::uuid, 'loading'),
+   (md5('rail-tw-HFE 640150-7')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000001', md5('rail-wg-HFE 640150-7')::uuid, 11, '7a000000-0000-0000-0000-000000000002'::uuid, 'empty'),
+   (md5('rail-tw-HFE 640163-9')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000001', md5('rail-wg-HFE 640163-9')::uuid, 12, '7a000000-0000-0000-0000-000000000002'::uuid, 'empty'),
+   (md5('rail-tw-TCT 820301-5')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000002', md5('rail-wg-TCT 820301-5')::uuid, 1, '7a000000-0000-0000-0000-000000000003'::uuid, 'unloaded'),
+   (md5('rail-tw-TCT 820312-1')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000002', md5('rail-wg-TCT 820312-1')::uuid, 2, '7a000000-0000-0000-0000-000000000003'::uuid, 'unloading'),
+   (md5('rail-tw-TCT 820327-8')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000002', md5('rail-wg-TCT 820327-8')::uuid, 3, '7a000000-0000-0000-0000-000000000003'::uuid, 'full'),
+   (md5('rail-tw-TCT 820335-3')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000002', md5('rail-wg-TCT 820335-3')::uuid, 4, '7a000000-0000-0000-0000-000000000003'::uuid, 'full'),
+   (md5('rail-tw-TCT 820349-0')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000002', md5('rail-wg-TCT 820349-0')::uuid, 5, '7a000000-0000-0000-0000-000000000003'::uuid, 'full'),
+   (md5('rail-tw-HFE 640210-0')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640210-0')::uuid, 1, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640213-1')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640213-1')::uuid, 2, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640216-2')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640216-2')::uuid, 3, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640219-3')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640219-3')::uuid, 4, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640222-4')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640222-4')::uuid, 5, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640225-5')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640225-5')::uuid, 6, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640228-6')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640228-6')::uuid, 7, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640231-7')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640231-7')::uuid, 8, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640234-8')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640234-8')::uuid, 9, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640237-9')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640237-9')::uuid, 10, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640240-0')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640240-0')::uuid, 11, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640243-1')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640243-1')::uuid, 12, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640246-2')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640246-2')::uuid, 13, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640249-3')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640249-3')::uuid, 14, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640252-4')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640252-4')::uuid, 15, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640255-5')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640255-5')::uuid, 16, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640258-6')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640258-6')::uuid, 17, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640261-7')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640261-7')::uuid, 18, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640264-8')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640264-8')::uuid, 19, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640267-9')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640267-9')::uuid, 20, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640270-0')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640270-0')::uuid, 21, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640273-1')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640273-1')::uuid, 22, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640276-2')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640276-2')::uuid, 23, NULL, 'sealed'),
+   (md5('rail-tw-HFE 640279-3')::uuid, '11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', md5('rail-wg-HFE 640279-3')::uuid, 24, NULL, 'sealed');
+  UPDATE wagons SET status = 'in_train', current_track_id = CASE number WHEN 'PQD 701210-2' THEN '7a000000-0000-0000-0000-000000000001'::uuid WHEN 'PQD 701218-5' THEN '7a000000-0000-0000-0000-000000000001'::uuid WHEN 'PQD 701233-4' THEN '7a000000-0000-0000-0000-000000000001'::uuid WHEN 'PQD 701241-1' THEN '7a000000-0000-0000-0000-000000000001'::uuid WHEN 'PQD 701256-0' THEN '7a000000-0000-0000-0000-000000000001'::uuid WHEN 'PQD 701262-7' THEN '7a000000-0000-0000-0000-000000000001'::uuid WHEN 'HFE 640118-3' THEN '7a000000-0000-0000-0000-000000000002'::uuid WHEN 'HFE 640125-6' THEN '7a000000-0000-0000-0000-000000000002'::uuid WHEN 'HFE 640131-0' THEN '7a000000-0000-0000-0000-000000000002'::uuid WHEN 'HFE 640144-2' THEN '7a000000-0000-0000-0000-000000000002'::uuid WHEN 'HFE 640150-7' THEN '7a000000-0000-0000-0000-000000000002'::uuid WHEN 'HFE 640163-9' THEN '7a000000-0000-0000-0000-000000000002'::uuid WHEN 'TCT 820301-5' THEN '7a000000-0000-0000-0000-000000000003'::uuid WHEN 'TCT 820312-1' THEN '7a000000-0000-0000-0000-000000000003'::uuid WHEN 'TCT 820327-8' THEN '7a000000-0000-0000-0000-000000000003'::uuid WHEN 'TCT 820335-3' THEN '7a000000-0000-0000-0000-000000000003'::uuid WHEN 'TCT 820349-0' THEN '7a000000-0000-0000-0000-000000000003'::uuid END, current_position = CASE number WHEN 'PQD 701210-2' THEN 1 WHEN 'PQD 701218-5' THEN 2 WHEN 'PQD 701233-4' THEN 3 WHEN 'PQD 701241-1' THEN 4 WHEN 'PQD 701256-0' THEN 5 WHEN 'PQD 701262-7' THEN 6 WHEN 'HFE 640118-3' THEN 1 WHEN 'HFE 640125-6' THEN 2 WHEN 'HFE 640131-0' THEN 3 WHEN 'HFE 640144-2' THEN 4 WHEN 'HFE 640150-7' THEN 5 WHEN 'HFE 640163-9' THEN 6 WHEN 'TCT 820301-5' THEN 1 WHEN 'TCT 820312-1' THEN 2 WHEN 'TCT 820327-8' THEN 3 WHEN 'TCT 820335-3' THEN 4 WHEN 'TCT 820349-0' THEN 5 END
+   WHERE number = ANY (ARRAY['PQD 701210-2','PQD 701218-5','PQD 701233-4','PQD 701241-1','PQD 701256-0','PQD 701262-7','HFE 640118-3','HFE 640125-6','HFE 640131-0','HFE 640144-2','HFE 640150-7','HFE 640163-9','TCT 820301-5','TCT 820312-1','TCT 820327-8','TCT 820335-3','TCT 820349-0']);
+  UPDATE wagons SET status = 'in_train' WHERE number = ANY (ARRAY['HFE 640210-0','HFE 640213-1','HFE 640216-2','HFE 640219-3','HFE 640222-4','HFE 640225-5','HFE 640228-6','HFE 640231-7','HFE 640234-8','HFE 640237-9','HFE 640240-0','HFE 640243-1','HFE 640246-2','HFE 640249-3','HFE 640252-4','HFE 640255-5','HFE 640258-6','HFE 640261-7','HFE 640264-8','HFE 640267-9','HFE 640270-0','HFE 640273-1','HFE 640276-2','HFE 640279-3']);
+  UPDATE wagons SET current_track_id = '7a000000-0000-0000-0000-000000000004'::uuid, current_position = x.p, status = x.s
+    FROM (VALUES ('FHD 512077-4', 1, 'available'), ('FHD 512081-9', 2, 'damaged'), ('PQD 701274-3', 3, 'available')) x(n, p, s) WHERE wagons.number = x.n;
+  UPDATE wagons SET status = 'damaged' WHERE number = 'PQD 701256-0';
+  INSERT INTO damage_reports (tenant_id, entity_type, wagon_id, damage_type, location_on_unit, severity, notes, reported_at) VALUES
+   ('11111111-1111-1111-1111-111111111111', 'wagon', md5('rail-wg-PQD 701256-0')::uuid, 'Twistlock quebrado', 'cabeceira B', 'major', 'Pino de travamento quebrado; aguardando inspeção da ferrovia.', ((today + time '13:05') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', 'wagon', md5('rail-wg-FHD 512081-9')::uuid, 'Porta lateral emperrada', 'lado direito', 'major', 'Aguardando oficina.', now() - interval '2 days');
+  INSERT INTO yard_inventory (tenant_id, facility_id, container_number, iso_type, is_full, storage_unit_id, status, gross_weight_kg, planned_train_id, out_train_wagon_id, arrived_at) VALUES
+   ('11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'BMOU9341015', '45G1', true, (SELECT id FROM storage_units WHERE facility_id = 'f1111111-0000-0000-0000-000000000001' AND code = 'C-01'), 'import_full', 26200, 'c7000000-0000-0000-0000-000000000001', md5('rail-tw-PQD 701210-2')::uuid, now() - interval '30 hours'),
+   ('11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'SEGU9341028', '22G1', true, (SELECT id FROM storage_units WHERE facility_id = 'f1111111-0000-0000-0000-000000000001' AND code = 'C-02'), 'import_full', 22400, 'c7000000-0000-0000-0000-000000000001', md5('rail-tw-PQD 701218-5')::uuid, now() - interval '31 hours'),
+   ('11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'FSCU9341033', '22G1', true, (SELECT id FROM storage_units WHERE facility_id = 'f1111111-0000-0000-0000-000000000001' AND code = 'C-03'), 'import_full', 19800, 'c7000000-0000-0000-0000-000000000001', md5('rail-tw-PQD 701218-5')::uuid, now() - interval '32 hours'),
+   ('11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TGHU9341047', '22G1', true, (SELECT id FROM storage_units WHERE facility_id = 'f1111111-0000-0000-0000-000000000001' AND code = 'C-04'), 'import_full', 20500, 'c7000000-0000-0000-0000-000000000001', md5('rail-tw-PQD 701233-4')::uuid, now() - interval '33 hours'),
+   ('11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'MSKU9341050', '45G1', true, (SELECT id FROM storage_units WHERE facility_id = 'f1111111-0000-0000-0000-000000000001' AND code = 'C-01'), 'import_full', 27100, 'c7000000-0000-0000-0000-000000000001', NULL, now() - interval '34 hours'),
+   ('11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TGHU9341068', '22G1', true, (SELECT id FROM storage_units WHERE facility_id = 'f1111111-0000-0000-0000-000000000001' AND code = 'C-02'), 'import_full', 21000, 'c7000000-0000-0000-0000-000000000001', NULL, now() - interval '35 hours'),
+   ('11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'CAIU9341078', '45G1', true, (SELECT id FROM storage_units WHERE facility_id = 'f1111111-0000-0000-0000-000000000001' AND code = 'C-03'), 'import_full', 25400, 'c7000000-0000-0000-0000-000000000001', NULL, now() - interval '36 hours'),
+   ('11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'MRKU9341085', '22G1', true, (SELECT id FROM storage_units WHERE facility_id = 'f1111111-0000-0000-0000-000000000001' AND code = 'C-04'), 'import_full', 18600, 'c7000000-0000-0000-0000-000000000001', NULL, now() - interval '37 hours'),
+   ('11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', 'TCNU9341092', '45G1', true, (SELECT id FROM storage_units WHERE facility_id = 'f1111111-0000-0000-0000-000000000001' AND code = 'C-01'), 'import_full', 28900, 'c7000000-0000-0000-0000-000000000001', NULL, now() - interval '38 hours');
+  INSERT INTO wagon_loads (tenant_id, train_wagon_id, load_kind, slot, yard_inventory_id, container_number, iso_type, quantity, uom, weight_kg, equipment_id, direction, status, started_at, finished_at) VALUES
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-PQD 701210-2')::uuid, 'container', 'A', (SELECT id FROM yard_inventory WHERE container_number = 'BMOU9341015' AND departed_at IS NULL), 'BMOU9341015', '45G1', 2, 'teu', 26200, md5('gr-eq-RS-02')::uuid, 'load', 'done', ((today + time '13:30') AT TIME ZONE 'America/Sao_Paulo'), ((today + time '13:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-PQD 701218-5')::uuid, 'container', 'A', (SELECT id FROM yard_inventory WHERE container_number = 'SEGU9341028' AND departed_at IS NULL), 'SEGU9341028', '22G1', 1, 'teu', 22400, md5('gr-eq-RS-02')::uuid, 'load', 'done', ((today + time '13:30') AT TIME ZONE 'America/Sao_Paulo'), ((today + time '13:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-PQD 701218-5')::uuid, 'container', 'B', (SELECT id FROM yard_inventory WHERE container_number = 'FSCU9341033' AND departed_at IS NULL), 'FSCU9341033', '22G1', 1, 'teu', 19800, md5('gr-eq-RS-02')::uuid, 'load', 'done', ((today + time '13:30') AT TIME ZONE 'America/Sao_Paulo'), ((today + time '13:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-PQD 701233-4')::uuid, 'container', 'A', (SELECT id FROM yard_inventory WHERE container_number = 'TGHU9341047' AND departed_at IS NULL), 'TGHU9341047', '22G1', 1, 'teu', 20500, md5('gr-eq-RS-02')::uuid, 'load', 'done', ((today + time '13:30') AT TIME ZONE 'America/Sao_Paulo'), ((today + time '13:30') AT TIME ZONE 'America/Sao_Paulo'));
+  INSERT INTO wagon_loads (tenant_id, train_wagon_id, load_kind, product_id, owner_company_id, quantity, uom, weight_kg, done_qty, equipment_id, direction, status, started_at) VALUES
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640118-3')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 98, 't', 98000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '12:40') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640125-6')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 99, 't', 99000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '12:40') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640131-0')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 100, 't', 100000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '12:40') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640144-2')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 60, 't', 60000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'in_progress', ((today + time '12:40') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-TCT 820301-5')::uuid, 'liquid_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'ETANOL_ANI'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Usina Vale Verde'), 88, 'm3', 69520, 88, md5('gr-eq-BD-1')::uuid, 'unload', 'done', ((today + time '15:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-TCT 820312-1')::uuid, 'liquid_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'ETANOL_ANI'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Usina Vale Verde'), 88, 'm3', 69520, 47, md5('gr-eq-BD-1')::uuid, 'unload', 'in_progress', ((today + time '15:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-TCT 820327-8')::uuid, 'liquid_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'ETANOL_ANI'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Usina Vale Verde'), 88, 'm3', 69520, 0, NULL, 'unload', 'planned', NULL),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-TCT 820335-3')::uuid, 'liquid_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'ETANOL_ANI'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Usina Vale Verde'), 87, 'm3', 68730, 0, NULL, 'unload', 'planned', NULL),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-TCT 820349-0')::uuid, 'liquid_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'ETANOL_ANI'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Usina Vale Verde'), 88, 'm3', 69520, 0, NULL, 'unload', 'planned', NULL),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640210-0')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640213-1')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640216-2')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640219-3')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640222-4')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640225-5')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640228-6')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640231-7')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640234-8')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640237-9')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640240-0')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640243-1')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640246-2')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640249-3')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640252-4')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640255-5')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640258-6')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640261-7')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640264-8')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640267-9')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640270-0')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640273-1')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640276-2')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640279-3')::uuid, 'dry_bulk', (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'SOJA'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Trading Atlântica'), 85, 't', 85000, 0, md5('gr-eq-BR-01')::uuid, 'load', 'done', ((today + time '08:00') AT TIME ZONE 'America/Sao_Paulo'));
+  INSERT INTO wagon_seals (tenant_id, train_wagon_id, seal_number, applied_at) VALUES
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-PQD 701210-2')::uuid, 'SL900112', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-PQD 701218-5')::uuid, 'SL900131', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-PQD 701218-5')::uuid, 'SL900132', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640118-3')::uuid, 'GR2201', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640118-3')::uuid, 'GR2202', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640125-6')::uuid, 'GR2203', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640125-6')::uuid, 'GR2204', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640210-0')::uuid, 'GR1900', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640213-1')::uuid, 'GR1901', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640216-2')::uuid, 'GR1902', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640219-3')::uuid, 'GR1903', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640222-4')::uuid, 'GR1904', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640225-5')::uuid, 'GR1905', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640228-6')::uuid, 'GR1906', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640231-7')::uuid, 'GR1907', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640234-8')::uuid, 'GR1908', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640237-9')::uuid, 'GR1909', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640240-0')::uuid, 'GR1910', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640243-1')::uuid, 'GR1911', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640246-2')::uuid, 'GR1912', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640249-3')::uuid, 'GR1913', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640252-4')::uuid, 'GR1914', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640255-5')::uuid, 'GR1915', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640258-6')::uuid, 'GR1916', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640261-7')::uuid, 'GR1917', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640264-8')::uuid, 'GR1918', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640267-9')::uuid, 'GR1919', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640270-0')::uuid, 'GR1920', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640273-1')::uuid, 'GR1921', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640276-2')::uuid, 'GR1922', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', md5('rail-tw-HFE 640279-3')::uuid, 'GR1923', ((today + time '10:30') AT TIME ZONE 'America/Sao_Paulo'));
+  INSERT INTO rail_documents (tenant_id, train_id, doc_type, status) VALUES ('11111111-1111-1111-1111-111111111111', 'c7000000-0000-0000-0000-000000000004', 'MDFE', 'draft');
+  INSERT INTO stock_movements (tenant_id, facility_id, storage_unit_id, product_id, owner_company_id, movement_type, quantity, uom, quantity_20c, equipment_id, train_wagon_id, notes, occurred_at) VALUES
+   ('11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', md5('liq-tank-TQ-05')::uuid, (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'ETANOL_ANI'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Usina Vale Verde'), 'receipt', 88, 'm3', 88, md5('gr-eq-BD-1')::uuid, md5('rail-tw-TCT 820301-5')::uuid, 'seed-rail TRM-4533', ((today + time '15:40') AT TIME ZONE 'America/Sao_Paulo')),
+   ('11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', md5('liq-tank-TQ-05')::uuid, (SELECT id FROM products WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND code = 'ETANOL_ANI'), (SELECT id FROM companies WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND trade_name = 'Usina Vale Verde'), 'receipt', 47, 'm3', 47, md5('gr-eq-BD-1')::uuid, md5('rail-tw-TCT 820312-1')::uuid, 'seed-rail TRM-4533', ((today + time '16:10') AT TIME ZONE 'America/Sao_Paulo'));
+END $gr$;
+
+UPDATE document_sequences SET next_value = GREATEST(next_value, 200)
+ WHERE facility_id = 'f1111111-0000-0000-0000-000000000001' AND doc_type = 'drybulk_op';
+
+-- ---------------------------------------------------------------------
+-- Portal da transportadora: usuário da Rodolog Sul e alguns cadastros com pendências
+--   transportadora@docka.dev  Rodolog Sul · STS01 (vê só a própria empresa)
+-- ---------------------------------------------------------------------
+INSERT INTO users (id, tenant_id, company_id, user_type, name, email, status, locale, password_hash, password_changed_at)
+SELECT 'eeeeeeee-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', c.id, 'carrier', 'Paula Rocha (Rodolog Sul)', 'transportadora@docka.dev', 'active', 'pt-BR',
+       '$argon2id$v=19$m=65536,t=3,p=4$Tb66EHlwNwTp461NIFScWw$b4/UAfCIjur7+ZgHO+Q3PjVypGEANxM3VNArKP55YIQ', now()
+  FROM companies c WHERE c.tenant_id = '11111111-1111-1111-1111-111111111111' AND c.cnpj = '45120378000167'
+ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, password_hash = EXCLUDED.password_hash, company_id = EXCLUDED.company_id,
+                               user_type = 'carrier', status = 'active', failed_attempts = 0, locked_until = NULL;
+INSERT INTO user_roles (user_id, role_id, facility_id)
+SELECT 'eeeeeeee-0000-0000-0000-000000000001', r.id, 'f1111111-0000-0000-0000-000000000001'
+  FROM roles r WHERE r.tenant_id IS NULL AND r.code = 'carrier_admin'
+   AND NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = 'eeeeeeee-0000-0000-0000-000000000001' AND ur.role_id = r.id);
+
+-- dois motoristas da Rodolog: um aguardando aprovação do terminal, outro com a CNH vencendo
+INSERT INTO drivers (id, tenant_id, full_name, nationality, cpf, id_document_type, id_document_number, id_document_country,
+                     phone, cnh_number, cnh_category, cnh_expires_on, license_country, identity_status, status, approved_at, locale)
+VALUES
+ ('d0000000-0000-0000-0000-000000000021', '11111111-1111-1111-1111-111111111111', 'Diego Martins',  'BR', '01682777600', 'CPF', '01682777600', 'BR', '(13) 99721-4410', '00546554880', 'E', current_date + 900, 'BR', 'pending',  'active', NULL,  'pt-BR'),
+ ('d0000000-0000-0000-0000-000000000022', '11111111-1111-1111-1111-111111111111', 'Renato Alves',   'BR', '02065854464', 'CPF', '02065854464', 'BR', '(13) 99722-5520', '01031469504', 'E', current_date + 18,  'BR', 'verified', 'active', now(), 'pt-BR')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO driver_companies (driver_id, company_id)
+SELECT d.id, c.id FROM drivers d, companies c
+ WHERE d.id IN ('d0000000-0000-0000-0000-000000000021', 'd0000000-0000-0000-0000-000000000022')
+   AND c.tenant_id = '11111111-1111-1111-1111-111111111111' AND c.cnpj = '45120378000167'
+ON CONFLICT DO NOTHING;
+
+-- um cavalo da Rodolog com o CRLV vencendo
+INSERT INTO vehicles (id, tenant_id, company_id, plate, vehicle_type, status)
+SELECT 'e0000000-0000-0000-0000-000000000021', '11111111-1111-1111-1111-111111111111', c.id, 'RDL3F21', 'tractor', 'active'
+  FROM companies c WHERE c.tenant_id = '11111111-1111-1111-1111-111111111111' AND c.cnpj = '45120378000167'
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO vehicle_certificates (id, tenant_id, vehicle_id, trailer_id, cert_type, number, valid_until) VALUES
+ ('ec000000-0000-0000-0000-000000000021', '11111111-1111-1111-1111-111111111111', 'e0000000-0000-0000-0000-000000000021', NULL, 'CRLV', '2026/771203', current_date + 12)
+ON CONFLICT (id) DO NOTHING;
+
+-- ---------------------------------------------------------------------
+-- Histórico do gate para os relatórios: 30 dias anteriores ao dia em que o seed rodou
+-- (agendamentos com referência AH-AAMMDD…, visitas concluídas, no-shows, cancelamentos e recusas)
+-- ---------------------------------------------------------------------
+INSERT INTO time_slots (tenant_id, facility_id, area_id, operation_type_id, template_id, period, capacity, priority_reserved)
+SELECT w.tenant_id, 'f1111111-0000-0000-0000-000000000001', w.area_id, w.operation_type_id, w.template_id, tstzrange(w.starts_at, w.ends_at), w.capacity, w.priority_reserved
+  FROM wanted_time_slots('f1111111-0000-0000-0000-000000000001', current_date - 30, current_date - 1) w
+ON CONFLICT (facility_id, operation_type_id, starts_at) DO NOTHING;
+
+WITH pool AS (
+    SELECT (SELECT array_agg(id ORDER BY legal_name) FROM companies
+             WHERE tenant_id = '11111111-1111-1111-1111-111111111111' AND company_type = 'trucking' AND status = 'active') AS carriers
+), s AS (
+    SELECT t.id, t.tenant_id, t.facility_id, t.starts_at, o.code, t.capacity - t.booked AS cap,
+           extract(hour FROM t.starts_at AT TIME ZONE 'America/Sao_Paulo')::int AS h,
+           ((extract(hour FROM t.starts_at AT TIME ZONE 'America/Sao_Paulo')::int * 37 + ascii(o.code) * 13
+             + extract(doy FROM t.starts_at)::int * 17) % 23) / 23.0 AS seed
+      FROM time_slots t JOIN operation_types o ON o.id = t.operation_type_id
+     WHERE t.facility_id = 'f1111111-0000-0000-0000-000000000001'
+       AND t.starts_at >= (current_date - 30)::timestamp AT TIME ZONE 'America/Sao_Paulo'
+       AND t.starts_at <  current_date::timestamp AT TIME ZONE 'America/Sao_Paulo'
+       -- dias em que o seed já rodou (agendamentos AG-…) ficam como estão
+       AND NOT EXISTS (SELECT 1 FROM appointments x WHERE x.slot_id = t.id AND x.reference NOT LIKE 'AH-%')
+       AND t.capacity > t.booked
+), n AS (
+    SELECT s.*, LEAST(cap, GREATEST(0, round(cap * (CASE WHEN h BETWEEN 8 AND 11 OR h BETWEEN 14 AND 17 THEN 0.55
+                                                         WHEN h < 7 OR h > 19 THEN 0.15 ELSE 0.35 END + seed * 0.3))))::int AS qty
+      FROM s
+)
+INSERT INTO appointments (tenant_id, facility_id, slot_id, reference, company_id, driver_id, vehicle_id, is_priority, status, eta, created_via,
+                          cancel_reason, cancelled_at, no_show_at, created_at)
+SELECT n.tenant_id, n.facility_id, n.id,
+       'AH-' || to_char(n.starts_at AT TIME ZONE 'America/Sao_Paulo', 'YYMMDDHH24') || left(n.code, 1) || substr(n.code, strpos(n.code, '_') + 1, 1) || lpad(g::text, 2, '0'),
+       k.company_id,
+       (SELECT dc.driver_id FROM driver_companies dc JOIN drivers dr ON dr.id = dc.driver_id AND dr.status = 'active'
+         WHERE dc.company_id = k.company_id ORDER BY dc.driver_id
+        OFFSET g % GREATEST(1, (SELECT count(*) FROM driver_companies x WHERE x.company_id = k.company_id)) LIMIT 1),
+       (SELECT ve.id FROM vehicles ve WHERE ve.company_id = k.company_id AND ve.status = 'active' ORDER BY ve.plate LIMIT 1),
+       false,
+       CASE WHEN r.v < 50 THEN 'cancelled' WHEN r.v < 65 + k.ci * 12 THEN 'no_show' WHEN r.v >= 990 THEN 'rejected' ELSE 'completed' END,
+       n.starts_at + make_interval(mins => (g * 7) % 50), 'web',
+       CASE WHEN r.v < 50 THEN 'Cancelado pela transportadora' END,
+       CASE WHEN r.v < 50 THEN n.starts_at - interval '5 hours' END,
+       CASE WHEN r.v >= 50 AND r.v < 65 + k.ci * 12 THEN upper((SELECT period FROM time_slots WHERE id = n.id)) + interval '30 minutes' END,
+       n.starts_at - interval '1 day'
+  FROM n CROSS JOIN pool p CROSS JOIN generate_series(1, n.qty) g
+ CROSS JOIN LATERAL (SELECT 1 + (g + n.h) % cardinality(p.carriers) AS ci) c0
+ CROSS JOIN LATERAL (SELECT p.carriers[c0.ci] AS company_id, c0.ci) k
+ CROSS JOIN LATERAL (SELECT abs(hashtext(n.id::text || g::text)) % 1000 AS v) r
+ON CONFLICT DO NOTHING;
+
+INSERT INTO truck_visits (tenant_id, facility_id, appointment_id, company_id, driver_id, vehicle_plate, arrival_method,
+                          pre_gate_at, gate_in_at, gate_out_at, gate_in_lane_id, gate_out_lane_id, status, reject_reason, created_at, updated_at)
+SELECT a.tenant_id, a.facility_id, a.id, a.company_id, a.driver_id, ve.plate, (ARRAY['qr_scan', 'ocr', 'geofence', 'qr_scan'])[1 + x.h % 4],
+       x.pre,
+       CASE WHEN a.status = 'completed' THEN x.pre + make_interval(mins => 3 + x.h % 14) END,
+       CASE WHEN a.status = 'completed' THEN x.pre + make_interval(mins => 3 + x.h % 14 + 22 + (x.h / 7) % 58) END,
+       'a0000000-0000-0000-0000-000000000001'::uuid,
+       CASE WHEN a.status = 'completed' THEN 'a0000000-0000-0000-0000-000000000002'::uuid END,
+       a.status, CASE WHEN a.status = 'rejected' THEN 'Documento do motorista vencido' END, x.pre,
+       x.pre + make_interval(mins => 3 + x.h % 14 + 22 + (x.h / 7) % 58)
+  FROM appointments a
+  JOIN time_slots s ON s.id = a.slot_id
+  LEFT JOIN vehicles ve ON ve.id = a.vehicle_id
+  CROSS JOIN LATERAL (SELECT abs(hashtext(a.reference)) AS h) hh
+  -- uns 8% chegam depois do fim da janela
+  CROSS JOIN LATERAL (SELECT hh.h, s.starts_at - interval '15 minutes' + make_interval(mins => CASE WHEN hh.h % 12 = 0 THEN 80 + hh.h % 40 ELSE hh.h % 60 END) AS pre) x
+ WHERE a.reference LIKE 'AH-%' AND a.status IN ('completed', 'rejected')
+   AND NOT EXISTS (SELECT 1 FROM truck_visits v WHERE v.appointment_id = a.id);
+
+UPDATE appointments a SET arrived_at = v.pre_gate_at, completed_at = v.gate_out_at
+  FROM truck_visits v WHERE v.appointment_id = a.id AND a.reference LIKE 'AH-%' AND a.arrived_at IS NULL;
+
+-- ---------------------------------------------------------------------
+-- Avisos de exemplo (sininho e caixa de saída). Recriados a cada execução.
+--   transportadora@docka.dev: agendamento confirmado (lido), remarcado e aviso de janela
+--   ana@docka.dev: motorista da Rodolog aguardando aprovação
+-- A API monta o texto e, conforme as preferências, gera os e-mails (sem SMTP ficam na caixa de saída).
+-- ---------------------------------------------------------------------
+DELETE FROM notifications WHERE payload->>'seed' = 'demo';
+
+WITH a AS (
+  SELECT a.id, a.tenant_id, a.reference, f.name AS terminal, s.id AS slot_id,
+         to_char(lower(s.period) AT TIME ZONE f.timezone, 'DD/MM HH24:MI') || '–' || to_char(upper(s.period) AT TIME ZONE f.timezone, 'HH24:MI') AS janela,
+         row_number() OVER (ORDER BY s.starts_at, a.reference) AS rn
+    FROM appointments a
+    JOIN time_slots s ON s.id = a.slot_id
+    JOIN facilities f ON f.id = a.facility_id
+    JOIN companies c ON c.id = a.company_id AND c.tenant_id = a.tenant_id
+   WHERE a.tenant_id = '11111111-1111-1111-1111-111111111111' AND c.cnpj = '45120378000167'
+     AND a.status = 'confirmed' AND s.starts_at > now()
+)
+INSERT INTO notifications (tenant_id, user_id, channel, template_code, payload, locale, created_at, read_at)
+SELECT a.tenant_id, 'eeeeeeee-0000-0000-0000-000000000001', 'in_app', x.code,
+       jsonb_build_object('seed', 'demo', 'ref', a.reference, 'appointmentId', a.id, 'terminal', a.terminal, 'janela', a.janela, 'slotId', a.slot_id)
+         || CASE WHEN x.code = 'slot_notice' THEN jsonb_build_object('mensagem', 'Manutenção no portêiner 3: pode haver atraso de até 30 minutos.') ELSE '{}' END,
+       'pt-BR', now() - x.ago, CASE WHEN x.read THEN now() - x.ago + interval '10 minutes' END
+  FROM a JOIN (VALUES (1, 'appointment_confirmed', interval '5 hours', true),
+                      (2, 'appointment_rescheduled', interval '90 minutes', false),
+                      (3, 'slot_notice', interval '20 minutes', false)) AS x(rn, code, ago, read) ON x.rn = a.rn;
+
+INSERT INTO notifications (tenant_id, user_id, channel, template_code, payload, locale, created_at)
+SELECT u.tenant_id, u.id, 'in_app', 'driver_pending',
+       jsonb_build_object('seed', 'demo', 'motorista', d.full_name, 'empresa', 'Rodolog Sul', 'driverId', d.id), u.locale, now() - interval '40 minutes'
+  FROM users u, drivers d
+ WHERE u.email = 'ana@docka.dev' AND u.tenant_id = '11111111-1111-1111-1111-111111111111'
+   AND d.id = 'd0000000-0000-0000-0000-000000000021' AND d.identity_status = 'pending';
+
+-- ---------------------------------------------------------------------
+-- App do motorista: Rafael Souza (Rodolog Sul), CPF 742.951.368-91, celular (13) 99744-2026
+--   Entra em /motorista com o CPF e o código de 6 dígitos (sem SMS, o código fica na Caixa de saída;
+--   com DRIVER_CODE_ON_SCREEN=true aparece na própria tela). Recebe 3 viagens: a próxima de hoje,
+--   uma mais tarde e uma amanhã. O STS01 ganha coordenadas e uma cerca do pré-gate (800 m).
+-- ---------------------------------------------------------------------
+UPDATE facilities SET latitude = -23.930500, longitude = -46.316400,
+       address = COALESCE(address, 'Av. Eng. Augusto Barata, s/n – Alemoa, Santos – SP')
+ WHERE id = 'f1111111-0000-0000-0000-000000000001' AND latitude IS NULL;
+INSERT INTO geofences (id, tenant_id, facility_id, name, purpose, center_lat, center_lon, radius_m)
+VALUES ('9e000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001',
+        'Pré-gate STS01', 'pre_gate', -23.930500, -46.316400, 800)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO drivers (id, tenant_id, full_name, nationality, cpf, id_document_type, id_document_number, id_document_country,
+                     phone, cnh_number, cnh_category, cnh_expires_on, license_country, identity_status, status, approved_at, locale)
+VALUES ('d0000000-0000-0000-0000-000000000031', '11111111-1111-1111-1111-111111111111', 'Rafael Souza', 'BR', '74295136891', 'CPF', '74295136891', 'BR',
+        '(13) 99744-2026', '04236781350', 'E', current_date + 700, 'BR', 'verified', 'active', now(), 'pt-BR')
+ON CONFLICT (id) DO UPDATE SET status = 'active', identity_status = 'verified', cnh_expires_on = GREATEST(drivers.cnh_expires_on, current_date + 365);
+INSERT INTO driver_companies (driver_id, company_id)
+SELECT 'd0000000-0000-0000-0000-000000000031', c.id FROM companies c
+ WHERE c.tenant_id = '11111111-1111-1111-1111-111111111111' AND c.cnpj = '45120378000167'
+ON CONFLICT DO NOTHING;
+
+-- as viagens dele: só se ainda não tem nenhuma por acontecer (o seed roda todo dia)
+DO $mot$
+DECLARE v_rafael uuid := 'd0000000-0000-0000-0000-000000000031';
+BEGIN
+  IF EXISTS (SELECT 1 FROM appointments a JOIN time_slots s ON s.id = a.slot_id
+              WHERE a.driver_id = v_rafael AND upper(s.period) > now() AND a.status IN ('confirmed', 'en_route', 'arrived', 'in_process')) THEN
+    RETURN;
+  END IF;
+  WITH cand AS (
+    SELECT a.id, s.starts_at,
+           row_number() OVER (PARTITION BY CASE WHEN s.starts_at < now() + interval '150 minutes' THEN 1
+                                                WHEN (s.starts_at AT TIME ZONE 'America/Sao_Paulo')::date = (now() AT TIME ZONE 'America/Sao_Paulo')::date THEN 2
+                                                ELSE 3 END
+                              ORDER BY s.starts_at, a.reference) AS rn,
+           CASE WHEN s.starts_at < now() + interval '150 minutes' THEN 1
+                WHEN (s.starts_at AT TIME ZONE 'America/Sao_Paulo')::date = (now() AT TIME ZONE 'America/Sao_Paulo')::date THEN 2
+                ELSE 3 END AS grp
+      FROM appointments a
+      JOIN time_slots s ON s.id = a.slot_id
+      JOIN companies c ON c.id = a.company_id AND c.cnpj = '45120378000167'
+     WHERE a.tenant_id = '11111111-1111-1111-1111-111111111111' AND a.facility_id = 'f1111111-0000-0000-0000-000000000001'
+       AND a.status = 'confirmed' AND s.starts_at > now() + interval '20 minutes' AND s.starts_at < now() + interval '2 days'
+       AND NOT EXISTS (SELECT 1 FROM truck_visits v WHERE v.appointment_id = a.id)
+       AND NOT EXISTS (SELECT 1 FROM appointment_items i JOIN cargo_holds h ON h.active AND h.container_number = i.container_number WHERE i.appointment_id = a.id)
+  )
+  UPDATE appointments a SET driver_id = v_rafael
+    FROM cand WHERE cand.id = a.id AND cand.rn = 1;
+END $mot$;
