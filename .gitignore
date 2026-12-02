@@ -5,7 +5,7 @@ dist/
 .turbo/
 *.tsbuildinfo
 __pycache__/
-logs/
+/logs/
 
 # Senhas e configurações de cada máquina: NUNCA vão para o GitHub
 .env
