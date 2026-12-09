@@ -72,7 +72,8 @@
     "switchRole": "Cambiar perfil",
     "myPassword": "Mi contraseña",
     "portal": "Mi transportista",
-    "myNotifications": "Notificaciones"
+    "myNotifications": "Notificaciones",
+    "external": "Consultas"
   },
   "units": {
     "tons": "{value} t",
@@ -1649,7 +1650,10 @@
       "customs_broker": "Despachante de aduana",
       "cargo_owner": "Exportador / importador",
       "freight_forwarder": "Agente de carga",
-      "rail_operator": "Ferrocarril"
+      "rail_operator": "Ferrocarril",
+      "logistics_operator": "Operador logístico",
+      "bonded_terminal": "TRA (retroaduanero)",
+      "authority": "Organismo público (Aduana)"
     },
     "statusTabs": {
       "active": "Activas",
@@ -1736,9 +1740,21 @@
       "bulk_operator": "Líquidos y granos",
       "rail_operator": "Formaciones y vagones",
       "integration_analyst": "Conectores, colas y EDI",
-      "carrier_admin": "Portal de la transportista y sus conductores"
+      "carrier_admin": "Portal de la transportista y sus conductores",
+      "cargo_owner_user": "Consultas de la propia carga y autorización de despachantes",
+      "customs_broker_user": "Consultas de la carga de los clientes que lo autorizaron",
+      "shipping_line_user": "Consultas de los contenedores y buques de la naviera",
+      "logistics_operator_user": "Consultas de buques y de la carga en que actúa",
+      "bonded_terminal_user": "Consultas del TRA",
+      "customs_authority": "Consulta de toda la carga, citas y ocupación del recinto"
     },
-    "carrier_user": "Transportista – operador"
+    "carrier_user": "Transportista – operador",
+    "cargo_owner_user": "Importador / exportador",
+    "customs_broker_user": "Despachante de aduana",
+    "shipping_line_user": "Naviera",
+    "logistics_operator_user": "Operador logístico",
+    "bonded_terminal_user": "TRA – terminal retroaduanero",
+    "customs_authority": "Aduana (Receita Federal)"
   },
   "files": {
     "required": "Elija un archivo.",
@@ -1916,7 +1932,8 @@
     "types": {
       "staff": "Equipo de la terminal",
       "carrier": "Transportista",
-      "customer": "Cliente (dueño de la carga)"
+      "customer": "Cliente (dueño de la carga)",
+      "authority": "Organismo público (Aduana)"
     },
     "status": {
       "active": "Activo",
@@ -2130,6 +2147,14 @@
     },
     "ncm": {
       "import": "Importar la tabla NCM oficial (Classif/Siscomex)"
+    },
+    "partner": {
+      "portal": "Consultas del portal externo (importador, exportador, despachante, naviera, Aduana…)",
+      "links": "Autorizar y revocar despachantes y transportistas de la propia empresa",
+      "manage": "Gestionar vínculos entre empresas (despachantes, transportistas de vacíos, TRAs)"
+    },
+    "customs": {
+      "docs": "Registrar documentos aduaneros y confirmar las etapas (presencia, registro, averbación, despacho, entrega)"
     }
   },
   "facilities": {
@@ -5087,6 +5112,417 @@
       "noRows": "No encontré códigos NCM de 8 dígitos en el archivo. Use el JSON del Classif.",
       "csvColumns": "El CSV necesita las columnas Código y Descripción.",
       "format": "Formato no aceptado. Descargue el JSON en el Classif (Excel y PDF no sirven)."
+    }
+  },
+  "external": {
+    "title": "Consultas",
+    "groups": {
+      "vessels": "Buques",
+      "cargo": "Carga",
+      "trucks": "Camiones",
+      "reports": "Informes",
+      "company": "Mi empresa"
+    },
+    "screens": {
+      "deadline": "Deadline de buques",
+      "support": "Puertos y TRAs",
+      "stock": "Stock de contenedores",
+      "tracking": "Seguimiento de contenedores",
+      "cargo": "Monitoreo de carga",
+      "brokerStock": "Stock del despachante",
+      "trucks": "Monitoreo de camiones",
+      "appointments": "Citas (SAV)",
+      "discharge": "Informe de descarga",
+      "containers": "Informe de contenedores",
+      "performance": "Panel de desempeño",
+      "occupancy": "Ocupación de la terminal",
+      "links": "Despachantes y vínculos"
+    },
+    "hints": {
+      "deadline": "Atraque, apertura de recepción y deadlines de carga seca, reefer, VGM, documentos y peligrosa.",
+      "support": "Códigos de puertos (UN/LOCODE) y terminales retroaduaneros, para ayudar a completar citas.",
+      "stock": "Contenedores que están en la terminal ahora, con tiempo de almacenaje. Haga clic en una fila para ver la línea de tiempo.",
+      "tracking": "Cada contenedor de la entrada a la salida: presencia de carga, registro, averbación, despacho y cita.",
+      "cargo": "Los documentos (BL, DI, DUIMP, DTA, DU-E…) y en qué etapa está cada uno.",
+      "brokerStock": "Contenedores y carga suelta de sus clientes, con mercancía, bultos y tiempo de almacenaje.",
+      "trucks": "Camiones vinculados a su carga: llegada, entrada al gate, tiempo entre gates y permanencia.",
+      "appointments": "Todas las citas del recinto, con placa, conductor, documento y horarios de gate.",
+      "discharge": "Contenedores descargados de un buque: BL, presencia de carga, precinto, peso y averías.",
+      "containers": "Contenedores que entraron en el período, con precinto de origen y precinto verificado en el gate.",
+      "performance": "Entradas, presencias de carga, salidas y tiempos medios en el período.",
+      "occupancy": "Ocupación de cada área del recinto: patio en TEU, almacenes en posiciones de pallet.",
+      "links": "Quién puede ver y operar la carga de su empresa. Solo el despachante autorizado ve sus documentos."
+    },
+    "profiles": {
+      "cargo_owner": "Importador / exportador",
+      "customs_broker": "Despachante",
+      "shipping_line": "Naviera",
+      "freight_forwarder": "Agente de carga",
+      "logistics_operator": "Operador logístico",
+      "bonded_terminal": "TRA",
+      "authority": "Aduana",
+      "staff": "Equipo de la terminal"
+    },
+    "clientsCount": "{n} clientes autorizaron",
+    "tabs": {
+      "import": "Importación",
+      "export": "Exportación"
+    },
+    "filter": {
+      "client": "Cliente",
+      "visit": "Buque / viaje",
+      "from": "Desde",
+      "to": "Hasta",
+      "phase": "Situación",
+      "state": "Mostrar",
+      "where": "Dónde",
+      "regime": "Régimen",
+      "direction": "Flujo",
+      "status": "Situación"
+    },
+    "allClients": "Todos los clientes",
+    "search": {
+      "deadline": "Buscar buque, viaje o naviera",
+      "stock": "Buscar contenedor, BL, booking o documento",
+      "tracking": "Buscar contenedor, BL o documento",
+      "cargo": "Buscar documento, BL, cliente o contenedor",
+      "brokerStock": "Buscar contenedor, lote, documento o cliente",
+      "trucks": "Buscar placa, contenedor, BL, booking o licencia",
+      "appointments": "Buscar cita, placa, contenedor o documento",
+      "discharge": "Buscar contenedor o BL",
+      "containers": "Buscar contenedor, BL o booking",
+      "support": "Buscar puerto, país o TRA"
+    },
+    "columns": "Columnas",
+    "defaultColumns": "Volver al estándar",
+    "exportCsv": "Exportar CSV",
+    "weightHint": "Filas destacadas: peso verificado más de 10% distinto del declarado, o carga bloqueada.",
+    "unit": {
+      "days": "{n} d"
+    },
+    "phase": {
+      "upcoming": "Próximos",
+      "berthed": "Atracados",
+      "departed": "Salieron (30 días)"
+    },
+    "vesselStatus": {
+      "expected": "Esperado",
+      "receiving": "Recibiendo carga",
+      "closed": "Deadline cerrado",
+      "berthed": "Atracado",
+      "departed": "Desatracado"
+    },
+    "fullness": {
+      "full": "Llenos",
+      "empty": "Vacíos",
+      "all": "Llenos y vacíos"
+    },
+    "where": {
+      "inside": "En la terminal",
+      "delivered": "Entregados",
+      "all": "Todos"
+    },
+    "regime": {
+      "FCL": "FCL",
+      "LCL": "LCL",
+      "all": "FCL y LCL"
+    },
+    "unitKind": {
+      "container": "Contenedor",
+      "lot": "Carga suelta"
+    },
+    "direction": {
+      "import": "Importación",
+      "export": "Exportación",
+      "all": "Importación y exportación"
+    },
+    "truckWhere": {
+      "inside": "En la terminal",
+      "left": "Salieron",
+      "all": "Todos"
+    },
+    "apptStatus": {
+      "open": "Abiertas",
+      "done": "Cerradas",
+      "all": "Todas"
+    },
+    "channel": {
+      "green": "Verde",
+      "yellow": "Amarillo",
+      "red": "Rojo",
+      "grey": "Gris"
+    },
+    "col": {
+      "vessel": "Buque",
+      "voyage": "Viaje",
+      "line": "Naviera",
+      "berth": "Muelle",
+      "eta": "Llegada prevista",
+      "etb": "Atraque previsto",
+      "etd": "Salida prevista",
+      "beginReceive": "Apertura de recepción",
+      "dryCutoff": "Deadline carga seca",
+      "reeferCutoff": "Deadline reefer",
+      "vgmCutoff": "Deadline VGM",
+      "docCutoff": "Deadline documentos",
+      "hazardCutoff": "Deadline carga peligrosa",
+      "status": "Situación",
+      "container": "Contenedor",
+      "isoType": "Tipo ISO",
+      "size": "Dimensión",
+      "full": "Lleno",
+      "client": "Cliente",
+      "clientCnpj": "CNPJ del cliente",
+      "bl": "BL",
+      "booking": "Booking",
+      "document": "Documento",
+      "arrivedAt": "Entrada",
+      "regime": "Régimen",
+      "dwellDays": "Tiempo de almacenaje",
+      "position": "Posición",
+      "grossKg": "Peso bruto (kg)",
+      "seal": "Precinto de origen",
+      "hold": "Bloqueo",
+      "presenceAt": "Presencia de carga",
+      "presenceRef": "Presencia (NIC)",
+      "registeredAt": "Registro",
+      "averbacaoAt": "Averbación",
+      "clearedAt": "Despacho",
+      "channel": "Canal",
+      "appointment": "Cita",
+      "departedAt": "Salida",
+      "weightDiff": "Peso divergente (>10%)",
+      "facility": "Recinto",
+      "docType": "Tipo",
+      "master": "BL master",
+      "house": "BL house",
+      "berthedAt": "Atraque",
+      "units": "Unidades",
+      "containers": "Contenedores",
+      "broker": "Despachante",
+      "deliveredAt": "Entrega",
+      "cifUsd": "Valor CIF (US$)",
+      "packages": "Bultos",
+      "weightKg": "Peso (kg)",
+      "goods": "Mercancía",
+      "createdAt": "Registro",
+      "kind": "Tipo",
+      "unit": "Contenedor / lote",
+      "packaging": "Embalaje",
+      "imo": "IMO",
+      "plate": "Placa",
+      "trailer": "Remolque",
+      "driver": "Conductor",
+      "cnh": "Licencia",
+      "carrier": "Transportista",
+      "reference": "Cita",
+      "blBooking": "BL / booking",
+      "operation": "Operación",
+      "preGateAt": "Gate de seguridad",
+      "gateInAt": "Gate de operaciones",
+      "betweenGates": "Tiempo entre gates",
+      "gateOutAt": "Salida del gate",
+      "stayMin": "Permanencia",
+      "slot": "Ventana",
+      "damage": "Averías",
+      "sealRead": "Precinto verificado"
+    },
+    "track": {
+      "title": "Línea de tiempo del contenedor {container}",
+      "full": "lleno",
+      "empty": "vacío",
+      "close": "Cerrar",
+      "pending": "todavía no",
+      "documents": "Documentos",
+      "steps": {
+        "arrived": "Entrada en la terminal",
+        "presence": "Presencia de carga",
+        "registered": "Registro de la declaración",
+        "averbacao": "Averbación",
+        "cleared": "Despacho",
+        "appointment": "Cita de retiro",
+        "gateIn": "Camión en el gate",
+        "departed": "Salida de la terminal"
+      }
+    },
+    "support": {
+      "ports": "Puertos",
+      "tras": "TRAs",
+      "code": "Código",
+      "port": "Puerto",
+      "country": "País",
+      "tra": "Terminal",
+      "status": "Situación",
+      "statuses": {
+        "active": "Activo",
+        "inactive": "Inactivo"
+      },
+      "noTras": "Ningún TRA registrado."
+    },
+    "kpi": {
+      "gateIn": "contenedores entraron",
+      "presence": "presencias de carga",
+      "roadOut": "salidas por camión",
+      "avgDwell": "tiempo medio de almacenaje",
+      "avgTurn": "tiempo medio del camión",
+      "byDay": "Entradas y salidas por día",
+      "in": "Entradas",
+      "out": "Salidas"
+    },
+    "occupancy": {
+      "area": "Área",
+      "kind": "Tipo",
+      "used": "Ocupado",
+      "capacity": "Capacidad",
+      "pct": "Ocupación",
+      "kinds": {
+        "yard_block": "Patio de contenedores",
+        "warehouse": "Almacén",
+        "cold_room": "Cámara de frío",
+        "imo_area": "Área de carga peligrosa",
+        "vehicle_yard": "Patio de vehículos",
+        "heavy_yard": "Patio de maquinaria"
+      },
+      "uom": {
+        "teu": "TEU",
+        "pallet": "pallets",
+        "un": "plazas"
+      }
+    },
+    "links": {
+      "grantTitle": {
+        "customs_broker": "Autorizar a un despachante",
+        "empty_carrier": "Definir transportista de vacíos",
+        "tra_carrier": "Definir transportista del TRA"
+      },
+      "grantHint": {
+        "customs_broker": "El despachante pasa a ver los documentos, contenedores y camiones de su empresa hasta la fecha final (vacía: sin plazo). Puede revocar en cualquier momento.",
+        "empty_carrier": "El transportista queda autorizado a retirar y devolver los vacíos de su naviera.",
+        "tra_carrier": "El transportista queda autorizado a hacer los traslados de su TRA."
+      },
+      "search": "Empresa",
+      "searchPlaceholder": "Nombre o CNPJ",
+      "until": "Válido hasta",
+      "notes": "Observación",
+      "grant": "Autorizar",
+      "granted": "Autorización registrada.",
+      "revoked": "Autorización revocada.",
+      "confirmRevoke": "¿Revocar la autorización de {name}? Deja de ver la carga de su empresa en el acto.",
+      "showRevoked": "Mostrar también los revocados",
+      "kind": "Tipo",
+      "grantor": "Quién autorizó",
+      "grantee": "Autorizado",
+      "period": "Período",
+      "state": "Situación",
+      "noEnd": "sin plazo",
+      "states": {
+        "active": "Activo",
+        "revoked": "Revocado",
+        "expired": "Fuera de plazo"
+      },
+      "revoke": "Revocar",
+      "empty": "Ninguna autorización todavía.",
+      "emptyBroker": "Ningún cliente autorizó a su empresa todavía. Pida al importador o exportador que lo autorice en el portal.",
+      "kinds": {
+        "customs_broker": "Despachante",
+        "empty_carrier": "Transportista de vacíos",
+        "tra_carrier": "Transportista del TRA"
+      },
+      "exists": "Esa empresa ya está autorizada.",
+      "badGrantor": "La empresa que autoriza no es del tipo correcto.",
+      "badGrantee": "Elija una empresa activa del tipo correcto.",
+      "badPeriod": "La fecha final debe ser posterior al inicio."
+    }
+  },
+  "customs": {
+    "title": "Documentos aduaneros",
+    "subtitle": "BL, CE, DI, DUIMP, DTA, PCI y DU-E: vinculan la carga con el dueño y el despachante y muestran las etapas en el portal externo.",
+    "new": "Nuevo documento",
+    "search": "Buscar número, cliente o contenedor",
+    "allTypes": "Todos los tipos",
+    "types": {
+      "BL": "BL (conocimiento)",
+      "HBL": "HBL (BL house)",
+      "CE": "CE Mercante",
+      "DI": "DI",
+      "DUIMP": "DUIMP",
+      "DSI": "DSI",
+      "DA": "DA (admisión)",
+      "DTA": "DTA (tránsito)",
+      "PCI": "PCI",
+      "DUE": "DU-E (exportación)",
+      "CTAC": "CT-e de cabotaje (CTAC)"
+    },
+    "statuses": {
+      "open": "En curso",
+      "cleared": "Despachados",
+      "delivered": "Entregados",
+      "cancelled": "Cancelados",
+      "all": "Todos"
+    },
+    "units": "Unid.",
+    "milestones": {
+      "presence": "Presencia",
+      "registered": "Registro",
+      "averbacao": "Averbación",
+      "cleared": "Despacho",
+      "delivered": "Entrega"
+    },
+    "cancelled": "cancelado",
+    "parent": "Documento padre",
+    "stepsTitle": "Etapas",
+    "undo": "Deshacer",
+    "confirm": "Confirmar",
+    "when": "Fecha y hora de la etapa",
+    "whenHint": "Vacío: ahora.",
+    "fields": {
+      "docType": "Tipo",
+      "number": "Número",
+      "direction": "Flujo",
+      "consignee": "Cliente",
+      "consigneeCompanyId": "Importador / exportador",
+      "consigneeCnpj": "CNPJ (si no está registrado)",
+      "consigneeName": "Nombre (si no está registrado)",
+      "brokerCompanyId": "Despachante",
+      "shippingLineId": "Naviera",
+      "vesselVisitId": "Buque / viaje",
+      "regime": "Régimen",
+      "channel": "Canal",
+      "cifValueUsd": "Valor CIF (US$)",
+      "presenceRef": "Presencia de carga (NIC)",
+      "issuedAt": "Emisión",
+      "containers": "Contenedores (uno por línea)",
+      "notes": "Observaciones"
+    },
+    "directions": {
+      "import": "Importación",
+      "export": "Exportación",
+      "transit": "Tránsito",
+      "cabotage": "Cabotaje"
+    },
+    "lots": "Lotes de carga suelta",
+    "cancel": "Cancelar documento",
+    "confirmCancel": "¿Cancelar {doc}? Desaparece del portal externo.",
+    "history": "Historial",
+    "saved": "Documento guardado.",
+    "events": {
+      "created": "Registrado",
+      "presence": "Presencia de carga",
+      "registered": "Registro",
+      "averbacao": "Averbación",
+      "cleared": "Despacho",
+      "delivered": "Entrega",
+      "cancelled": "Cancelado",
+      "reopened": "Etapa deshecha",
+      "channel": "Canal modificado"
+    },
+    "errors": {
+      "container": "Contenedor inválido: 4 letras y 7 números (ej.: MSKU7654328).",
+      "number": "Número inválido: letras, números, punto, barra y guion.",
+      "duplicate": "Ya existe un documento de este tipo con ese número.",
+      "cancelled": "Documento cancelado: ya no cambia.",
+      "future": "La fecha no puede ser futura.",
+      "beforePrevious": "La etapa no puede ser anterior a la etapa previa."
     }
   }
 }

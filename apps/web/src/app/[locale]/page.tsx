@@ -11,6 +11,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       ? '/motorista'
       : can(me, 'carrier.portal')
       ? '/portal'
+      : can(me, 'partner.portal') && !can(me, 'dashboard.view')
+      ? '/consultas'
       : can(me, 'dashboard.view')
       ? '/painel'
       : can(me, 'appointments.view')

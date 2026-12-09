@@ -30,7 +30,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       cat('operationTypes'),
     ],
   },
-  { title: 'catalog.groups.cargo', items: [cat('vessels'), cat('services'), cat('products'), { key: 'ncm', label: 'ncm.title', href: '/cadastros/ncm', permission: 'registry.view' }, cat('qualitySpecs'), cat('ports'), cat('containerTypes')] },
+  { title: 'catalog.groups.cargo', items: [cat('vessels'), cat('services'), cat('products'), { key: 'ncm', label: 'ncm.title', href: '/cadastros/ncm', permission: 'registry.view' }, { key: 'customsDocs', label: 'customs.title', href: '/cadastros/documentos-aduaneiros', permission: 'customs.docs' }, cat('qualitySpecs'), cat('ports'), cat('containerTypes')] },
   { title: 'catalog.groups.rail', items: [cat('wagonTypes'), cat('wagons'), cat('locomotives'), cat('railTracks')] },
   { title: 'catalog.groups.rules', items: [cat('requirements'), cat('tariffs')] },
   {

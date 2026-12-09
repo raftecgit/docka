@@ -72,7 +72,8 @@
     "switchRole": "Switch role",
     "myPassword": "My password",
     "portal": "My carrier",
-    "myNotifications": "Notifications"
+    "myNotifications": "Notifications",
+    "external": "Queries"
   },
   "units": {
     "tons": "{value} t",
@@ -1649,7 +1650,10 @@
       "customs_broker": "Customs broker",
       "cargo_owner": "Shipper / consignee",
       "freight_forwarder": "Freight forwarder",
-      "rail_operator": "Railway"
+      "rail_operator": "Railway",
+      "logistics_operator": "Logistics operator",
+      "bonded_terminal": "Bonded terminal (TRA)",
+      "authority": "Public authority (Customs)"
     },
     "statusTabs": {
       "active": "Active",
@@ -1736,9 +1740,21 @@
       "bulk_operator": "Liquid and dry bulk",
       "rail_operator": "Trains and wagons",
       "integration_analyst": "Connectors, queues and EDI",
-      "carrier_admin": "Carrier portal and its drivers"
+      "carrier_admin": "Carrier portal and its drivers",
+      "cargo_owner_user": "Own cargo queries and broker authorization",
+      "customs_broker_user": "Queries on cargo of clients who authorized them",
+      "shipping_line_user": "Queries on the line's containers and vessels",
+      "logistics_operator_user": "Queries on vessels and the cargo they handle",
+      "bonded_terminal_user": "Bonded terminal queries",
+      "customs_authority": "Queries on all cargo, appointments and terminal occupancy"
     },
-    "carrier_user": "Carrier operator"
+    "carrier_user": "Carrier operator",
+    "cargo_owner_user": "Importer / exporter",
+    "customs_broker_user": "Customs broker",
+    "shipping_line_user": "Shipping line",
+    "logistics_operator_user": "Logistics operator",
+    "bonded_terminal_user": "Bonded terminal (TRA)",
+    "customs_authority": "Customs (Receita Federal)"
   },
   "files": {
     "required": "Choose a file.",
@@ -1916,7 +1932,8 @@
     "types": {
       "staff": "Terminal staff",
       "carrier": "Carrier",
-      "customer": "Customer (cargo owner)"
+      "customer": "Customer (cargo owner)",
+      "authority": "Public authority (Customs)"
     },
     "status": {
       "active": "Active",
@@ -2130,6 +2147,14 @@
     },
     "ncm": {
       "import": "Import the official NCM table (Classif/Siscomex)"
+    },
+    "partner": {
+      "portal": "External portal queries (importer, exporter, broker, shipping line, Customs…)",
+      "links": "Authorize and revoke brokers and carriers for their own company",
+      "manage": "Manage links between companies (brokers, empty carriers, bonded terminals)"
+    },
+    "customs": {
+      "docs": "Register customs documents and confirm milestones (presence, registration, endorsement, clearance, delivery)"
     }
   },
   "facilities": {
@@ -5087,6 +5112,417 @@
       "noRows": "No 8-digit NCM codes found in the file. Use the Classif JSON.",
       "csvColumns": "The CSV needs Code and Description columns.",
       "format": "Format not accepted. Download the JSON from Classif (Excel and PDF won't work)."
+    }
+  },
+  "external": {
+    "title": "Queries",
+    "groups": {
+      "vessels": "Vessels",
+      "cargo": "Cargo",
+      "trucks": "Trucks",
+      "reports": "Reports",
+      "company": "My company"
+    },
+    "screens": {
+      "deadline": "Vessel deadlines",
+      "support": "Ports and bonded terminals",
+      "stock": "Container stock",
+      "tracking": "Container tracking",
+      "cargo": "Cargo monitoring",
+      "brokerStock": "Broker stock",
+      "trucks": "Truck monitoring",
+      "appointments": "Appointments (SAV)",
+      "discharge": "Discharge report",
+      "containers": "Container report",
+      "performance": "Performance panel",
+      "occupancy": "Terminal occupancy",
+      "links": "Brokers and links"
+    },
+    "hints": {
+      "deadline": "Berthing, receiving opening and cut-offs for dry, reefer, VGM, documents and hazardous cargo.",
+      "support": "Port codes (UN/LOCODE) and bonded terminals, to help filling in appointments.",
+      "stock": "Containers in the terminal now, with dwell time. Click a row to see its timeline.",
+      "tracking": "Each container from gate-in to gate-out: cargo presence, registration, endorsement, clearance and appointment.",
+      "cargo": "Documents (BL, DI, DUIMP, DTA, DU-E…) and the stage each one is at.",
+      "brokerStock": "Your clients' containers and breakbulk, with goods, packages and dwell time.",
+      "trucks": "Trucks linked to your cargo: arrival, gate-in, time between gates and stay.",
+      "appointments": "All appointments in the terminal, with plate, driver, document and gate times.",
+      "discharge": "Containers discharged from a vessel: BL, cargo presence, seal, weight and damage.",
+      "containers": "Containers that came in during the period, with original seal and seal checked at the gate.",
+      "performance": "Gate-ins, cargo presences, gate-outs and average times in the period.",
+      "occupancy": "Occupancy of each terminal area: yard in TEU, warehouses in pallet positions.",
+      "links": "Who can see and handle your company's cargo. Only an authorized broker sees your documents."
+    },
+    "profiles": {
+      "cargo_owner": "Importer / exporter",
+      "customs_broker": "Customs broker",
+      "shipping_line": "Shipping line",
+      "freight_forwarder": "Freight forwarder",
+      "logistics_operator": "Logistics operator",
+      "bonded_terminal": "Bonded terminal",
+      "authority": "Customs",
+      "staff": "Terminal staff"
+    },
+    "clientsCount": "{n} clients authorized",
+    "tabs": {
+      "import": "Import",
+      "export": "Export"
+    },
+    "filter": {
+      "client": "Client",
+      "visit": "Vessel / voyage",
+      "from": "From",
+      "to": "To",
+      "phase": "Status",
+      "state": "Show",
+      "where": "Where",
+      "regime": "Regime",
+      "direction": "Flow",
+      "status": "Status"
+    },
+    "allClients": "All clients",
+    "search": {
+      "deadline": "Search vessel, voyage or line",
+      "stock": "Search container, BL, booking or document",
+      "tracking": "Search container, BL or document",
+      "cargo": "Search document, BL, client or container",
+      "brokerStock": "Search container, lot, document or client",
+      "trucks": "Search plate, container, BL, booking or licence",
+      "appointments": "Search appointment, plate, container or document",
+      "discharge": "Search container or BL",
+      "containers": "Search container, BL or booking",
+      "support": "Search port, country or bonded terminal"
+    },
+    "columns": "Columns",
+    "defaultColumns": "Reset to default",
+    "exportCsv": "Export CSV",
+    "weightHint": "Highlighted rows: checked weight more than 10% off the declared weight, or cargo on hold.",
+    "unit": {
+      "days": "{n} d"
+    },
+    "phase": {
+      "upcoming": "Upcoming",
+      "berthed": "At berth",
+      "departed": "Departed (30 days)"
+    },
+    "vesselStatus": {
+      "expected": "Expected",
+      "receiving": "Receiving cargo",
+      "closed": "Cut-off closed",
+      "berthed": "At berth",
+      "departed": "Departed"
+    },
+    "fullness": {
+      "full": "Full",
+      "empty": "Empty",
+      "all": "Full and empty"
+    },
+    "where": {
+      "inside": "In the terminal",
+      "delivered": "Delivered",
+      "all": "All"
+    },
+    "regime": {
+      "FCL": "FCL",
+      "LCL": "LCL",
+      "all": "FCL and LCL"
+    },
+    "unitKind": {
+      "container": "Container",
+      "lot": "Breakbulk"
+    },
+    "direction": {
+      "import": "Import",
+      "export": "Export",
+      "all": "Import and export"
+    },
+    "truckWhere": {
+      "inside": "In the terminal",
+      "left": "Left",
+      "all": "All"
+    },
+    "apptStatus": {
+      "open": "Open",
+      "done": "Closed",
+      "all": "All"
+    },
+    "channel": {
+      "green": "Green",
+      "yellow": "Yellow",
+      "red": "Red",
+      "grey": "Grey"
+    },
+    "col": {
+      "vessel": "Vessel",
+      "voyage": "Voyage",
+      "line": "Line",
+      "berth": "Berth",
+      "eta": "ETA",
+      "etb": "ETB",
+      "etd": "ETD",
+      "beginReceive": "Receiving opens",
+      "dryCutoff": "Dry cut-off",
+      "reeferCutoff": "Reefer cut-off",
+      "vgmCutoff": "VGM cut-off",
+      "docCutoff": "Documents cut-off",
+      "hazardCutoff": "Hazardous cut-off",
+      "status": "Status",
+      "container": "Container",
+      "isoType": "ISO type",
+      "size": "Size",
+      "full": "Full",
+      "client": "Client",
+      "clientCnpj": "Client CNPJ",
+      "bl": "BL",
+      "booking": "Booking",
+      "document": "Document",
+      "arrivedAt": "Gate-in",
+      "regime": "Regime",
+      "dwellDays": "Dwell time",
+      "position": "Position",
+      "grossKg": "Gross weight (kg)",
+      "seal": "Original seal",
+      "hold": "Hold",
+      "presenceAt": "Cargo presence",
+      "presenceRef": "Presence ref. (NIC)",
+      "registeredAt": "Registration",
+      "averbacaoAt": "Endorsement",
+      "clearedAt": "Clearance",
+      "channel": "Channel",
+      "appointment": "Appointment",
+      "departedAt": "Gate-out",
+      "weightDiff": "Weight mismatch (>10%)",
+      "facility": "Terminal",
+      "docType": "Type",
+      "master": "Master BL",
+      "house": "House BL",
+      "berthedAt": "Berthed",
+      "units": "Units",
+      "containers": "Containers",
+      "broker": "Broker",
+      "deliveredAt": "Delivery",
+      "cifUsd": "CIF value (US$)",
+      "packages": "Packages",
+      "weightKg": "Weight (kg)",
+      "goods": "Goods",
+      "createdAt": "Created",
+      "kind": "Type",
+      "unit": "Container / lot",
+      "packaging": "Packaging",
+      "imo": "IMO",
+      "plate": "Plate",
+      "trailer": "Trailer",
+      "driver": "Driver",
+      "cnh": "Licence",
+      "carrier": "Carrier",
+      "reference": "Appointment",
+      "blBooking": "BL / booking",
+      "operation": "Operation",
+      "preGateAt": "Security gate",
+      "gateInAt": "Operations gate",
+      "betweenGates": "Time between gates",
+      "gateOutAt": "Gate-out",
+      "stayMin": "Stay",
+      "slot": "Slot",
+      "damage": "Damage",
+      "sealRead": "Seal checked"
+    },
+    "track": {
+      "title": "Timeline of container {container}",
+      "full": "full",
+      "empty": "empty",
+      "close": "Close",
+      "pending": "not yet",
+      "documents": "Documents",
+      "steps": {
+        "arrived": "Gate-in",
+        "presence": "Cargo presence",
+        "registered": "Declaration registered",
+        "averbacao": "Endorsement",
+        "cleared": "Customs clearance",
+        "appointment": "Pick-up appointment",
+        "gateIn": "Truck at gate",
+        "departed": "Left the terminal"
+      }
+    },
+    "support": {
+      "ports": "Ports",
+      "tras": "Bonded terminals",
+      "code": "Code",
+      "port": "Port",
+      "country": "Country",
+      "tra": "Terminal",
+      "status": "Status",
+      "statuses": {
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "noTras": "No bonded terminal registered."
+    },
+    "kpi": {
+      "gateIn": "containers in",
+      "presence": "cargo presences",
+      "roadOut": "truck gate-outs",
+      "avgDwell": "average dwell time",
+      "avgTurn": "average truck turn time",
+      "byDay": "In and out per day",
+      "in": "In",
+      "out": "Out"
+    },
+    "occupancy": {
+      "area": "Area",
+      "kind": "Type",
+      "used": "Used",
+      "capacity": "Capacity",
+      "pct": "Occupancy",
+      "kinds": {
+        "yard_block": "Container yard",
+        "warehouse": "Warehouse",
+        "cold_room": "Cold room",
+        "imo_area": "Hazardous cargo area",
+        "vehicle_yard": "Vehicle yard",
+        "heavy_yard": "Heavy equipment yard"
+      },
+      "uom": {
+        "teu": "TEU",
+        "pallet": "pallets",
+        "un": "spaces"
+      }
+    },
+    "links": {
+      "grantTitle": {
+        "customs_broker": "Authorize a customs broker",
+        "empty_carrier": "Set an empty-container carrier",
+        "tra_carrier": "Set a carrier for the bonded terminal"
+      },
+      "grantHint": {
+        "customs_broker": "The broker will see your company's documents, containers and trucks until the end date (empty: no end). You can revoke at any time.",
+        "empty_carrier": "The carrier is authorized to pick up and return your line's empties.",
+        "tra_carrier": "The carrier is authorized to move cargo for your bonded terminal."
+      },
+      "search": "Company",
+      "searchPlaceholder": "Name or CNPJ",
+      "until": "Valid until",
+      "notes": "Notes",
+      "grant": "Authorize",
+      "granted": "Authorization saved.",
+      "revoked": "Authorization revoked.",
+      "confirmRevoke": "Revoke {name}'s authorization? They stop seeing your company's cargo right away.",
+      "showRevoked": "Also show revoked",
+      "kind": "Type",
+      "grantor": "Granted by",
+      "grantee": "Granted to",
+      "period": "Period",
+      "state": "Status",
+      "noEnd": "no end",
+      "states": {
+        "active": "Active",
+        "revoked": "Revoked",
+        "expired": "Out of date range"
+      },
+      "revoke": "Revoke",
+      "empty": "No authorization yet.",
+      "emptyBroker": "No client has authorized your company yet. Ask the importer or exporter to authorize you in the portal.",
+      "kinds": {
+        "customs_broker": "Customs broker",
+        "empty_carrier": "Empty carrier",
+        "tra_carrier": "Bonded terminal carrier"
+      },
+      "exists": "That company is already authorized.",
+      "badGrantor": "The granting company is not of the right type.",
+      "badGrantee": "Pick an active company of the right type.",
+      "badPeriod": "The end date must be after the start."
+    }
+  },
+  "customs": {
+    "title": "Customs documents",
+    "subtitle": "BL, CE, DI, DUIMP, DTA, PCI and DU-E: they link cargo to its owner and broker and show the stages in the external portal.",
+    "new": "New document",
+    "search": "Search number, client or container",
+    "allTypes": "All types",
+    "types": {
+      "BL": "BL (bill of lading)",
+      "HBL": "HBL (house BL)",
+      "CE": "CE Mercante",
+      "DI": "DI",
+      "DUIMP": "DUIMP",
+      "DSI": "DSI",
+      "DA": "DA (admission)",
+      "DTA": "DTA (transit)",
+      "PCI": "PCI",
+      "DUE": "DU-E (export)",
+      "CTAC": "Cabotage CT-e (CTAC)"
+    },
+    "statuses": {
+      "open": "In progress",
+      "cleared": "Cleared",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "all": "All"
+    },
+    "units": "Units",
+    "milestones": {
+      "presence": "Presence",
+      "registered": "Registered",
+      "averbacao": "Endorsement",
+      "cleared": "Clearance",
+      "delivered": "Delivery"
+    },
+    "cancelled": "cancelled",
+    "parent": "Parent document",
+    "stepsTitle": "Stages",
+    "undo": "Undo",
+    "confirm": "Confirm",
+    "when": "Stage date and time",
+    "whenHint": "Empty: now.",
+    "fields": {
+      "docType": "Type",
+      "number": "Number",
+      "direction": "Flow",
+      "consignee": "Client",
+      "consigneeCompanyId": "Importer / exporter",
+      "consigneeCnpj": "CNPJ (if not registered)",
+      "consigneeName": "Name (if not registered)",
+      "brokerCompanyId": "Broker",
+      "shippingLineId": "Shipping line",
+      "vesselVisitId": "Vessel / voyage",
+      "regime": "Regime",
+      "channel": "Channel",
+      "cifValueUsd": "CIF value (US$)",
+      "presenceRef": "Cargo presence ref. (NIC)",
+      "issuedAt": "Issued on",
+      "containers": "Containers (one per line)",
+      "notes": "Notes"
+    },
+    "directions": {
+      "import": "Import",
+      "export": "Export",
+      "transit": "Transit",
+      "cabotage": "Cabotage"
+    },
+    "lots": "Breakbulk lots",
+    "cancel": "Cancel document",
+    "confirmCancel": "Cancel {doc}? It disappears from the external portal.",
+    "history": "History",
+    "saved": "Document saved.",
+    "events": {
+      "created": "Created",
+      "presence": "Cargo presence",
+      "registered": "Registered",
+      "averbacao": "Endorsement",
+      "cleared": "Clearance",
+      "delivered": "Delivery",
+      "cancelled": "Cancelled",
+      "reopened": "Stage undone",
+      "channel": "Channel changed"
+    },
+    "errors": {
+      "container": "Invalid container: 4 letters and 7 digits (e.g. MSKU7654328).",
+      "number": "Invalid number: letters, digits, dot, slash and hyphen.",
+      "duplicate": "A document of this type with that number already exists.",
+      "cancelled": "Cancelled document: it can no longer change.",
+      "future": "The date cannot be in the future.",
+      "beforePrevious": "A stage cannot be before the previous one."
     }
   }
 }

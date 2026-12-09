@@ -1611,3 +1611,167 @@ BEGIN
     v_k := v_k + v_pal;
   END LOOP;
 END $demo3d$;
+
+-- ---------------------------------------------------------------------
+-- Portal externo (migração 025): despachantes, Receita, TRAs, operador logístico,
+-- documentos aduaneiros ligando contêineres e lotes aos donos, e usuários de cada perfil.
+--   importador@docka.dev   Importadora Atlântica (importador)
+--   exportador@docka.dev   Café Planalto Exportadora (exportador)
+--   despachante@docka.dev  Santos Despachos (autorizado pela Importadora Atlântica e pela Metalúrgica Litoral)
+--   armador@docka.dev      Linha Azul Navegação
+--   receita@docka.dev      Receita Federal (vê tudo do recinto)
+-- ---------------------------------------------------------------------
+DO $ext$
+DECLARE
+    t   uuid := '11111111-1111-1111-1111-111111111111';
+    f   uuid := 'f1111111-0000-0000-0000-000000000001';
+    pwd text := '$argon2id$v=19$m=65536,t=3,p=4$Tb66EHlwNwTp461NIFScWw$b4/UAfCIjur7+ZgHO+Q3PjVypGEANxM3VNArKP55YIQ';
+    importers uuid[];
+    exporters uuid[];
+    b1 uuid := md5('ext-broker-1')::uuid;
+    b2 uuid := md5('ext-broker-2')::uuid;
+BEGIN
+    INSERT INTO companies (id, tenant_id, company_type, legal_name, trade_name, cnpj, city, uf, status) VALUES
+     (b1, t, 'customs_broker', 'Santos Despachos Aduaneiros Ltda.', 'Santos Despachos', '61203478000103', 'Santos', 'SP', 'active'),
+     (b2, t, 'customs_broker', 'Porto Livre Comissária de Despachos Ltda.', 'Porto Livre Despachos', '61203517000172', 'Santos', 'SP', 'active'),
+     (md5('ext-rfb')::uuid, t, 'authority', 'Receita Federal – Alfândega do Porto de Santos', 'Receita Federal (ALF Santos)', NULL, 'Santos', 'SP', 'active'),
+     (md5('ext-tra-1')::uuid, t, 'bonded_terminal', 'Retroporto Alemoa Armazéns Gerais Ltda.', 'TRA Alemoa', '61203556000170', 'Santos', 'SP', 'active'),
+     (md5('ext-tra-2')::uuid, t, 'bonded_terminal', 'Cubatão Logística Alfandegada S.A.', 'TRA Cubatão', '61203595000177', 'Cubatão', 'SP', 'active'),
+     (md5('ext-lo-1')::uuid, t, 'logistics_operator', 'Intermodal Planalto Logística Ltda.', 'Intermodal Planalto', '61203634000136', 'São Paulo', 'SP', 'active')
+    ON CONFLICT (id) DO NOTHING;
+
+    SELECT array_agg(id ORDER BY cnpj) INTO importers FROM companies
+     WHERE tenant_id = t AND company_type = 'cargo_owner'
+       AND cnpj IN ('40005310000113','40005347000141','40005384000150','40005458000158','40005532000136','40005495000166');
+    SELECT array_agg(id ORDER BY cnpj) INTO exporters FROM companies
+     WHERE tenant_id = t AND company_type = 'cargo_owner'
+       AND cnpj IN ('40005606000134','34094549000104','40005569000164','40005421000120','40005495000166');
+
+    -- usuários de cada perfil (mesma senha dos outros usuários de demonstração)
+    INSERT INTO users (id, tenant_id, company_id, user_type, name, email, status, locale, password_hash, password_changed_at)
+    SELECT u.id, t, c.id, u.utype, u.name, u.email, 'active', 'pt-BR', pwd, now()
+      FROM (VALUES
+        ('eeeeeeee-0000-0000-0000-000000000011'::uuid, 'cargo_owner', '40005310000113', 'customer', 'Marcos Lima (Importadora Atlântica)', 'importador@docka.dev'),
+        ('eeeeeeee-0000-0000-0000-000000000012'::uuid, 'cargo_owner', '40005606000134', 'customer', 'Helena Prado (Café Planalto)', 'exportador@docka.dev'),
+        ('eeeeeeee-0000-0000-0000-000000000013'::uuid, 'customs_broker', '61203478000103', 'customer', 'Renata Alves (Santos Despachos)', 'despachante@docka.dev'),
+        ('eeeeeeee-0000-0000-0000-000000000014'::uuid, 'shipping_line', '34028316000103', 'customer', 'Tiago Ramos (Linha Azul)', 'armador@docka.dev')
+      ) u(id, ctype, cnpj, utype, name, email)
+      JOIN companies c ON c.tenant_id = t AND c.company_type = u.ctype AND c.cnpj = u.cnpj
+    ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, password_hash = EXCLUDED.password_hash, company_id = EXCLUDED.company_id,
+                                   user_type = EXCLUDED.user_type, status = 'active', failed_attempts = 0, locked_until = NULL;
+    INSERT INTO users (id, tenant_id, company_id, user_type, name, email, status, locale, password_hash, password_changed_at)
+    VALUES ('eeeeeeee-0000-0000-0000-000000000015', t, md5('ext-rfb')::uuid, 'authority', 'Auditor Carlos Menezes (Receita Federal)', 'receita@docka.dev', 'active', 'pt-BR', pwd, now())
+    ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, password_hash = EXCLUDED.password_hash, company_id = EXCLUDED.company_id,
+                                   user_type = 'authority', status = 'active', failed_attempts = 0, locked_until = NULL;
+    INSERT INTO user_roles (user_id, role_id, facility_id)
+    SELECT u.id, r.id, f
+      FROM (VALUES ('eeeeeeee-0000-0000-0000-000000000011'::uuid, 'cargo_owner_user'), ('eeeeeeee-0000-0000-0000-000000000012'::uuid, 'cargo_owner_user'),
+                   ('eeeeeeee-0000-0000-0000-000000000013'::uuid, 'customs_broker_user'), ('eeeeeeee-0000-0000-0000-000000000014'::uuid, 'shipping_line_user'),
+                   ('eeeeeeee-0000-0000-0000-000000000015'::uuid, 'customs_authority')) u(id, role)
+      JOIN roles r ON r.tenant_id IS NULL AND r.code = u.role
+     WHERE NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role_id = r.id);
+
+    -- vínculos: quem autorizou qual despachante
+    INSERT INTO company_links (id, tenant_id, kind, grantor_company_id, grantee_company_id, valid_from, valid_until, notes, revoked_at)
+    SELECT md5('ext-link-' || x.n)::uuid, t, 'customs_broker', c.id, x.broker, current_date - 120, x.until, x.notes, x.revoked
+      FROM (VALUES (1, '40005310000113', b1, NULL::date, 'Procuração de 2026', NULL::timestamptz),
+                   (2, '40005347000141', b1, current_date + 90, 'Só para a importação de bobinas', NULL),
+                   (3, '40005384000150', b2, NULL, NULL, NULL),
+                   (4, '40005458000158', b1, NULL, 'Contrato encerrado', now() - interval '20 days')) x(n, cnpj, broker, until, notes, revoked)
+      JOIN companies c ON c.tenant_id = t AND c.company_type = 'cargo_owner' AND c.cnpj = x.cnpj
+    ON CONFLICT (id) DO NOTHING;
+
+    -- regime de movimentação dos contêineres de importação
+    UPDATE yard_inventory SET handling_regime = (ARRAY['PP','PP','PP','PP','PP','PP','PH','PH','HP','HH'])[1 + abs(hashtext(container_number)) % 10]
+     WHERE tenant_id = t AND handling_regime IS NULL AND booking_line_id IS NULL AND status NOT IN ('export_full','stuffed_awaiting_ship','empty_for_stuffing');
+
+    -- exportação: exportador nos bookings e contêineres cheios ligados à linha do booking do mesmo navio
+    UPDATE bookings b SET shipper_company_id = exporters[1 + abs(hashtext(b.booking_number)) % array_length(exporters, 1)]
+     WHERE b.tenant_id = t AND b.shipper_company_id IS NULL;
+    UPDATE yard_inventory y SET booking_line_id = (
+             SELECT bl.id FROM booking_lines bl JOIN bookings b ON b.id = bl.booking_id
+              WHERE b.vessel_visit_id = y.vessel_visit_id ORDER BY md5(bl.id::text || y.container_number) LIMIT 1)
+     WHERE y.tenant_id = t AND y.booking_line_id IS NULL AND y.status IN ('export_full','stuffed_awaiting_ship','empty_for_stuffing');
+
+    -- importação: um BL por contêiner (já vem no estoque) e, para 70% deles, a declaração (DI ou DUIMP)
+    INSERT INTO customs_documents (id, tenant_id, facility_id, doc_type, number, direction, consignee_company_id, shipping_line_id, vessel_visit_id,
+                                   regime, presence_ref, presence_at, issued_at, delivered_at, created_at)
+    SELECT md5('ext-bl-' || y.bl_number)::uuid, t, y.facility_id, 'BL', y.bl_number, 'import',
+           importers[1 + abs(hashtext(y.bl_number)) % array_length(importers, 1)], v.shipping_line_id, y.vessel_visit_id,
+           CASE WHEN abs(hashtext(y.bl_number || 'r')) % 10 = 0 THEN 'LCL' ELSE 'FCL' END,
+           '0826' || lpad((abs(hashtext(y.bl_number)) % 100000000)::text, 8, '0'),
+           CASE WHEN y.arrived_at IS NOT NULL THEN least(now(), y.arrived_at + interval '6 hours') END,
+           (COALESCE(y.arrived_at, now()) - interval '25 days')::date, y.departed_at, COALESCE(y.arrived_at, now()) - interval '2 days'
+      FROM yard_inventory y LEFT JOIN vessel_visits v ON v.id = y.vessel_visit_id
+     WHERE y.tenant_id = t AND y.bl_number IS NOT NULL AND y.booking_line_id IS NULL
+       AND y.status NOT IN ('export_full','stuffed_awaiting_ship','empty_for_stuffing')
+    ON CONFLICT (tenant_id, doc_type, number) DO NOTHING;
+
+    INSERT INTO customs_documents (id, tenant_id, facility_id, doc_type, number, direction, parent_id, consignee_company_id, broker_company_id,
+                                   shipping_line_id, vessel_visit_id, regime, channel, cif_value_usd, registered_at, cleared_at, delivered_at, created_at)
+    SELECT md5('ext-di-' || d.number)::uuid, t, d.facility_id,
+           CASE WHEN abs(hashtext(d.number)) % 3 = 0 THEN 'DUIMP' ELSE 'DI' END,
+           CASE WHEN abs(hashtext(d.number)) % 3 = 0 THEN '26BR' || lpad((abs(hashtext(d.number || 'n')) % 10000000)::text, 7, '0') || '-' || (abs(hashtext(d.number)) % 10)
+                ELSE '26/' || lpad((abs(hashtext(d.number || 'n')) % 10000000)::text, 7, '0') || '-' || (abs(hashtext(d.number)) % 10) END,
+           'import', d.id, d.consignee_company_id,
+           CASE WHEN abs(hashtext(d.number || 'b')) % 10 < 6 THEN b1 ELSE b2 END,
+           d.shipping_line_id, d.vessel_visit_id, d.regime,
+           (ARRAY['green','green','green','green','green','green','green','yellow','yellow','red'])[1 + abs(hashtext(d.number || 'c')) % 10],
+           (abs(hashtext(d.number || 'v')) % 400000 + 8000)::numeric(14,2),
+           CASE WHEN d.presence_at IS NOT NULL THEN least(now() - interval '1 hour', d.presence_at + interval '1 day') END,
+           CASE WHEN d.delivered_at IS NOT NULL THEN d.delivered_at - interval '1 day'
+                WHEN d.presence_at IS NOT NULL AND abs(hashtext(d.number || 'k')) % 5 < 3 AND d.presence_at + interval '2 days' < now() THEN d.presence_at + interval '2 days' END,
+           d.delivered_at, d.created_at + interval '1 day'
+      FROM customs_documents d
+     WHERE d.tenant_id = t AND d.doc_type = 'BL' AND d.id = md5('ext-bl-' || d.number)::uuid
+       AND (d.delivered_at IS NOT NULL OR abs(hashtext(d.number || 'd')) % 10 < 7)
+    ON CONFLICT (tenant_id, doc_type, number) DO NOTHING;
+
+    INSERT INTO customs_document_units (tenant_id, document_id, container_number, gross_weight_kg)
+    SELECT t, d.id, y.container_number,
+           CASE WHEN y.gross_weight_kg IS NOT NULL THEN round(y.gross_weight_kg * (CASE WHEN abs(hashtext(y.container_number)) % 25 = 0 THEN 0.82 ELSE 1 END)) END
+      FROM customs_documents d
+      JOIN customs_documents bl ON bl.id = COALESCE(d.parent_id, d.id) AND bl.doc_type = 'BL'
+      JOIN yard_inventory y ON y.tenant_id = t AND y.bl_number = bl.number
+     WHERE d.tenant_id = t AND d.direction = 'import'
+    ON CONFLICT (document_id, container_number) WHERE container_number IS NOT NULL DO NOTHING;
+
+    -- exportação: uma DU-E por booking, com os contêineres e a presença de carga na entrada
+    INSERT INTO customs_documents (id, tenant_id, facility_id, doc_type, number, direction, consignee_company_id, shipping_line_id, vessel_visit_id,
+                                   presence_at, registered_at, cleared_at, created_at)
+    SELECT md5('ext-due-' || b.booking_number)::uuid, t, f, 'DUE', '26BR' || lpad((abs(hashtext(b.booking_number)) % 1000000000)::text, 9, '0'), 'export',
+           b.shipper_company_id, b.shipping_line_id, b.vessel_visit_id,
+           (SELECT min(y.arrived_at) + interval '2 hours' FROM yard_inventory y JOIN booking_lines bl ON bl.id = y.booking_line_id WHERE bl.booking_id = b.id),
+           (SELECT min(y.arrived_at) - interval '1 day' FROM yard_inventory y JOIN booking_lines bl ON bl.id = y.booking_line_id WHERE bl.booking_id = b.id),
+           (SELECT min(y.arrived_at) + interval '8 hours' FROM yard_inventory y JOIN booking_lines bl ON bl.id = y.booking_line_id WHERE bl.booking_id = b.id
+              HAVING min(y.arrived_at) + interval '8 hours' < now()),
+           now() - interval '10 days'
+      FROM bookings b
+     WHERE b.tenant_id = t AND EXISTS (SELECT 1 FROM yard_inventory y JOIN booking_lines bl ON bl.id = y.booking_line_id WHERE bl.booking_id = b.id)
+    ON CONFLICT (tenant_id, doc_type, number) DO NOTHING;
+    INSERT INTO customs_document_units (tenant_id, document_id, container_number, gross_weight_kg)
+    SELECT t, md5('ext-due-' || b.booking_number)::uuid, y.container_number, y.gross_weight_kg
+      FROM yard_inventory y JOIN booking_lines bl ON bl.id = y.booking_line_id JOIN bookings b ON b.id = bl.booking_id
+     WHERE y.tenant_id = t AND EXISTS (SELECT 1 FROM customs_documents d WHERE d.id = md5('ext-due-' || b.booking_number)::uuid)
+    ON CONFLICT (document_id, container_number) WHERE container_number IS NOT NULL DO NOTHING;
+
+    -- carga solta: a declaração que já está no lote vira documento ligado ao lote
+    INSERT INTO customs_documents (id, tenant_id, facility_id, doc_type, number, direction, consignee_company_id, broker_company_id, regime,
+                                   presence_at, registered_at, cleared_at, created_at)
+    SELECT DISTINCT ON (l.customs_doc_type, l.customs_doc_number)
+           md5('ext-lot-' || l.customs_doc_type || l.customs_doc_number)::uuid, t, l.facility_id, l.customs_doc_type, l.customs_doc_number,
+           CASE WHEN l.customs_doc_type = 'DUE' THEN 'export' WHEN l.customs_doc_type = 'DTA' THEN 'transit' ELSE 'import' END,
+           l.client_company_id, CASE WHEN abs(hashtext(l.customs_doc_number)) % 2 = 0 THEN b1 ELSE b2 END, 'LCL',
+           least(now(), l.received_at + interval '3 hours'),
+           CASE WHEN l.received_at + interval '1 day' < now() THEN l.received_at + interval '1 day' END,
+           CASE WHEN l.status IN ('partially_out','out') AND l.received_at + interval '2 days' < now() THEN l.received_at + interval '2 days' END, l.received_at
+      FROM cargo_lots l
+     WHERE l.tenant_id = t AND l.customs_doc_type IN ('DI','DUIMP','DTA','DUE') AND l.customs_doc_number ~ '^[A-Za-z0-9./-]{3,40}$'
+       AND l.received_at IS NOT NULL
+    ON CONFLICT (tenant_id, doc_type, number) DO NOTHING;
+    INSERT INTO customs_document_units (tenant_id, document_id, cargo_lot_id, packages, gross_weight_kg)
+    SELECT t, d.id, l.id, NULLIF(l.packages_total, 0), NULLIF(l.gross_weight_kg, 0)
+      FROM cargo_lots l JOIN customs_documents d ON d.tenant_id = t AND d.doc_type = l.customs_doc_type AND d.number = l.customs_doc_number
+     WHERE l.tenant_id = t
+    ON CONFLICT (document_id, cargo_lot_id) WHERE cargo_lot_id IS NOT NULL DO NOTHING;
+END $ext$;

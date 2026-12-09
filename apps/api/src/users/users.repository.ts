@@ -32,7 +32,7 @@ const BASE = `
     FROM users u
     LEFT JOIN companies c ON c.id = u.company_id
     LEFT JOIN users ui ON ui.id = u.invited_by
-   WHERE u.deleted_at IS NULL AND u.user_type IN ('staff', 'carrier', 'customer')`;
+   WHERE u.deleted_at IS NULL AND u.user_type IN ('staff', 'carrier', 'customer', 'authority')`;
 
 const FILTER_SQL: Record<UserFilter, string> = {
   active: `status = 'active'`,

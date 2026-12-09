@@ -4,7 +4,7 @@ Agendamento de caminhões para terminais portuários, armazéns e pátios, em po
 
 | Pasta | O que é |
 |---|---|
-| `db/` | Migrações do PostgreSQL, **001 a 024**, aplicadas nesta ordem. |
+| `db/` | Migrações do PostgreSQL, **001 a 025**, aplicadas nesta ordem. |
 | `packages/shared` | Regras compartilhadas entre web, API e app: CNPJ, esquemas `zod` dos formulários e do login, e tipos. |
 | `packages/i18n` | Catálogos de texto `pt-BR`, `es` e `en` e o verificador `check.mjs`. |
 | `apps/api` | API NestJS 11. Login com sessão, permissões por perfil e isolamento por cliente (RLS). |
@@ -82,6 +82,24 @@ Requisitos para motoristas e Tarifas.
 - **API única:** `apps/api/src/catalog` monta validação, SQL, histórico e listas de opções a partir dessa descrição. Ela também confere se cada referência é do mesmo cliente (a chave estrangeira do banco não confere isso) e se a área escolhida pertence à instalação escolhida.
 - **Tela única:** `apps/web/src/features/catalog/CatalogScreen.tsx` desenha lista, abas, filtros, formulário e histórico a partir da mesma descrição.
 - **Textos:** ficam em `packages/i18n/catalog_texts.py`. `npm run check:i18n` falha se faltar o texto de algum campo, opção, aba ou dica nos 3 idiomas.
+
+### Portal externo: consultas (Consultas) e documentos aduaneiros (Cadastros › Documentos aduaneiros)
+
+Fases 0 e 1 do escopo dos perfis externos (o plano completo está no Whiteboard). Quem entra pelo menu **Consultas** (`partner.portal`):
+
+| Perfil (tipo da empresa) | Vê |
+|---|---|
+| Importador / exportador (`cargo_owner`) | a própria carga: documentos em que é o dono e contêineres desses documentos ou dos seus bookings |
+| Despachante (`customs_broker`) | documentos em que consta como despachante e os dos clientes que o autorizaram (vínculo vivo) |
+| Armador (`shipping_line`) | contêineres e navios da sua linha |
+| Receita Federal (`authority`) e equipe do terminal | tudo do recinto |
+| Agente de carga, operador logístico, TRA | por ora, navios e tabelas de apoio |
+
+- **Consultas (motor único):** deadline de navios, portos e TRAs, estoque de contêineres (importação/exportação), container tracking (linha do tempo: entrada, presença de carga, registro, averbação, desembaraço, agendamento, saída), monitoramento de carga, estoque do despachante (contêineres e carga solta), monitoramento de carreta (gate segurança, gate operações, tempo entre gates, permanência), agendamentos do recinto (Receita), relatórios de descarga e de contêiner, painel de performance e ocupação do terminal. Colunas e filtros ficam descritos uma vez em `packages/shared/src/external.ts` (`QUERY_DEFS`); o SQL de cada consulta em `apps/api/src/external/queries.ts`; o recorte por empresa em `scope.ts`. A pessoa escolhe as colunas (ficam guardadas no navegador), ordena e exporta CSV.
+- **Vínculos:** o importador/exportador autoriza (e revoga) despachantes pelo portal, com prazo opcional; o despachante vê quem o autorizou. Vínculo revogado ou fora do prazo deixa de dar acesso na hora. A equipe gerencia todos com `partner.manage`. Já existem os tipos "transportadora de vazios" (armador) e "transportadora do TRA" para as próximas fases.
+- **Documentos aduaneiros** (equipe, `customs.docs`): BL, HBL, CE, DI, DUIMP, DSI, DA, DTA, PCI, DU-E e CTAC, com dono, despachante, armador, navio, regime, canal, CIF, contêineres e lotes. As etapas (presença de carga, registro, averbação, desembaraço, entrega) são confirmadas aqui, em ordem e sem data futura, com histórico. **Ainda não há integração com Siscomex, Portal Único/CCT, Mercante ou SEFAZ**: o portal mostra o que o terminal confirmou.
+- **Notas fiscais:** as tabelas (`fiscal_invoices`, itens por NCM, chave de acesso conferida pelo dígito verificador) já existem; as telas entram na fase 2, junto com o agendamento completo.
+- **Usuários de demonstração:** `importador@`, `exportador@`, `despachante@`, `armador@` e `receita@docka.dev`, senha `Docka@2026!`. Usuários novos desses perfis são criados em Cadastros › Usuários (tipo Cliente ou Órgão público, com a empresa e o perfil correspondente).
 
 ### Mercadorias e tabela NCM (Cadastros › Mercadorias · Cadastros › Tabela NCM)
 

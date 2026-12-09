@@ -1,3 +1,4 @@
+import { replaceBookingLines } from '../bookings/booking-lines';
 import { HttpStatus } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { containerGroup } from '@docka/shared';
@@ -253,7 +254,6 @@ export class EdiEngine {
           WHERE id = $1`,
         [existing.id, visitId, c.shipperName],
       );
-      await this.db.query(`DELETE FROM booking_lines WHERE booking_id = $1`, [existing.id]);
     } else {
       id = (
         await this.db.query(
@@ -263,13 +263,16 @@ export class EdiEngine {
         )
       ).rows[0].id;
     }
-    for (const l of lines) {
-      await this.db.query(
-        `INSERT INTO booking_lines (tenant_id, booking_id, pod_unlocode, iso_type, cargo_kind, quantity, is_reefer, is_dangerous, imo_class, commodity)
-         VALUES (${TENANT}, $1, $2, $3, 'container', $4, $5, $6, $7, $8)`,
-        [id, l.pod, l.iso, l.qty, containerGroup(l.iso).endsWith('RF'), l.dangerous, l.dangerous ? l.imoClass : null, l.commodity],
-      );
-    }
+    // linhas novas no lugar das antigas, sem soltar contêineres e agendamentos já ligados
+    await replaceBookingLines(this.db, id!, async () => {
+      for (const l of lines) {
+        await this.db.query(
+          `INSERT INTO booking_lines (tenant_id, booking_id, pod_unlocode, iso_type, cargo_kind, quantity, is_reefer, is_dangerous, imo_class, commodity)
+           VALUES (${TENANT}, $1, $2, $3, 'container', $4, $5, $6, $7, $8)`,
+          [id, l.pod, l.iso, l.qty, containerGroup(l.iso).endsWith('RF'), l.dangerous, l.dangerous ? l.imoClass : null, l.commodity],
+        );
+      }
+    });
     const moved = existing && existing.vessel_visit_id !== visitId;
     return { ...out, action: existing ? 'update' : 'create', result: 'ok', bookingId: id!, visitId, summary: (out.summary ?? '') + (moved ? ' · rolagem' : '') };
   }

@@ -11,6 +11,9 @@ export const COMPANY_TYPES = [
   'cargo_owner',
   'freight_forwarder',
   'rail_operator',
+  'logistics_operator',
+  'bonded_terminal',
+  'authority',
 ] as const;
 export type CompanyType = (typeof COMPANY_TYPES)[number];
 

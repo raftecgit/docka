@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LOCALES, type Locale } from './companies';
 
-export const USER_TYPES = ['staff', 'carrier', 'customer'] as const;
+export const USER_TYPES = ['staff', 'carrier', 'customer', 'authority'] as const;
 export const USER_FILTERS = ['active', 'firstAccess', 'locked', 'disabled', 'all'] as const;
 export type UserType = (typeof USER_TYPES)[number];
 export type UserFilter = (typeof USER_FILTERS)[number];
@@ -36,7 +36,7 @@ const userBase = z.object({
 });
 
 const carrierNeedsCompany = (d: { userType?: UserType; companyId?: string | null }, ctx: z.RefinementCtx) => {
-  if (d.userType === 'carrier' && !d.companyId) ctx.addIssue({ code: 'custom', path: ['companyId'], message: 'users.companyRequired' });
+  if (d.userType !== 'staff' && d.userType !== undefined && !d.companyId) ctx.addIssue({ code: 'custom', path: ['companyId'], message: 'users.companyRequired' });
 };
 
 export const userRoleSchema = z.object({

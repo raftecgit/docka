@@ -1,3 +1,4 @@
+import { replaceBookingLines } from './booking-lines';
 import { HttpStatus } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import {
@@ -286,14 +287,15 @@ export class BookingsRepository {
   }
 
   private async saveLines(id: string, b: BookingInput) {
-    await this.db.query(`DELETE FROM booking_lines WHERE booking_id = $1`, [id]);
-    for (const l of b.lines) {
-      await this.db.query(
-        `INSERT INTO booking_lines (tenant_id, booking_id, pod_unlocode, iso_type, cargo_kind, quantity, is_reefer, is_dangerous, imo_class, commodity)
-         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, $1, $2, $3, 'container', $4, $5, $6, $7, $8)`,
-        [id, l.podUnlocode, l.isoType, l.quantity, containerGroup(l.isoType).endsWith('RF'), l.isDangerous, l.isDangerous ? l.imoClass : null, l.commodity],
-      );
-    }
+    await replaceBookingLines(this.db, id, async () => {
+      for (const l of b.lines) {
+        await this.db.query(
+          `INSERT INTO booking_lines (tenant_id, booking_id, pod_unlocode, iso_type, cargo_kind, quantity, is_reefer, is_dangerous, imo_class, commodity)
+           VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, $1, $2, $3, 'container', $4, $5, $6, $7, $8)`,
+          [id, l.podUnlocode, l.isoType, l.quantity, containerGroup(l.isoType).endsWith('RF'), l.isDangerous, l.isDangerous ? l.imoClass : null, l.commodity],
+        );
+      }
+    });
   }
 
   private duplicate(e: unknown): never {

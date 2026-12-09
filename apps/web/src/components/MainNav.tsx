@@ -9,6 +9,7 @@ import { Link, usePathname } from '@/i18n/navigation';
  */
 const NAV: { key: string; href: string | null; match?: string; perms: string[]; alt?: { perm: string; href: string }[] }[] = [
   { key: 'portal', href: '/portal', match: '/portal', perms: ['carrier.portal'] },
+  { key: 'external', href: '/consultas', match: '/consultas', perms: ['partner.portal'] },
   { key: 'dashboard', href: '/painel', match: '/painel', perms: ['dashboard.view'] },
   { key: 'slots', href: '/janelas/gate', match: '/janelas', perms: ['slots.view', 'vessels.view'], alt: [{ perm: 'slots.view', href: '/janelas/gate' }, { perm: 'vessels.view', href: '/janelas/navios' }] },
   { key: 'vessels', href: '/navios', match: '/navios', perms: ['bookings.view'] },
@@ -24,13 +25,14 @@ const NAV: { key: string; href: string | null; match?: string; perms: string[]; 
     key: 'registry',
     href: '/cadastros/empresas',
     match: '/cadastros',
-    perms: ['registry.view', 'users.manage', 'audit.view', 'security.manage', 'notifications.outbox'],
+    perms: ['registry.view', 'users.manage', 'audit.view', 'security.manage', 'notifications.outbox', 'customs.docs'],
     alt: [
       { perm: 'registry.view', href: '/cadastros/empresas' },
       { perm: 'users.manage', href: '/cadastros/usuarios' },
       { perm: 'audit.view', href: '/cadastros/logs' },
       { perm: 'security.manage', href: '/cadastros/politica-seguranca' },
       { perm: 'notifications.outbox', href: '/cadastros/caixa-de-saida' },
+      { perm: 'customs.docs', href: '/cadastros/documentos-aduaneiros' },
     ],
   },
   { key: 'reports', href: '/relatorios', match: '/relatorios', perms: ['reports.view'] },

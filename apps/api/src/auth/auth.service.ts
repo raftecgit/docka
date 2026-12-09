@@ -409,7 +409,7 @@ export class AuthService implements OnModuleInit {
                   AND t.created_at > now() - interval '15 minutes')::int AS recent
          FROM users u JOIN tenants t ON t.id = u.tenant_id AND t.active
         WHERE lower(u.email) = $1 AND u.deleted_at IS NULL AND u.status = 'active'
-          AND u.user_type IN ('staff', 'carrier', 'customer')`,
+          AND u.user_type IN ('staff', 'carrier', 'customer', 'authority')`,
       [email],
     );
     for (const u of rows) {
