@@ -38,6 +38,7 @@ import { MailService } from './notifications/mail';
 import { WebPushService } from './notifications/web-push';
 import { DriverController } from './driver/driver.controller';
 import { LayoutController } from './warehouse/layout.controller';
+import { NcmController } from './ncm/ncm.controller';
 import { DriverAuthService } from './driver/driver-auth.service';
 
 @Controller('health')
@@ -50,7 +51,7 @@ class HealthController {
 }
 
 @Module({
-  controllers: [HealthController, AuthController, CompaniesController, DriversController, VehiclesController, LogsController, UsersController, RolesController, FacilitiesController, CatalogController, SecurityPolicyController, VisitsController, SlotsController, AppointmentsController, GateController, DashboardController, VesselExportController, BookingsController, IntegrationsController, WarehouseController, VehicleYardController, LiquidBulkController, DryBulkController, RailController, PortalController, PortalUsersController, ReportsController, NotificationsController, DriverController, LayoutController],
+  controllers: [HealthController, AuthController, CompaniesController, DriversController, VehiclesController, LogsController, UsersController, RolesController, FacilitiesController, CatalogController, SecurityPolicyController, VisitsController, SlotsController, AppointmentsController, GateController, DashboardController, VesselExportController, BookingsController, IntegrationsController, WarehouseController, VehicleYardController, LiquidBulkController, DryBulkController, RailController, PortalController, PortalUsersController, ReportsController, NotificationsController, DriverController, LayoutController, NcmController],
   providers: [
     I18nService,
     TenantDb,

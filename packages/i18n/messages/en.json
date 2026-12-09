@@ -1624,7 +1624,9 @@
     "ncm": "NCM has 8 digits.",
     "un": "UN number has 4 digits.",
     "cidr": "Use the format 200.150.10.0/24 or a single IP.",
-    "time": "Invalid time (use HH:MM)."
+    "time": "Invalid time (use HH:MM).",
+    "ncmUnknown": "This NCM code is not in the official table.",
+    "ncmExpired": "This NCM code is no longer valid. Pick the current one."
   },
   "errors": {
     "generic": "Something went wrong. Please try again shortly.",
@@ -2125,6 +2127,9 @@
     },
     "notifications": {
       "outbox": "View the email outbox and resend"
+    },
+    "ncm": {
+      "import": "Import the official NCM table (Classif/Siscomex)"
     }
   },
   "facilities": {
@@ -2319,9 +2324,9 @@
       }
     },
     "products": {
-      "title": "Products",
-      "subtitle": "Liquid and dry bulk, breakbulk and vehicles, with NCM and dangerous goods data.",
-      "new": "New product",
+      "title": "Goods",
+      "subtitle": "What moves through the terminal: bulk, breakbulk, containers and vehicles, with the official NCM code, licences and dangerous goods data.",
+      "new": "New goods item",
       "fields": {
         "code": "Code",
         "name": "Name",
@@ -2331,13 +2336,22 @@
         "density20c": "Density at 20 °C",
         "unNumber": "UN number",
         "hazardClass": "Hazard class",
-        "active": "Active"
+        "active": "Active",
+        "description": "Trade description",
+        "ownerCompanyId": "Customer",
+        "needsCold": "Refrigerated cargo",
+        "tempMin": "Minimum temperature (°C)",
+        "tempMax": "Maximum temperature (°C)",
+        "licenses": "Licences"
       },
       "hints": {
-        "ncm": "Mercosur Common Nomenclature, 8 digits.",
+        "ncm": "Type the code or words (e.g. roasted coffee) and pick from the official NCM table.",
         "density20c": "Converts litres to kilograms on meter tickets.",
         "unNumber": "Dangerous goods only (e.g. 1203 gasoline).",
-        "hazardClass": "UN class (e.g. 3 flammable)."
+        "hazardClass": "UN class (e.g. 3 flammable).",
+        "description": "How the goods appear on the invoice and documents.",
+        "ownerCompanyId": "Empty: the item can be used for any customer.",
+        "licenses": "Agencies that must clear the goods, besides Customs."
       }
     },
     "qualitySpecs": {
@@ -2709,6 +2723,16 @@
       "UYU": "Uruguayan peso",
       "PYG": "Paraguayan guaraní",
       "CLP": "Chilean peso"
+    },
+    "license": {
+      "mapa": "MAPA (Agriculture)",
+      "anvisa": "Anvisa (Health)",
+      "exercito": "Army (controlled products)",
+      "ibama": "Ibama (Environment)",
+      "inmetro": "Inmetro",
+      "cnen": "CNEN (nuclear material)",
+      "policia_federal": "Federal Police (chemicals)",
+      "ancine": "Ancine"
     }
   },
   "security": {
@@ -5002,6 +5026,67 @@
       "tooMany": "The drawing exceeds 20,000 pallet positions.",
       "prefix": "Prefix: up to 12 letters, digits or hyphens (e.g. RUA-A-).",
       "dockCode": "Dock code: letters, digits and hyphens."
+    }
+  },
+  "ncm": {
+    "title": "NCM table",
+    "subtitle": "Mercosur Common Nomenclature, the same as the official Classif (Siscomex) table. Goods use these codes.",
+    "kpi": {
+      "leaves": "8-digit codes",
+      "total": "items in the table",
+      "expired": "no longer valid"
+    },
+    "last": "Last imported on {date} by {name}",
+    "never": "The table has not been imported yet.",
+    "howto": {
+      "title": "How to load the official table",
+      "step1": "Open Classif on the Siscomex Single Window (portalunico.siscomex.gov.br/classif).",
+      "step2": "Under Advanced functions › Generate NCM table, download the JSON file.",
+      "step3": "Here, click Import file and choose the downloaded JSON.",
+      "note": "CSV with Code and Description columns also works. Repeat when a new table comes out: codes that disappear are marked as no longer valid."
+    },
+    "import": {
+      "button": "Import file",
+      "busy": "Importing…",
+      "done": "NCM table imported: {total} items.",
+      "result": "{total} items read: {added} new, {changed} changed, {expired} no longer valid.",
+      "partial": "The file is not the full table: only its codes were updated and nothing was marked as no longer valid."
+    },
+    "issues": {
+      "title": "{n} goods items with an NCM code to review",
+      "unknown": "is not in the table",
+      "expired": "is no longer valid"
+    },
+    "search": "Search by code (0901.11) or words (roasted coffee)",
+    "pick": "Pick a chapter or code from the list.",
+    "path": "Code path",
+    "below": "Breakdown",
+    "expired": "expired",
+    "notInTable": "not in the table",
+    "levels": {
+      "chapter": "chapter",
+      "heading": "heading",
+      "subheading": "subheading",
+      "item": "item",
+      "subitem": "subitem"
+    },
+    "fields": {
+      "start": "Valid from",
+      "end": "Valid until",
+      "current": "in force",
+      "act": "Legal act",
+      "products": "Goods with this code"
+    },
+    "picker": {
+      "placeholder": "0901.11.10 or coffee",
+      "searching": "Searching…"
+    },
+    "errors": {
+      "notFound": "NCM code not found.",
+      "badJson": "The file is not valid JSON.",
+      "noRows": "No 8-digit NCM codes found in the file. Use the Classif JSON.",
+      "csvColumns": "The CSV needs Code and Description columns.",
+      "format": "Format not accepted. Download the JSON from Classif (Excel and PDF won't work)."
     }
   }
 }

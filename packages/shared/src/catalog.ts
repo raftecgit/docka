@@ -14,11 +14,15 @@ export type FieldType =
   | 'date'
   | 'datetime'
   | 'enum'
+  | 'multi' // vários valores de uma lista (text[] no banco)
   | 'ref' // referência a outro cadastro (lista de opções)
   | 'country' // ISO 3166 de 2 letras
   | 'url';
 
 /** Cadastros que podem ser escolhidos num campo de referência. */
+/** Anuências (órgãos que precisam liberar a mercadoria). */
+export const PRODUCT_LICENSES = ['mapa', 'anvisa', 'exercito', 'ibama', 'inmetro', 'cnen', 'policia_federal', 'ancine'] as const;
+
 export type RefKind = 'facilities' | 'facility_areas' | 'companies' | 'products' | 'wagon_types' | 'drivers' | 'vehicles' | 'storage_units' | 'vessels' | 'shipping_services' | 'quays' | 'operation_types';
 
 export interface FieldDef {
@@ -210,17 +214,24 @@ export const CATALOGS = {
     ],
   },
   products: {
+    // Mercadorias: o que passa pelo terminal, cada uma com o NCM da tabela oficial
     key: 'products', table: 'products', slug: 'produtos', group: 'cargo', ...managed(),
-    titleField: 'name', badgeField: 'code', search: ['code', 'name', 'ncm'], order: 'code', tabs: { field: 'cargoKind' },
+    titleField: 'name', badgeField: 'code', search: ['code', 'name', 'ncm', 'description'], order: 'code', tabs: { field: 'cargoKind' },
     fields: [
       { name: 'code', type: 'code', required: true, max: 20, list: true, immutable: true },
       { name: 'name', type: 'text', required: true, max: 120, list: true },
+      { name: 'ncm', type: 'text', max: 10, check: 'ncm', list: true, hint: true, wide: true },
       { name: 'cargoKind', type: 'enum', required: true, options: ['liquid_bulk', 'dry_bulk', 'breakbulk', 'vehicle', 'general_cargo'], enumKey: 'cargoKind', list: true },
       { name: 'defaultUom', type: 'enum', required: true, options: ['t', 'kg', 'm3', 'l', 'un', 'vol'], enumKey: 'uom', list: true },
-      { name: 'ncm', type: 'text', max: 10, check: 'ncm', list: true, hint: true },
+      { name: 'description', type: 'textarea', max: 1000, hint: true },
+      { name: 'ownerCompanyId', type: 'ref', ref: 'companies', refQuery: { type: 'cargo_owner' }, hint: true },
       { name: 'density20c', column: 'density_20c', type: 'decimal', min: 0.3, max: 3, scale: 4, showIf: { field: 'cargoKind', in: ['liquid_bulk'] }, hint: true },
       { name: 'unNumber', type: 'text', max: 4, check: 'un', hint: true },
       { name: 'hazardClass', type: 'text', max: 10, hint: true },
+      { name: 'needsCold', type: 'bool', default: false },
+      { name: 'tempMin', type: 'decimal', min: -60, max: 40, scale: 1, showIf: { field: 'needsCold', in: ['true'] } },
+      { name: 'tempMax', type: 'decimal', min: -60, max: 40, scale: 1, showIf: { field: 'needsCold', in: ['true'] } },
+      { name: 'licenses', type: 'multi', options: PRODUCT_LICENSES, enumKey: 'license', wide: true, hint: true },
       { name: 'active', type: 'bool', default: true, list: true },
     ],
   },
@@ -380,7 +391,8 @@ export function checkValue(check: FieldDef['check'], v: string): boolean {
       return sum % 10 === d[6];
     }
     case 'ncm':
-      return /^\d{8}$/.test(v.replace(/\D/g, '')) && v.replace(/\D/g, '').length === 8;
+      // aceita com ou sem pontos (0901.11.10); fora os pontos, só 8 dígitos
+      return /^[\d.\s]+$/.test(v) && v.replace(/\D/g, '').length === 8;
     case 'un':
       return /^\d{4}$/.test(v);
     case 'cidr':

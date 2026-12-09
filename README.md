@@ -4,7 +4,7 @@ Agendamento de caminhões para terminais portuários, armazéns e pátios, em po
 
 | Pasta | O que é |
 |---|---|
-| `db/` | Migrações do PostgreSQL, **001 a 023**, aplicadas nesta ordem. |
+| `db/` | Migrações do PostgreSQL, **001 a 024**, aplicadas nesta ordem. |
 | `packages/shared` | Regras compartilhadas entre web, API e app: CNPJ, esquemas `zod` dos formulários e do login, e tipos. |
 | `packages/i18n` | Catálogos de texto `pt-BR`, `es` e `en` e o verificador `check.mjs`. |
 | `apps/api` | API NestJS 11. Login com sessão, permissões por perfil e isolamento por cliente (RLS). |
@@ -74,7 +74,7 @@ Os cadastros ficam em **Cadastros**; as janelas do gate e a programação de nav
 
 ### Cadastros genéricos (16 cadastros, uma só engrenagem)
 
-Tipos de operação, Áreas e pistas, Posições/tanques/silos, Equipamentos, Lista de bloqueio, Navios, Produtos,
+Tipos de operação, Áreas e pistas, Posições/tanques/silos, Equipamentos, Lista de bloqueio, Navios, Mercadorias,
 Especificações de qualidade, Portos, Tipos de contêiner ISO, Tipos de vagão, Vagões, Locomotivas, Linhas férreas,
 Requisitos para motoristas e Tarifas.
 
@@ -82,6 +82,15 @@ Requisitos para motoristas e Tarifas.
 - **API única:** `apps/api/src/catalog` monta validação, SQL, histórico e listas de opções a partir dessa descrição. Ela também confere se cada referência é do mesmo cliente (a chave estrangeira do banco não confere isso) e se a área escolhida pertence à instalação escolhida.
 - **Tela única:** `apps/web/src/features/catalog/CatalogScreen.tsx` desenha lista, abas, filtros, formulário e histórico a partir da mesma descrição.
 - **Textos:** ficam em `packages/i18n/catalog_texts.py`. `npm run check:i18n` falha se faltar o texto de algum campo, opção, aba ou dica nos 3 idiomas.
+
+### Mercadorias e tabela NCM (Cadastros › Mercadorias · Cadastros › Tabela NCM)
+
+- **Tabela NCM:** a Nomenclatura Comum do Mercosul igual à tabela oficial do Classif (Siscomex), com capítulos, posições, subposições, itens e subitens, vigência e ato legal. É a mesma para todos os clientes do Docka e só muda pela importação. Consulta: `registry.view`; importar: `ncm.import` (perfil admin).
+  - **Carregar e atualizar:** no Classif (portalunico.siscomex.gov.br/classif), *Funções avançadas › Gerar tabela NCM*, baixe o **JSON** e use **Importar arquivo**. Também aceita CSV com as colunas Código e Descrição. Excel e PDF não.
+  - Arquivo com a tabela completa (5.000 subitens ou mais): o que sumiu dela fica marcado como **vencido** (continua guardado, porque mercadorias antigas apontam para ele). Arquivo parcial só atualiza os códigos que trouxe.
+  - Busca por código, com ou sem pontos (`0901.11`), ou por palavras sem acento (`cafe torrado`); navegação por níveis; quantas mercadorias usam cada código; lista das mercadorias com NCM que não existe ou venceu.
+- **Mercadorias** (antigo cadastro de produtos): NCM escolhido na tabela oficial (só subitem de 8 dígitos que vale; gravado só com os dígitos), descrição comercial, cliente dono (vazio = qualquer cliente), carga refrigerada com faixa de temperatura, anuências (MAPA, Anvisa, Exército, Ibama, Inmetro, CNEN, Polícia Federal, Ancine) e dados de carga perigosa. Um NCM que venceu não impede editar o resto da mercadoria; só aparece para revisar.
+- Enquanto a tabela não é importada, o NCM da mercadoria é conferido só pelo formato (8 dígitos).
 - **Novo cadastro simples:** acrescente a descrição em `catalog.ts`, os textos em `catalog_texts.py` e o item no menu (`RegistrySidebar.tsx`).
 - **Política de segurança** (Acesso e segurança › Política de segurança) tem tela própria:
   - Edita tamanho e regras de senha, histórico, validade, bloqueio por tentativas, duração da sessão e redes permitidas.

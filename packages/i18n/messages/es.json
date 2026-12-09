@@ -1624,7 +1624,9 @@
     "ncm": "El NCM tiene 8 dígitos.",
     "un": "El número ONU tiene 4 dígitos.",
     "cidr": "Use el formato 200.150.10.0/24 o una IP.",
-    "time": "Hora inválida (use HH:MM)."
+    "time": "Hora inválida (use HH:MM).",
+    "ncmUnknown": "Este NCM no existe en la tabla oficial.",
+    "ncmExpired": "Este NCM ya no está vigente. Elija el código actual."
   },
   "errors": {
     "generic": "No fue posible completar la operación. Intente de nuevo en unos instantes.",
@@ -2125,6 +2127,9 @@
     },
     "notifications": {
       "outbox": "Ver la bandeja de salida de correos y reenviar"
+    },
+    "ncm": {
+      "import": "Importar la tabla NCM oficial (Classif/Siscomex)"
     }
   },
   "facilities": {
@@ -2319,9 +2324,9 @@
       }
     },
     "products": {
-      "title": "Productos",
-      "subtitle": "Graneles líquidos y sólidos, carga general y vehículos, con NCM y datos de mercancías peligrosas.",
-      "new": "Nuevo producto",
+      "title": "Mercancías",
+      "subtitle": "Lo que pasa por la terminal: graneles, carga general, contenedores y vehículos, con el NCM de la tabla oficial, anuencias y datos de mercancías peligrosas.",
+      "new": "Nueva mercancía",
       "fields": {
         "code": "Código",
         "name": "Nombre",
@@ -2331,13 +2336,22 @@
         "density20c": "Densidad a 20 °C",
         "unNumber": "Número ONU",
         "hazardClass": "Clase de riesgo",
-        "active": "Activo"
+        "active": "Activo",
+        "description": "Descripción comercial",
+        "ownerCompanyId": "Cliente",
+        "needsCold": "Carga refrigerada",
+        "tempMin": "Temperatura mínima (°C)",
+        "tempMax": "Temperatura máxima (°C)",
+        "licenses": "Anuencias"
       },
       "hints": {
-        "ncm": "Nomenclatura Común del Mercosur, 8 dígitos.",
+        "ncm": "Escriba el código o palabras (ej.: café tostado) y elija en la tabla NCM oficial.",
         "density20c": "Convierte litros en kilos en los tickets de medición.",
         "unNumber": "Solo para mercancías peligrosas (ej.: 1203 gasolina).",
-        "hazardClass": "Clase ONU (ej.: 3 inflamable)."
+        "hazardClass": "Clase ONU (ej.: 3 inflamable).",
+        "description": "Cómo aparece la mercancía en la factura y en los documentos.",
+        "ownerCompanyId": "Vacío: la mercancía sirve para cualquier cliente.",
+        "licenses": "Organismos que deben liberar la mercancía, además de la Aduana."
       }
     },
     "qualitySpecs": {
@@ -2709,6 +2723,16 @@
       "UYU": "Peso uruguayo",
       "PYG": "Guaraní",
       "CLP": "Peso chileno"
+    },
+    "license": {
+      "mapa": "MAPA (Agricultura)",
+      "anvisa": "Anvisa (Salud)",
+      "exercito": "Ejército (productos controlados)",
+      "ibama": "Ibama (Medio ambiente)",
+      "inmetro": "Inmetro",
+      "cnen": "CNEN (material nuclear)",
+      "policia_federal": "Policía Federal (químicos)",
+      "ancine": "Ancine"
     }
   },
   "security": {
@@ -5002,6 +5026,67 @@
       "tooMany": "El dibujo supera 20.000 posiciones de pallet.",
       "prefix": "Prefijo: hasta 12 letras, números o guion (ej.: RUA-A-).",
       "dockCode": "Código del muelle: letras, números y guion."
+    }
+  },
+  "ncm": {
+    "title": "Tabla NCM",
+    "subtitle": "Nomenclatura Común del Mercosur, igual a la tabla oficial del Classif (Siscomex). Es la base del NCM de las mercancías.",
+    "kpi": {
+      "leaves": "códigos de 8 dígitos",
+      "total": "ítems en la tabla",
+      "expired": "ya no vigentes"
+    },
+    "last": "Última importación el {date} por {name}",
+    "never": "La tabla aún no se importó.",
+    "howto": {
+      "title": "Cómo cargar la tabla oficial",
+      "step1": "Abra el Classif en el Portal Único Siscomex (portalunico.siscomex.gov.br/classif).",
+      "step2": "En Funciones avanzadas › Generar tabla NCM, descargue el archivo JSON.",
+      "step3": "Aquí, haga clic en Importar archivo y elija el JSON descargado.",
+      "note": "También acepta CSV con las columnas Código y Descripción. Repita cuando salga una tabla nueva: los códigos que desaparezcan quedan como vencidos."
+    },
+    "import": {
+      "button": "Importar archivo",
+      "busy": "Importando…",
+      "done": "Tabla NCM importada: {total} ítems.",
+      "result": "{total} ítems leídos: {added} nuevos, {changed} modificados, {expired} ya no vigentes.",
+      "partial": "El archivo no es la tabla completa: solo se actualizaron sus códigos, nada se marcó como vencido."
+    },
+    "issues": {
+      "title": "{n} mercancías con NCM para revisar",
+      "unknown": "no existe en la tabla",
+      "expired": "ya no está vigente"
+    },
+    "search": "Buscar por código (0901.11) o palabras (café tostado)",
+    "pick": "Elija un capítulo o código en la lista.",
+    "path": "Ruta del código",
+    "below": "Desdoblamientos",
+    "expired": "vencido",
+    "notInTable": "fuera de la tabla",
+    "levels": {
+      "chapter": "capítulo",
+      "heading": "partida",
+      "subheading": "subpartida",
+      "item": "ítem",
+      "subitem": "subítem"
+    },
+    "fields": {
+      "start": "Vigente desde",
+      "end": "Vigente hasta",
+      "current": "vigente",
+      "act": "Acto legal",
+      "products": "Mercancías con este código"
+    },
+    "picker": {
+      "placeholder": "0901.11.10 o café",
+      "searching": "Buscando…"
+    },
+    "errors": {
+      "notFound": "Código NCM no encontrado.",
+      "badJson": "El archivo no es un JSON válido.",
+      "noRows": "No encontré códigos NCM de 8 dígitos en el archivo. Use el JSON del Classif.",
+      "csvColumns": "El CSV necesita las columnas Código y Descripción.",
+      "format": "Formato no aceptado. Descargue el JSON en el Classif (Excel y PDF no sirven)."
     }
   }
 }

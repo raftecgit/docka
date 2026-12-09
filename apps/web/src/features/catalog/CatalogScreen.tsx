@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import {
+  formatNcm,
   CATALOGS,
   type CatalogDef,
   type CatalogKey,
@@ -13,6 +14,7 @@ import {
   type HistoryEntry,
   type RefOption,
 } from '@docka/shared';
+import NcmPicker from '@/features/ncm/NcmPicker';
 import { ApiFailure, apiRequest } from '@/lib/api';
 import HistoryList from '@/components/registry/HistoryList';
 import Pager from '@/components/registry/Pager';
@@ -55,6 +57,13 @@ function toApi(def: CatalogDef, form: FormValues, initial: FormValues | null): R
   return body;
 }
 
+/** Caminho NCM curto para a lista: posição › subitem ("Café, mesmo torrado… › Em grão"). */
+const shortNcm = (full: string | null | undefined) => {
+  if (!full) return null;
+  const parts = full.split(' › ');
+  return parts.length > 2 ? `${parts[1]} › ${parts[parts.length - 1]}` : full;
+};
+
 const visible = (f: FieldDef, form: FormValues) => !f.showIf || f.showIf.in.includes(String(form[f.showIf.field] ?? ''));
 
 /** Cor do selo de situação. */
@@ -74,9 +83,14 @@ export function useCatalogText(def: CatalogDef) {
   const enumLabel = (f: FieldDef, v: string) => (f.enumKey && t.has(`enums.${f.enumKey}.${v}`) ? t(`enums.${f.enumKey}.${v}`) : v);
   const show = (f: FieldDef, v: unknown, label?: string | null): string => {
     if (v === null || v === undefined || v === '') return f.type === 'ref' && f.name === 'facilityId' ? t('catalog.common.allFacilities') : '—';
+    if (f.check === 'ncm') return formatNcm(String(v));
     switch (f.type) {
       case 'enum':
         return enumLabel(f, String(v));
+      case 'multi': {
+        const list = Array.isArray(v) ? v : String(v).split(',').filter(Boolean);
+        return list.length ? list.map((x) => enumLabel(f, String(x))).join(', ') : '—';
+      }
       case 'bool':
         return t(v ? 'common.yesShort' : 'common.noShort');
       case 'ref':
@@ -140,6 +154,19 @@ export default function CatalogScreen({ catalog, canManage }: { catalog: Catalog
     setForm(toForm(def, r.values));
     setInitial(toForm(def, r.values));
   };
+  // link direto para um registro (ex.: /cadastros/produtos?id=… vindo da tabela NCM)
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('id');
+    if (!id) return;
+    apiRequest<CatalogRecord>(locale, `/catalog/${def.key}/${id}`)
+      .then((r) => {
+        setSelectedId(r.id);
+        load(r);
+      })
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [def.key]);
+
   const select = async (r: CatalogRecord) => {
     if (r.id === selectedId || !confirmDiscard(dirty, t('common.unsavedChanges'))) return;
     setCreating(false);
@@ -276,6 +303,13 @@ export default function CatalogScreen({ catalog, canManage }: { catalog: Catalog
                             <span className={`badge badge--${STATUS_TONE[String(r.values[f.name])] ?? 'suspended'}`}>{text}</span>
                           ) : f.type === 'bool' ? (
                             r.values[f.name] ? '✓' : <span className="muted">—</span>
+                          ) : f.check === 'ncm' && r.values[f.name] ? (
+                            <span className="ncm-cell">
+                              <b className="mono">{text}</b>
+                              <small className="muted clamp" title={r.labels[f.name] ?? undefined}>
+                                {shortNcm(r.labels[f.name]) ?? t('ncm.notInTable')}
+                              </small>
+                            </span>
                           ) : i === 0 ? (
                             <span className="strong">{text}</span>
                           ) : (
@@ -440,10 +474,38 @@ function FieldInput({
         />
       );
       break;
+    case 'multi': {
+      const set = new Set(String(value).split(',').filter(Boolean));
+      input = (
+        <div className={`check-grid${error ? ' check-grid--error' : ''}`} role="group">
+          {f.options!.map((o) => (
+            <label key={o} className="check small">
+              <input
+                type="checkbox"
+                checked={set.has(o)}
+                disabled={locked}
+                onChange={(e) => {
+                  const next = new Set(set);
+                  if (e.target.checked) next.add(o);
+                  else next.delete(o);
+                  onChange(f.options!.filter((x) => next.has(x)).join(','));
+                }}
+              />
+              {enumLabel(f, o)}
+            </label>
+          ))}
+        </div>
+      );
+      break;
+    }
     case 'textarea':
       input = <textarea className={cls} rows={f.max && f.max > 1000 ? 8 : 3} maxLength={f.max} value={String(value)} disabled={locked} onChange={(e) => onChange(e.target.value)} />;
       break;
     default: {
+      if (f.check === 'ncm') {
+        input = <NcmPicker value={String(value)} label={record?.labels[f.name] ?? null} disabled={locked} className={cls} onChange={onChange} />;
+        break;
+      }
       const type = f.type === 'date' ? 'date' : f.type === 'datetime' ? 'datetime-local' : f.type === 'url' ? 'url' : 'text';
       const numeric = f.type === 'int' || f.type === 'decimal';
       input = (

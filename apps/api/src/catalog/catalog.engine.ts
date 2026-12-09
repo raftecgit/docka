@@ -30,7 +30,9 @@ function fieldSchema(f: FieldDef): z.ZodTypeAny {
     case 'url': {
       let s = z.string({ invalid_type_error: req, required_error: req }).trim().min(1, req).max(f.max ?? 500, 'validation.tooLong');
       if (f.type === 'url') s = s.regex(/^https:\/\/\S+$/i, 'validation.url');
-      const base = f.check ? s.refine((v) => checkValue(f.check, v), `validation.${f.check}`) : s;
+      const checked = f.check ? s.refine((v) => checkValue(f.check, v), `validation.${f.check}`) : s;
+      // NCM é gravado só com os dígitos (0901.11.10 → 09011110)
+      const base = f.check === 'ncm' ? checked.transform((v) => v.replace(/\D/g, '')) : checked;
       return z.preprocess((v) => (typeof v === 'string' ? v.trim() : v), opt(base));
     }
     case 'code':
@@ -59,6 +61,12 @@ function fieldSchema(f: FieldDef): z.ZodTypeAny {
       return opt(z.enum(f.options as [string, ...string[]], { errorMap: () => ({ message: req }) }));
     case 'ref':
       return opt(z.string().uuid(req));
+    case 'multi':
+      // lista ou texto separado por vírgula; vazio = nenhum
+      return z.preprocess(
+        (v) => (v === null || v === undefined || v === '' ? [] : typeof v === 'string' ? v.split(',').map((x) => x.trim()).filter(Boolean) : v),
+        z.array(z.enum(f.options as [string, ...string[]], { errorMap: () => ({ message: 'validation.required' }) })).max(f.options!.length).transform((a) => [...new Set(a)]),
+      );
   }
 }
 
@@ -121,6 +129,8 @@ function selectSql(def: CatalogDef): string {
       const r = REF[f.ref!];
       return `(SELECT ${r.label('x')} FROM ${r.table} x WHERE x.id = ${expr(f)}) AS "label:${f.name}"`;
     });
+  // NCM: o texto da tabela oficial vai junto, como rótulo
+  for (const f of stored.filter((x) => x.check === 'ncm')) labels.push(`(SELECT n.full_text FROM ncm_codes n WHERE n.code = ${expr(f)}) AS "label:${f.name}"`);
   const id = def.global ? `${expr(def.fields[0])} AS id` : 't.id';
   return `SELECT ${[id, ...cols, ...labels].join(', ')} FROM ${def.table} t`;
 }
@@ -134,7 +144,7 @@ function toRecord(def: CatalogDef, row: Record<string, any>): CatalogRecord {
     if (v instanceof Date) v = v.toISOString();
     if ((f.type === 'decimal' || f.type === 'int') && v !== null && v !== undefined) v = Number(v);
     values[f.name] = v ?? null;
-    if (f.type === 'ref') labels[f.name] = row[`label:${f.name}`] ?? null;
+    if (f.type === 'ref' || f.check === 'ncm') labels[f.name] = row[`label:${f.name}`] ?? null;
   }
   // campo de seleção virtual (ex.: tipo do alvo do bloqueio) a partir do campo preenchido
   if (def.oneOf) {
@@ -233,6 +243,27 @@ export class CatalogEngine {
     if (Object.keys(fields).length) throw new AppError('errors.validation', HttpStatus.BAD_REQUEST, fields);
   }
 
+  /**
+   * NCM informado (ou trocado) tem de ser um subitem da tabela oficial que ainda vale.
+   * Enquanto a tabela não foi importada, vale só o formato (8 dígitos).
+   */
+  private async checkNcm(values: Record<string, unknown>) {
+    const fields: Record<string, string> = {};
+    for (const f of this.def.fields) {
+      if (f.check !== 'ncm' || blank(values[f.name])) continue;
+      const r = await this.db.query(
+        `SELECT (SELECT count(*) FROM ncm_codes WHERE level = 8)::int AS loaded,
+                n.end_date IS NOT NULL AND n.end_date < current_date AS expired, n.code IS NOT NULL AS found
+           FROM (SELECT 1) x LEFT JOIN ncm_codes n ON n.code = $1 AND n.level = 8`,
+        [values[f.name]],
+      );
+      const row = r.rows[0];
+      if (row.loaded > 0 && !row.found) fields[f.name] = 'validation.ncmUnknown';
+      else if (row.expired) fields[f.name] = 'validation.ncmExpired';
+    }
+    if (Object.keys(fields).length) throw new AppError('errors.validation', HttpStatus.BAD_REQUEST, fields);
+  }
+
   /** Alvo do bloqueio etc.: só o campo do tipo escolhido fica preenchido. */
   private applyOneOf(values: Record<string, unknown>, current?: CatalogRecord) {
     const one = this.def.oneOf;
@@ -262,6 +293,7 @@ export class CatalogEngine {
     for (const f of def.fields) if (values[f.name] === undefined && f.default !== undefined) values[f.name] = f.default;
     this.applyOneOf(values);
     await this.checkRefs(values);
+    await this.checkNcm(values);
     const { plain, json } = this.columns(values);
     const cols = ['tenant_id'];
     const ph = [`NULLIF(current_setting('app.tenant_id', true), '')::uuid`];
@@ -297,6 +329,8 @@ export class CatalogEngine {
     }
     if (def.oneOf) delete values[def.oneOf.selector];
     await this.checkRefs({ ...current.values, ...values });
+    // só o NCM que mudou: um código que venceu não impede editar o resto da mercadoria
+    await this.checkNcm(Object.fromEntries(Object.entries(values).filter(([k, v]) => String(v ?? '') !== String(current.values[k] ?? ''))));
     const { plain, json } = this.columns(values);
     const sets: string[] = [];
     const params: unknown[] = [id];
