@@ -6,8 +6,8 @@ export const USER_FILTERS = ['active', 'firstAccess', 'locked', 'disabled', 'all
 export type UserType = (typeof USER_TYPES)[number];
 export type UserFilter = (typeof USER_FILTERS)[number];
 
-/** Permissões de acesso externo (portal da transportadora, app do motorista): podem ser dadas por quem administra usuários. */
-export const LOW_RISK_PERMISSIONS: readonly string[] = ['carrier.portal', 'carrier.users', 'driver.app'];
+/** Permissões de acesso externo (portal da transportadora, app do motorista, pedidos do SAV feitos pela própria empresa): podem ser dadas por quem administra usuários. */
+export const LOW_RISK_PERMISSIONS: readonly string[] = ['carrier.portal', 'carrier.users', 'driver.app', 'sav.registration', 'sav.averbacao'];
 
 const userBase = z.object({
   name: z.string().trim().min(3, 'validation.required').max(120, 'validation.tooLong'),

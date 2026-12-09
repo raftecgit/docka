@@ -1775,3 +1775,103 @@ BEGIN
      WHERE l.tenant_id = t
     ON CONFLICT (document_id, cargo_lot_id) WHERE cargo_lot_id IS NOT NULL DO NOTHING;
 END $ext$;
+
+-- ---------------------------------------------------------------------
+-- SAV completo (migração 026): janelas das operações novas, booking de carga solta,
+-- notas fiscais, registros eletrônicos da Rodolog (um liberado, um aguardando) e averbações
+-- ---------------------------------------------------------------------
+INSERT INTO slot_templates (id, tenant_id, facility_id, operation_type_id, weekdays, start_time, end_time, slot_minutes, capacity, priority_reserved, valid_from)
+SELECT x.id::uuid, '11111111-1111-1111-1111-111111111111', 'f1111111-0000-0000-0000-000000000001', o.id, '{1,2,3,4,5,6}', x.st::time, x.en::time, 60, x.cap, 0, current_date - 30
+  FROM (VALUES ('51000000-0000-0000-0000-000000000011', 'IMP_FULL_IN',   '06:00', '22:00', 8),
+               ('51000000-0000-0000-0000-000000000012', 'SCAN_WEIGH',    '07:00', '19:00', 4),
+               ('51000000-0000-0000-0000-000000000013', 'EMPTY_RELEASE', '06:00', '22:00', 8),
+               ('51000000-0000-0000-0000-000000000014', 'BREAKBULK_OUT', '12:00', '18:00', 6)) AS x(id, code, st, en, cap)
+  JOIN operation_types o ON o.code = x.code AND o.tenant_id = '11111111-1111-1111-1111-111111111111'
+ON CONFLICT (id) DO NOTHING;
+SELECT * FROM sync_time_slots('f1111111-0000-0000-0000-000000000001', current_date, current_date + 30);
+
+DO $sav$
+DECLARE
+    t   uuid := '11111111-1111-1111-1111-111111111111';
+    f   uuid := 'f1111111-0000-0000-0000-000000000001';
+    rod uuid;
+    planalto uuid;
+    broker uuid := md5('ext-broker-1')::uuid;
+    visit uuid; line uuid; d1 record; d2 record; ex record;
+    k text; s int; dv int;
+BEGIN
+    PERFORM set_config('app.tenant_id', t::text, true);
+    SELECT id INTO planalto FROM companies WHERE tenant_id = t AND company_type = 'cargo_owner' AND cnpj = '40005606000134';
+    SELECT id INTO rod FROM companies WHERE tenant_id = t AND company_type = 'trucking' AND cnpj = '45120378000167';
+
+    -- booking de carga solta do Café Planalto (ova via armazém), num navio que ainda vai atracar
+    SELECT v.id, v.shipping_line_id INTO visit, line FROM vessel_visits v
+     WHERE v.tenant_id = t AND v.facility_id = f AND v.phase IN ('created','inbound') AND v.shipping_line_id IS NOT NULL ORDER BY v.eta LIMIT 1;
+    IF visit IS NOT NULL THEN
+        INSERT INTO bookings (id, tenant_id, vessel_visit_id, shipping_line_id, booking_number, shipper_company_id, status, source, purpose, category, reference,
+                              stuffing_planned_at, pod_unlocode, fnd_unlocode, billing_cnpj, billing_name, created_by_company_id)
+        VALUES (md5('sav-bk-1')::uuid, t, visit, line, 'CSPLA0001', planalto, 'active', 'portal', 'via_warehouse', 'normal', 'Pedido 4471 – café verde',
+                now() + interval '2 days', 'NLRTM', 'DEHAM', '40005606000134', 'Café Planalto Exportadora Ltda.', planalto)
+        ON CONFLICT (id) DO NOTHING;
+        INSERT INTO booking_lines (id, tenant_id, booking_id, pod_unlocode, iso_type, cargo_kind, quantity, is_reefer, is_dangerous)
+        VALUES (md5('sav-bk-1-l1')::uuid, t, md5('sav-bk-1')::uuid, 'NLRTM', '22G1', 'container', 3, false, false)
+        ON CONFLICT (id) DO NOTHING;
+        -- NF de exportação da carga solta, com chave de acesso válida (dígito verificador calculado)
+        k := '35' || to_char(current_date, 'YYMM') || '40005606000134' || '55' || '001' || lpad('4471', 9, '0') || '1' || '00004471';
+        s := 0;
+        FOR i IN 0..42 LOOP s := s + substr(k, 43 - i, 1)::int * (2 + (i % 8)); END LOOP;
+        dv := 11 - (s % 11); IF dv >= 10 THEN dv := 0; END IF;
+        INSERT INTO fiscal_invoices (id, tenant_id, facility_id, purpose, access_key, number, series, issued_on, cfop, issuer_cnpj, issuer_name, company_id,
+                                     booking_number, vessel_visit_id, total_value, created_by_company_id)
+        VALUES (md5('sav-nf-1')::uuid, t, f, 'export_breakbulk', k || dv, 4471, 1, current_date - 1, '7101', '40005606000134', 'Café Planalto Exportadora Ltda.', planalto,
+                'CSPLA0001', visit, 412800, planalto)
+        ON CONFLICT (id) DO NOTHING;
+        INSERT INTO fiscal_invoice_items (id, tenant_id, invoice_id, line, ncm, description, quantity, packaging, marks, gross_weight_kg, net_weight_kg)
+        VALUES (md5('sav-nf-1-i1')::uuid, t, md5('sav-nf-1')::uuid, 1, '09011110', 'Café verde em grão, arábica, sacas de 60 kg', 640, 'Saca', 'PLA-4471', 38720, 38400)
+        ON CONFLICT (id) DO NOTHING;
+    END IF;
+
+    -- registros eletrônicos da Rodolog: um já liberado (todos os documentos OK) e um aguardando a conferência
+    SELECT d.doc_type, d.number, d.id, min(u.container_number) AS ctr INTO d1 FROM customs_documents d JOIN customs_document_units u ON u.document_id = d.parent_id
+      JOIN yard_inventory y ON y.container_number = u.container_number AND y.departed_at IS NULL AND container_number_ok(y.container_number)
+     WHERE d.tenant_id = t AND d.doc_type = 'DI' GROUP BY d.doc_type, d.number, d.id ORDER BY d.number LIMIT 1;
+    SELECT d.doc_type, d.number, d.id, min(u.container_number) AS ctr INTO d2 FROM customs_documents d JOIN customs_document_units u ON u.document_id = d.parent_id
+      JOIN yard_inventory y ON y.container_number = u.container_number AND y.departed_at IS NULL AND container_number_ok(y.container_number)
+     WHERE d.tenant_id = t AND d.doc_type = 'DI' AND d.number > d1.number GROUP BY d.doc_type, d.number, d.id ORDER BY d.number LIMIT 1;
+    IF d1.id IS NOT NULL THEN
+        UPDATE customs_documents SET cleared_at = COALESCE(cleared_at, now() - interval '3 hours'), registered_at = COALESCE(registered_at, now() - interval '1 day') WHERE id = d1.id;
+        INSERT INTO electronic_registrations (id, tenant_id, facility_id, number, kind, status, carrier_company_id, customs_document_id, doc_type, doc_number,
+              vehicle_id, truck_config, driver_id, ctrc_number, ctrc_date, ctrc_series, transport_nf, containers, container_numbers, flags, released_at)
+        VALUES (md5('sav-re-1')::uuid, t, f, 'RE-900001', 'import_container', 'released', rod, d1.id, d1.doc_type, d1.number,
+                'e0000000-0000-0000-0000-000000000011', 'bug1', 'd0000000-0000-0000-0000-000000000007', '88412', current_date, '1',
+                jsonb_build_object('number', 15521, 'series', 1, 'issuedOn', current_date::text, 'cfop', '5353', 'ipiValue', 0, 'icmsValue', 312.4, 'totalValue', 2603.5),
+                jsonb_build_array(jsonb_build_object('number', d1.ctr, 'seals', jsonb_build_array(jsonb_build_object('code', 'ML-' || right(d1.ctr, 6), 'type', 'armador')))),
+                ARRAY[d1.ctr], '{"nf":"ok","bl":"ok","ex":"ok","icms":"ok","di":"ok","ad":"ok","sc":"ok","cpf":"ok","val":"ok"}', now() - interval '2 hours')
+        ON CONFLICT (id) DO NOTHING;
+    END IF;
+    IF d2.id IS NOT NULL THEN
+        INSERT INTO electronic_registrations (id, tenant_id, facility_id, number, kind, status, carrier_company_id, customs_document_id, doc_type, doc_number,
+              vehicle_id, truck_config, driver_id, ctrc_number, ctrc_date, containers, container_numbers, flags, flag_notes)
+        VALUES (md5('sav-re-2')::uuid, t, f, 'RE-900002', 'import_container', 'pending', rod, d2.id, d2.doc_type, d2.number,
+                'e0000000-0000-0000-0000-000000000021', 'bug1', 'd0000000-0000-0000-0000-000000000009', '88415', current_date,
+                jsonb_build_array(jsonb_build_object('number', d2.ctr, 'seals', '[]'::jsonb)), ARRAY[d2.ctr],
+                '{"nf":"ok","bl":"ok","cpf":"ok","di":"nok"}', 'DI ainda sem desembaraço')
+        ON CONFLICT (id) DO NOTHING;
+    END IF;
+
+    -- averbações pedidas pela Santos Despachos: uma aguardando o terminal, uma com divergência
+    SELECT d.number AS bl, min(u.container_number) AS ctr, c.cnpj, c.legal_name INTO ex FROM customs_documents d JOIN customs_document_units u ON u.document_id = d.id
+      JOIN companies c ON c.id = d.consignee_company_id
+     WHERE d.tenant_id = t AND d.doc_type = 'BL' AND c.cnpj = '40005310000113'
+       AND NOT EXISTS (SELECT 1 FROM customs_documents x WHERE x.parent_id = d.id) GROUP BY d.number, c.cnpj, c.legal_name ORDER BY d.number LIMIT 1;
+    IF ex.bl IS NOT NULL THEN
+        INSERT INTO averbacao_requests (id, tenant_id, facility_id, number, kind, status, requester_company_id, presence_ref, importer_cnpj, importer_name, doc_type, doc_number,
+                                        reference, cleared_on, icms_linked, containers, created_at)
+        VALUES (md5('sav-av-1')::uuid, t, f, 'AV-900001', 'declaration', 'requested', broker, '0826' || right(ex.bl, 8), ex.cnpj, ex.legal_name, 'DI', '26/7700001-1',
+                'Ref. cliente IA-2291', current_date, true, ARRAY[ex.ctr], now() - interval '40 minutes'),
+               (md5('sav-av-2')::uuid, t, f, 'AV-900002', 'declaration', 'divergent', broker, NULL, ex.cnpj, ex.legal_name, 'DUIMP', '26BR7700002-2',
+                NULL, current_date, false, '{}', now() - interval '3 hours')
+        ON CONFLICT (id) DO NOTHING;
+        UPDATE averbacao_requests SET decision_notes = 'Número da DUIMP não confere com o Siscomex. Corrija e peça de novo.' WHERE id = md5('sav-av-2')::uuid AND decision_notes IS NULL;
+    END IF;
+END $sav$;

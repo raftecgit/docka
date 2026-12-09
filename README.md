@@ -98,8 +98,28 @@ Fases 0 e 1 do escopo dos perfis externos (o plano completo está no Whiteboard)
 - **Consultas (motor único):** deadline de navios, portos e TRAs, estoque de contêineres (importação/exportação), container tracking (linha do tempo: entrada, presença de carga, registro, averbação, desembaraço, agendamento, saída), monitoramento de carga, estoque do despachante (contêineres e carga solta), monitoramento de carreta (gate segurança, gate operações, tempo entre gates, permanência), agendamentos do recinto (Receita), relatórios de descarga e de contêiner, painel de performance e ocupação do terminal. Colunas e filtros ficam descritos uma vez em `packages/shared/src/external.ts` (`QUERY_DEFS`); o SQL de cada consulta em `apps/api/src/external/queries.ts`; o recorte por empresa em `scope.ts`. A pessoa escolhe as colunas (ficam guardadas no navegador), ordena e exporta CSV.
 - **Vínculos:** o importador/exportador autoriza (e revoga) despachantes pelo portal, com prazo opcional; o despachante vê quem o autorizou. Vínculo revogado ou fora do prazo deixa de dar acesso na hora. A equipe gerencia todos com `partner.manage`. Já existem os tipos "transportadora de vazios" (armador) e "transportadora do TRA" para as próximas fases.
 - **Documentos aduaneiros** (equipe, `customs.docs`): BL, HBL, CE, DI, DUIMP, DSI, DA, DTA, PCI, DU-E e CTAC, com dono, despachante, armador, navio, regime, canal, CIF, contêineres e lotes. As etapas (presença de carga, registro, averbação, desembaraço, entrega) são confirmadas aqui, em ordem e sem data futura, com histórico. **Ainda não há integração com Siscomex, Portal Único/CCT, Mercante ou SEFAZ**: o portal mostra o que o terminal confirmou.
-- **Notas fiscais:** as tabelas (`fiscal_invoices`, itens por NCM, chave de acesso conferida pelo dígito verificador) já existem; as telas entram na fase 2, junto com o agendamento completo.
+- **Notas fiscais:** ficam no SAV (fase 2, abaixo).
 - **Usuários de demonstração:** `importador@`, `exportador@`, `despachante@`, `armador@` e `receita@docka.dev`, senha `Docka@2026!`. Usuários novos desses perfis são criados em Cadastros › Usuários (tipo Cliente ou Órgão público, com a empresa e o perfil correspondente).
+
+### SAV: as 26 operações, registro eletrônico, notas fiscais e averbação (menu SAV)
+
+Fase 2 do escopo (migração `026_sav_completo.sql`). O SAV é o agendamento do Docka: o menu **SAV** reúne os passos que precisam acontecer **antes** de agendar, e o agendamento continua em Agendamentos (equipe) ou Minha transportadora.
+
+| Tela | Quem usa (permissão) | O que faz |
+|---|---|---|
+| As 26 operações | todos com SAV | D01–D13 (entrega no porto) e P01–P13 (retirada): chave, passos obrigatórios e caminho no terminal |
+| Registro eletrônico | transportadora (`sav.registration`) | contêiner importação (DI/DUIMP/DSI/DA), cabotagem (CTAC), DTA, DDC e carga solta: documento já cadastrado no terminal, até 2 contêineres (2 só com carreta de 2 bugs), lacres, placa, reboque, motorista, CTRC e NF de transporte |
+| Notas fiscais | exportador, despachante, operador logístico, transportadora (`sav.nf`) | NF de contêiner de exportação, de carga solta (itens por NCM) e de cabotagem (com termo de ciência). A chave de acesso é conferida pelo dígito verificador e preenche número, série e CNPJ; dá para ler o código de barras pela câmera onde o navegador permite |
+| Booking de carga solta | exportador, despachante (`sav.booking`) | finalidade (ova direta, via armazém, break bulk, ferrovia, roll trailer, ova no exportador), booking mãe/filho, navio, POD/FND, contêineres por tipo, IMO/ONU; a situação (sem NF, com NF, ova…) é calculada |
+| Averbação | despachante (declaração, cabotagem, PCI) e transportadora (só PCI) (`sav.averbacao`) | pedido ao terminal; o PCI traz os contêineres dos CEs informados |
+| Liberação documental | equipe (`sav.release`) | confere cada documento do registro (OK/NOK); com todos OK o registro fica **liberado para agendamento**. Decide as averbações: averbar (grava a averbação no documento aduaneiro e libera para a transportadora), divergência ou negar (pedem motivo) |
+
+- **No agendamento:** o formulário tem o campo *Operação do SAV*. Escolhida a operação, o Docka confere a chave (contêiner, booking, documento do tipo certo ou navio) e os passos: sem registro/NF/booking/averbação o agendamento é recusado; com o registro ou a averbação ainda aguardando o terminal, o agendamento fica **pendente de liberação** e é confirmado sozinho quando o terminal libera (e volta a pendente se um documento virar NOK).
+- Registro agendado fica preso ao agendamento; cancelar o agendamento devolve o registro para liberado/aguardando. *Entre gates* e *concluído* vêm da visita do caminhão.
+- Tipos de operação novos: `IMP_FULL_IN` (retorno de contêiner/DTA), `SCAN_WEIGH` (pesagem scanner) e `EMPTY_RELEASE` (vazios armador, cross docking, desova), com janelas na demonstração.
+- **Notas fiscais e faturamento:** o Docka não emite nota. As notas de serviço do terminal continuam no sistema de billing; o portal só vai consultá-las (base de consulta, próxima etapa).
+- **Ainda não há integração com Siscomex, Portal Único/CCT, Mercante ou SEFAZ** (combinado para a próxima fase): a conferência OK/NOK é feita pela equipe do terminal.
+- Demonstração: registros RE-900001 (liberado) e RE-900002 (aguardando, DI NOK) da Rodolog, booking CSPLA0001 com a NF 4471 do Café Planalto, averbações AV-900001 (aguardando) e AV-900002 (divergência) da Santos Despachos.
 
 ### Mercadorias e tabela NCM (Cadastros › Mercadorias · Cadastros › Tabela NCM)
 

@@ -1,3 +1,4 @@
+import { savChecks } from '../sav/sav-checks';
 import { HttpStatus } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import type { PoolClient } from 'pg';
@@ -82,6 +83,8 @@ type Ctx = {
   slot: Record<string, any> | null;
   result: CheckResult;
   itemVisits: (string | null)[];
+  /** Registro eletrônico usado por item (operações do SAV que pedem). */
+  registrations: (string | null)[];
 };
 
 export class AppointmentsRepository {
@@ -461,12 +464,17 @@ export class AppointmentsRepository {
       }
     }
 
+    // SAV: chave da operação e passos anteriores (NF, booking, registro eletrônico, averbação)
+    const sav = await savChecks(this.db, d, op.code, add, ignoreId);
+    if (sav.pending) pending = true;
+
     const blocking = checks.some((c) => c.level === 'error');
     return {
       facility,
       op,
       slot,
       itemVisits,
+      registrations: sav.registrations,
       result: {
         checks,
         blocking,
@@ -577,6 +585,7 @@ export class AppointmentsRepository {
       vesselVisitId: items.find((i) => i.vesselVisitId)?.vesselVisitId ?? null,
       isPriority: r.is_priority,
       notes: r.notes,
+      savOperation: r.sav_operation ?? null,
       items: items.map((i) => ({
         containerNumber: i.containerNumber, isoType: i.isoType, bookingNumber: i.bookingNumber, blNumber: i.blNumber,
         customsDocType: (i.customsDocType as any) ?? null, customsDocNumber: i.customsDocNumber, isReefer: i.isReefer, isDangerous: i.isDangerous,
@@ -637,23 +646,26 @@ export class AppointmentsRepository {
     const qr = randomBytes(18).toString('base64url');
     const a = await this.db.query(
       `INSERT INTO appointments (tenant_id, facility_id, slot_id, reference, company_id, driver_id, vehicle_id, trailer_id, is_priority,
-                                 status, qr_token, qr_sent_at, notes, created_by, created_via)
-       VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now(), $11, $12, $13)
+                                 status, qr_token, qr_sent_at, notes, created_by, created_via, sav_operation)
+       VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now(), $11, $12, $13, $14)
        RETURNING id`,
-      [d.facilityId, d.slotId, ref, d.companyId, d.driverId, d.vehicleId, d.trailerId, d.isPriority, ctx.result.status, qr, d.notes, userId, via],
+      [d.facilityId, d.slotId, ref, d.companyId, d.driverId, d.vehicleId, d.trailerId, d.isPriority, ctx.result.status, qr, d.notes, userId, via, d.savOperation ?? null],
     );
     const id = a.rows[0].id as string;
     for (const [i, it] of d.items.entries()) {
       await this.db.query(
         `INSERT INTO appointment_items (tenant_id, appointment_id, operation_type_id, item_kind, container_number, iso_type, booking_number, bl_number,
                                         customs_doc_type, customs_doc_number, is_reefer, is_dangerous, imo_class, un_number, cargo_description,
-                                        packages, gross_weight_kg, vessel_visit_id, shipping_line_id, seal_expected, vgm_kg)
-         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
+                                        packages, gross_weight_kg, vessel_visit_id, shipping_line_id, seal_expected, vgm_kg, registration_id)
+         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
         [id, d.operationTypeId, ctx.result.rule.itemKind, it.containerNumber, it.isoType, it.bookingNumber, it.blNumber, it.customsDocType,
           it.customsDocNumber, it.isReefer, it.isDangerous, it.imoClass, it.unNumber, it.description, it.packages, it.grossWeightKg,
-          ctx.itemVisits[i], ctx.result.lineId, it.sealNumber, it.vgmKg],
+          ctx.itemVisits[i], ctx.result.lineId, it.sealNumber, it.vgmKg, ctx.registrations[i] ?? null],
       );
     }
+    // o registro eletrônico usado fica "SAV agendado"
+    const regs = ctx.registrations.filter((x): x is string => Boolean(x));
+    if (regs.length) await this.db.query(`UPDATE electronic_registrations SET status = 'scheduled', appointment_id = $1 WHERE id = ANY($2::uuid[])`, [id, regs]);
     await this.notify(id, 'appointment_confirmed', {});
     return id;
   }
@@ -667,6 +679,12 @@ export class AppointmentsRepository {
     await this.db.query(
       `UPDATE appointments SET status = 'cancelled', cancel_reason = $2, cancelled_at = now(), cancelled_by = $3 WHERE id = $1`,
       [id, reason, userId],
+    );
+    // o registro eletrônico volta a poder ser agendado
+    await this.db.query(
+      `UPDATE electronic_registrations SET status = CASE WHEN released_at IS NOT NULL THEN 'released' ELSE 'pending' END, appointment_id = NULL
+        WHERE appointment_id = $1 AND status = 'scheduled'`,
+      [id],
     );
     await this.notify(id, 'appointment_cancelled', { motivo: reason });
   }

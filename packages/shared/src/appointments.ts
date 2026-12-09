@@ -21,7 +21,7 @@ export const APPT_TAB_STATUSES: Record<ApptTab, AppointmentStatus[] | null> = {
 export const UPCOMING_STATUSES: AppointmentStatus[] = ['requested', 'pending_release', 'confirmed', 'en_route'];
 /** Ocupam o contêiner (não deixam agendar o mesmo contêiner de novo). */
 export const HOLDING_STATUSES: AppointmentStatus[] = ['requested', 'pending_release', 'confirmed', 'en_route', 'arrived', 'in_process'];
-export const CUSTOMS_DOC_TYPES = ['DI', 'DUIMP', 'DUE', 'DTA', 'DTC'] as const;
+export const CUSTOMS_DOC_TYPES = ['DI', 'DUIMP', 'DUE', 'DTA', 'DTC', 'DSI', 'DA', 'PCI', 'CTAC', 'GRCI', 'GRVI', 'MINUTA', 'GMCI', 'DT'] as const;
 export const HOLD_TYPES = ['customs', 'shipping_line', 'payment', 'mapa', 'anvisa', 'damage', 'other'] as const;
 
 /** Dígito verificador ISO 6346 (ex.: MSKU7654328). */
@@ -120,6 +120,8 @@ export const appointmentDraftSchema = z.object({
   slotId: z.string().uuid().optional().nullable(),
   vesselVisitId: z.string().uuid().optional().nullable().or(z.literal('')).transform((v) => v || null),
   isPriority: z.boolean().default(false),
+  /** Operação do SAV (D01–D13 entrega, P01–P13 retirada): pede a chave e os passos anteriores. */
+  savOperation: z.string().regex(/^[DP]\d{2}$/).optional().nullable().or(z.literal('')).transform((v) => v || null),
   items: z.array(appointmentItemSchema).min(1, 'appointments.errors.noItems').max(4),
   notes: opt(500),
 });

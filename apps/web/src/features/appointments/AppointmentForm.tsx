@@ -5,6 +5,8 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import {
   COMMON_ISO_TYPES,
   CUSTOMS_DOC_TYPES,
+  SAV_OPERATIONS,
+  savOperation,
   containerSize,
   unitRule,
   type AppointmentDetail,
@@ -46,6 +48,16 @@ export default function AppointmentForm({
   const fmt = useFormatter();
   const tr = useTr();
   const [operationTypeId, setOp] = useState(options.operationTypes[0]?.id ?? '');
+  // operação do SAV (as 26 do escopo): escolhe o tipo de operação e diz o que precisa antes
+  const [savCode, setSav] = useState('');
+  const savOps = useMemo(() => SAV_OPERATIONS.filter((o) => options.operationTypes.some((x) => x.code === o.base)), [options.operationTypes]);
+  const sav = savOperation(savCode);
+  const pickSav = (code: string) => {
+    setSav(code);
+    const o = savOperation(code);
+    const base = o && options.operationTypes.find((x) => x.code === o.base);
+    if (base) setOp(base.id);
+  };
   const [companyId, setCompany] = useState(options.ownCompanyId ?? (options.carriers.length === 1 ? options.carriers[0].id : ''));
   const [isPriority, setPriority] = useState(false);
   const [items, setItems] = useState<Item[]>([blankItem()]);
@@ -97,7 +109,8 @@ export default function AppointmentForm({
     vesselVisitId: vesselVisitId || null,
     isPriority,
     notes: notes || null,
-    items: items.map((it) => ({ ...it, customsDocType: it.customsDocType || null })),
+    savOperation: savCode || null,
+    items: items.map((it) => ({ ...it, customsDocType: it.customsDocType || (sav?.docTypes?.length === 1 ? sav.docTypes[0] : null) || null })),
   });
 
   // conferência ao vivo (com uma pequena espera depois de digitar)
@@ -171,13 +184,59 @@ export default function AppointmentForm({
       {error && <div className="alert alert-error">{error}</div>}
 
       <div className="drawer__body pad stack">
+        {savOps.length > 0 && (
+          <div className="sav-pick">
+            <label className="field">
+              <span>{tAll('sav.pick.label')}</span>
+              <select className={cls('savOperation')} value={savCode} onChange={(e) => pickSav(e.target.value)}>
+                <option value="">{tAll('sav.pick.none')}</option>
+                {(['delivery', 'pickup'] as const).map((side) => (
+                  <optgroup key={side} label={tAll(`sav.sides.${side}`)}>
+                    {savOps
+                      .filter((o) => o.side === side)
+                      .map((o) => (
+                        <option key={o.code} value={o.code}>
+                          {tAll(`sav.ops.${o.code}`)}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+              {err('savOperation')}
+            </label>
+            {sav && (
+              <div className="sav-pick__info small">
+                <div>
+                  <b>{tAll('sav.pick.key')}:</b> {tAll(`sav.keys.${sav.key}`)}
+                  {sav.docTypes ? ` (${sav.docTypes.join(' / ')})` : ''}
+                </div>
+                <div>
+                  <b>{tAll('sav.pick.before')}:</b>{' '}
+                  {sav.steps.length ? sav.steps.map((x) => tAll(`sav.steps.${x}`)).join(' → ') : tAll('sav.pick.nothing')}
+                </div>
+                <div className="muted">
+                  <b>{tAll('sav.pick.route')}:</b> {sav.route.map((x) => tAll(`sav.route.${x}`)).join(' › ')}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         <div className="form-grid form-grid--flush">
           <label className="field">
             <span>
               {t('operation')}
               {req}
             </span>
-            <select className={cls('operationTypeId')} value={operationTypeId} onChange={(e) => setOp(e.target.value)}>
+            <select
+              className={cls('operationTypeId')}
+              value={operationTypeId}
+              onChange={(e) => {
+                setOp(e.target.value);
+                // outro tipo de operação: a operação do SAV escolhida deixa de valer
+                const code = options.operationTypes.find((o) => o.id === e.target.value)?.code;
+                if (sav && sav.base !== code) setSav('');
+              }}
+            >
               {options.operationTypes.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
