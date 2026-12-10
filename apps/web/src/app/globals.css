@@ -1558,3 +1558,30 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .req-timeline li::before { content: ''; position: absolute; left: -20px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
 .req-timeline__terminal::before { background: var(--accent) !important; }
 .pre { white-space: pre-line; }
+
+/* ---------------- Financeiro (fase 4) ---------------- */
+.fin-filters fieldset { border: 0; padding: 0; margin: 0 0 8px; }
+.fin-filters legend { text-transform: uppercase; letter-spacing: .04em; font-size: 11px; margin-bottom: 4px; }
+.fin-links { white-space: nowrap; }
+.fin-links a + a { margin-left: 8px; }
+.fin-detail td { background: var(--grey-soft); }
+.fin-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.fin-sim { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(360px, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 1100px) { .fin-sim { grid-template-columns: 1fr; } }
+.fin-result { margin-bottom: 16px; }
+.fin-total { font-size: 18px; }
+.fin-win { font-weight: 700; color: var(--text); }
+.fin-history { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.fin-base { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+@media (max-width: 1000px) { .fin-base { grid-template-columns: 1fr; } }
+.fin-columns { word-break: break-all; background: var(--grey-soft); padding: 6px 8px; border-radius: 6px; }
+.fin-folder { word-break: break-all; background: var(--grey-soft); padding: 6px 8px; border-radius: 6px; }
+.fin-imports { list-style: none; padding: 0; margin: 8px 0 16px; display: grid; gap: 10px; }
+.fin-imports.card { padding: 12px 16px; }
+.fin-errors { margin: 4px 0 0; padding-left: 16px; color: var(--bad); }
+.fin-tariffs { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
+.fin-tariff__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.fin-pn { min-width: 74px; padding-bottom: 10px; }
+.is-disabled { opacity: .6; pointer-events: none; }
+.fin-pager { justify-content: flex-end; }
+.fin-base details { margin: 6px 0 12px; }

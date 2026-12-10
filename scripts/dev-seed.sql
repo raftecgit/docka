@@ -1945,3 +1945,73 @@ BEGIN
      (t, md5('sr-4')::uuid, 'created', 'submitted', NULL, u_e, false, now() - interval '3 days'),
      (t, md5('sr-4')::uuid, 'done', 'done', 'Sacado alterado no faturamento.', ana, true, now() - interval '2 days');
 END $req$;
+
+-- ---------------------------------------------------------------------
+-- Financeiro (migração 028): tabela de armazenagem do STS01 e uma base de consulta de demonstração,
+-- como se tivesse vindo do billing (importação, exportação, armador; pagas, a vencer, vencidas e
+-- pré-faturas). Os arquivos de demonstração (chave "demo/…") são PDFs gerados na hora pela API.
+-- ---------------------------------------------------------------------
+DO $fin$
+DECLARE
+    t uuid := '11111111-1111-1111-1111-111111111111';
+    fac uuid := 'f1111111-0000-0000-0000-000000000001';
+    p record; i int; d date; st text; did uuid; area text; ctr text; vname text; voy text;
+BEGIN
+    IF to_regclass('public.billing_documents') IS NULL THEN RETURN; END IF;
+    PERFORM set_config('app.tenant_id', t::text, true);
+    INSERT INTO storage_tariffs (id, tenant_id, facility_id, regime, name, valid_from, periods, extras, notes)
+    VALUES (md5('tar-imp')::uuid, t, fac, 'import', 'Armazenagem importação 2026', '2026-01-01',
+            '[{"days":7,"percentCif":0.25,"min20":420,"min40":630},{"days":7,"percentCif":0.45,"min20":560,"min40":840},{"days":10,"percentCif":0.65,"min20":780,"min40":1170}]',
+            '[{"label":"Movimentação (THC2)","per":"container","amount":380},{"label":"Pesagem","per":"container","amount":95},{"label":"Emissão de documentos","per":"document","amount":60}]',
+            'Valores de demonstração. Períodos de 7, 7 e 10 dias; depois o 3º período se repete.'),
+           (md5('tar-exp')::uuid, t, fac, 'export', 'Armazenagem exportação 2026', '2026-01-01',
+            '[{"days":7,"percentCif":0,"min20":0,"min40":0},{"days":7,"percentCif":0,"min20":180,"min40":270}]',
+            '[{"label":"Recebimento antecipado","per":"container","amount":150}]',
+            'Exportação: 7 dias livres; depois valor fixo por contêiner a cada 7 dias.')
+    ON CONFLICT (id) DO NOTHING;
+
+    IF EXISTS (SELECT 1 FROM billing_documents WHERE tenant_id = t AND external_id LIKE 'DEMO-%') THEN RETURN; END IF;
+    SELECT vs.name, COALESCE(v.voyage_in, v.voyage_out) INTO vname, voy FROM vessel_visits v JOIN vessels vs ON vs.id = v.vessel_id WHERE v.tenant_id = t ORDER BY v.eta DESC NULLS LAST LIMIT 1;
+    FOR p IN SELECT * FROM (VALUES
+        ('40005310000113', 'Importadora Atlântica Ltda.', 'import', 12),
+        ('40005347000141', 'Metalúrgica Litoral', 'import', 5),
+        ('61203478000103', 'Santos Despachos', 'import', 4),
+        ('40005606000134', 'Café Planalto Export.', 'export', 10),
+        ('34028316000103', 'Linha Azul', 'shipping_line', 8)
+      ) x(cnpj, name, area, n)
+    LOOP
+        FOR i IN 1..p.n LOOP
+            d := current_date - (i * 9 - 4);
+            st := CASE WHEN p.area = 'shipping_line' AND i <= 2 THEN 'pre_invoice' WHEN i = 1 THEN 'issued' WHEN i % 5 = 2 THEN 'issued' ELSE 'paid' END;
+            SELECT container_number INTO ctr FROM yard_inventory WHERE tenant_id = t ORDER BY md5(container_number || p.cnpj || i) LIMIT 1;
+            INSERT INTO billing_documents (tenant_id, facility_id, external_id, area, status, number, series, nfe, issued_on, due_on, paid_on, amount,
+                                           payer_cnpj, payer_name, payer_company_id, customs_doc_type, customs_doc_number, bl, booking, vessel_name, voyage,
+                                           draft, service_order, po, service, reference, container_numbers)
+            VALUES (t, fac, 'DEMO-' || left(p.cnpj, 8) || '-' || i, p.area, st,
+                    CASE WHEN st = 'pre_invoice' THEN NULL ELSE (40000 + abs(hashtext(p.cnpj || i)) % 9000)::text END, '1',
+                    CASE WHEN st = 'pre_invoice' THEN NULL ELSE (2026000000 + abs(hashtext(p.cnpj || i || 'nfe')) % 900000)::text END,
+                    d, d + 15, CASE WHEN st = 'paid' THEN d + 10 + (i % 4) END,
+                    round((800 + abs(hashtext(p.cnpj || i || 'v')) % 24000)::numeric + 0.37, 2),
+                    p.cnpj, p.name, (SELECT id FROM companies WHERE tenant_id = t AND cnpj = p.cnpj LIMIT 1),
+                    CASE WHEN p.area = 'import' THEN (ARRAY['DI','DUIMP','DTA'])[1 + i % 3] END,
+                    CASE WHEN p.area = 'import' THEN '26/' || lpad((abs(hashtext(p.cnpj || i || 'di')) % 9999999)::text, 7, '0') || '-' || (i % 10) END,
+                    CASE WHEN p.area = 'import' THEN 'MEDU' || lpad((abs(hashtext(p.cnpj || i || 'bl')) % 999999)::text, 6, '0') END,
+                    CASE WHEN p.area <> 'import' THEN 'BK' || lpad((abs(hashtext(p.cnpj || i || 'bk')) % 99999)::text, 5, '0') END,
+                    vname, voy,
+                    CASE WHEN p.area <> 'import' THEN 'DR-' || (1000 + i) END,
+                    'OS-' || (70000 + abs(hashtext(p.cnpj || i || 'os')) % 9999),
+                    CASE WHEN p.area = 'shipping_line' THEN 'PO-' || (5500 + i) END,
+                    CASE p.area WHEN 'import' THEN 'Armazenagem e movimentação de importação' WHEN 'export' THEN 'Armazenagem de exportação'
+                                ELSE (ARRAY['Movimentação de bordo','Remoção de vazios','Overtime'])[1 + i % 3] END,
+                    NULL, ARRAY[ctr])
+            RETURNING id INTO did;
+            INSERT INTO billing_files (tenant_id, document_id, kind, file_key, file_name, content_type, size_bytes, sha256)
+            SELECT t, did, k, 'demo/' || k, k || '-' || i || '.pdf', 'application/pdf', 900, md5(did::text || k)
+              FROM unnest(CASE WHEN st = 'pre_invoice' THEN ARRAY['statement']
+                               WHEN st = 'paid' THEN ARRAY['statement','nfe_pdf']
+                               ELSE ARRAY['statement','nfe_pdf','boleto'] END) k;
+        END LOOP;
+    END LOOP;
+    -- uma vencida (a vencer há 40 dias e não paga)
+    UPDATE billing_documents SET status = 'issued', paid_on = NULL, due_on = current_date - 5 WHERE external_id = 'DEMO-40005310-5';
+END $fin$;

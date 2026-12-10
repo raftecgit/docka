@@ -137,6 +137,26 @@ Fase 3 do escopo (migração `027_solicitacoes.sql`). Um motor só atende os ped
 - O Docka registra o pedido e a resposta; a execução (TOS, Siscomex, MAPA) continua com a equipe do terminal. Não há integração automática.
 - Demonstração: SR-900001 (posicionamento, Santos Despachos para a Importadora Atlântica, aguardando), SR-900002 (desova, aceita com data), SR-900003 (recebimento antecipado do Café Planalto, com correção pedida) e SR-900004 (troca de sacado, concluída).
 
+### Financeiro (menu Financeiro)
+
+Fase 4 do escopo (migração `028_financeiro.sql`). **As notas e faturas continuam sendo emitidas pelo sistema de billing**; o Docka guarda uma base de consulta e não emite nada.
+
+| Tela | Quem usa | O que faz |
+|---|---|---|
+| Notas de importação | importador, despachante, TRA | consulta específica (tipo e número do documento, NF, NFS-e) ou por período e sacado, com total; demonstrativo, NF e boleto em cada linha; vencidas destacadas |
+| Notas de exportação | exportador, despachante, armador, operador logístico | o mesmo, por navio, viagem, draft e ordem de serviço |
+| Notas do armador | armador | inclui as **pré-faturas**, que o armador aprova ou contesta (contestar pede motivo) |
+| Fatura Fácil | todos os acima | os documentos emitidos (boleto, demonstrativos, NF em PDF e XML, minuta, OS, CT-e…) por tipo, emissão, vencimento e "só não baixadas" |
+| Simulação de armazenagem | importador, despachante (e a equipe) | estimativa pela tabela do terminal: busca CIF, contêineres e entrada do documento aduaneiro do cliente; câmbio informado por quem simula; guarda os cálculos realizados |
+| Base financeira | equipe (`finance.manage`) | recebe a carga do billing, mostra os erros por linha, anexa arquivos a uma nota e baixa as respostas às pré-faturas em CSV |
+| Tabela de armazenagem | equipe | períodos (dias, % do CIF, mínimo por contêiner 20'/40'), serviços cobrados uma vez e vigência; uma tabela ativa por terminal e regime em cada data |
+
+- **Quem vê o quê:** só as notas cujo **sacado** é uma empresa da pessoa (o despachante vê também as dos clientes que o autorizaram). "Considerar a raiz do CNPJ" inclui as filiais das próprias empresas.
+- **Carga do billing:** CSV separado por `;` com cabeçalho, ou JSON (lista de objetos), com as colunas `id_billing;area;situacao;numero_nf;serie;nfe;emissao;vencimento;pagamento;valor;moeda;cnpj_sacado;nome_sacado;tipo_doc;numero_doc;bl;booking;navio;viagem;draft;ordem_servico;po;servico;referencia;conteineres;terminal`. A chave é `id_billing`: a mesma nota chegando de novo é atualizada (por exemplo, quando é paga). Datas em `2026-12-09` ou `09/12/2026`; valores em `1234.56` ou `1.234,56`; área `importacao`/`exportacao`/`armador`/`outros`; situação `pre_fatura`/`emitida`/`aprovada`/`paga`/`cancelada`.
+- **Pela pasta do servidor:** o billing pode gravar em `<EDI_DIR>/<id do cliente>/billing/entrada` (padrão `<STORAGE_DIR>/edi-troca/...`; o caminho aparece na tela), por SFTP, por exemplo. O Docka lê a cada `EDI_POLL_SECONDS` (ou em **Ler a pasta agora**): primeiro os `.csv`/`.json`, depois os arquivos com o nome `<id_billing>__<tipo>.pdf` (ex.: `2026-000123__boleto.pdf`; também `.xml`, `.xlsx`, `.xls`, imagens). Os lidos vão para `entrada/processados`.
+- **Simulação:** em cada período cobra o maior entre o percentual sobre o CIF (em reais, pelo câmbio informado) e o mínimo por contêiner; depois do último período, ele se repete; os dias contam a entrada e a saída. É uma estimativa sem impostos: o valor oficial é o da nota. O Docka não busca a cotação do dólar.
+- Demonstração: tabelas de importação e exportação do STS01 com valores de exemplo; cerca de 40 notas de Importadora Atlântica, Metalúrgica Litoral, Santos Despachos, Café Planalto e Linha Azul (pagas, a vencer, uma vencida e pré-faturas). Os arquivos da demonstração são PDFs gerados na hora e marcados como DEMONSTRAÇÃO.
+
 ### Mercadorias e tabela NCM (Cadastros › Mercadorias · Cadastros › Tabela NCM)
 
 - **Tabela NCM:** a Nomenclatura Comum do Mercosul igual à tabela oficial do Classif (Siscomex), com capítulos, posições, subposições, itens e subitens, vigência e ato legal. É a mesma para todos os clientes do Docka e só muda pela importação. Consulta: `registry.view`; importar: `ncm.import` (perfil admin).
