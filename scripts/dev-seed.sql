@@ -1880,3 +1880,68 @@ BEGIN
         UPDATE averbacao_requests SET decision_notes = 'Número da DUIMP não confere com o Siscomex. Corrija e peça de novo.' WHERE id = md5('sav-av-2')::uuid AND decision_notes IS NULL;
     END IF;
 END $sav$;
+
+-- ---------------------------------------------------------------------
+-- Solicitações ao terminal (migração 027): uma de cada situação para a demonstração.
+--   SR-900001 posicionamento (Santos Despachos p/ Importadora Atlântica) – aguardando o terminal
+--   SR-900002 desova para armazém (Importadora Atlântica) – aceita, com data marcada
+--   SR-900003 recebimento antecipado (Café Planalto) – terminal pediu correção
+--   SR-900004 troca de sacado (Café Planalto) – concluída
+-- ---------------------------------------------------------------------
+DO $req$
+DECLARE
+    t uuid := '11111111-1111-1111-1111-111111111111';
+    fac uuid := 'f1111111-0000-0000-0000-000000000001';
+    broker uuid; atl uuid; plan uuid; ana uuid; u_b uuid; u_i uuid; u_e uuid;
+    imp1 text; imp2 text; exp1 record; vv uuid;
+BEGIN
+    IF to_regclass('public.service_requests') IS NULL THEN RETURN; END IF;
+    PERFORM set_config('app.tenant_id', t::text, true);
+    SELECT id INTO broker FROM companies WHERE tenant_id = t AND cnpj = '61203478000103';
+    SELECT id INTO atl FROM companies WHERE tenant_id = t AND cnpj = '40005310000113';
+    SELECT id INTO plan FROM companies WHERE tenant_id = t AND cnpj = '40005606000134';
+    SELECT id INTO u_b FROM users WHERE email = 'despachante@docka.dev';
+    SELECT id INTO u_i FROM users WHERE email = 'importador@docka.dev';
+    SELECT id INTO u_e FROM users WHERE email = 'exportador@docka.dev';
+    SELECT id INTO ana FROM users WHERE email = 'ana@docka.dev';
+    IF broker IS NULL OR atl IS NULL OR plan IS NULL THEN RETURN; END IF;
+    IF EXISTS (SELECT 1 FROM service_requests WHERE tenant_id = t AND number = 'SR-900001') THEN RETURN; END IF;
+
+    SELECT container_number INTO imp1 FROM yard_inventory WHERE facility_id = fac AND departed_at IS NULL AND status = 'import_full' ORDER BY container_number LIMIT 1;
+    SELECT container_number INTO imp2 FROM yard_inventory WHERE facility_id = fac AND departed_at IS NULL AND status = 'import_full' ORDER BY container_number OFFSET 1 LIMIT 1;
+    SELECT y.container_number, y.vessel_visit_id, b.booking_number INTO exp1
+      FROM yard_inventory y LEFT JOIN booking_lines bl ON bl.id = y.booking_line_id LEFT JOIN bookings b ON b.id = bl.booking_id
+     WHERE y.facility_id = fac AND y.departed_at IS NULL AND y.status = 'export_full' ORDER BY y.container_number LIMIT 1;
+    SELECT id INTO vv FROM vessel_visits WHERE tenant_id = t AND phase IN ('inbound','arrived','working') ORDER BY eta LIMIT 1;
+
+    INSERT INTO service_requests (id, tenant_id, facility_id, number, type, status, requester_company_id, client_company_id, created_by, data, key_value,
+                                  container_numbers, notes, term_accepted_at, scheduled_for, last_notes, handled_by, decided_at, created_at)
+    VALUES
+     (md5('sr-1')::uuid, t, fac, 'SR-900001', 'positioning', 'submitted', broker, atl, u_b,
+      jsonb_build_object('direction','import','by','container','container',imp1,'responsibleDoc','40005310000113','reason','agriculture','liOrSample','sample'),
+      imp1, ARRAY[imp1], 'Amostra para o MAPA, se possível pela manhã.', NULL, NULL, NULL, NULL, NULL, now() - interval '2 hours'),
+     (md5('sr-2')::uuid, t, fac, 'SR-900002', 'unstuffing_warehouse', 'accepted', atl, NULL, u_i,
+      jsonb_build_object('by','container','container',imp2,'unstuffType','total','entryDate',to_char(current_date, 'YYYY-MM-DD'),'crossDocking',false),
+      imp2, ARRAY[imp2], NULL, now() - interval '1 day', (current_date + 1 + time '09:00') AT TIME ZONE 'America/Sao_Paulo',
+      'Desova na doca 6. Conferente da RFB confirmado.', ana, now() - interval '20 hours', now() - interval '1 day'),
+     (md5('sr-3')::uuid, t, fac, 'SR-900003', 'early_receipt', 'needs_info', plan, NULL, u_e,
+      jsonb_build_object('booking',COALESCE(exp1.booking_number,'CSPLA0001'),'isoCode','22G1','container',COALESCE(exp1.container_number,'MSKU7654328'),
+                         'vesselVisitId',COALESCE(exp1.vessel_visit_id, vv),'intendedAt',to_char((now() + interval '2 days') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:00:00"Z"')),
+      COALESCE(exp1.container_number,'MSKU7654328'), ARRAY[COALESCE(exp1.container_number,'MSKU7654328')], NULL, now() - interval '5 hours', NULL,
+      'O booking informado é de outro navio. Confira o booking e o código ISO.', ana, now() - interval '3 hours', now() - interval '5 hours'),
+     (md5('sr-4')::uuid, t, fac, 'SR-900004', 'billing_change', 'done', plan, NULL, u_e,
+      jsonb_build_object('dueNumber','26BR0004417821','quantity',2,'currentDoc','40005606000134','currentName','Café Planalto Export.',
+                         'newDoc','50007110000153','newName','Coop. Planalto','billingReference','PO-2291'),
+      '26BR0004417821', '{}', NULL, NULL, NULL, 'Sacado alterado no faturamento.', ana, now() - interval '2 days', now() - interval '3 days')
+    ON CONFLICT DO NOTHING;
+    UPDATE service_requests SET vessel_visit_id = (data->>'vesselVisitId')::uuid WHERE id = md5('sr-3')::uuid AND data->>'vesselVisitId' IS NOT NULL;
+
+    INSERT INTO service_request_events (tenant_id, request_id, action, status, notes, user_id, by_terminal, created_at) VALUES
+     (t, md5('sr-1')::uuid, 'created', 'submitted', 'Amostra para o MAPA, se possível pela manhã.', u_b, false, now() - interval '2 hours'),
+     (t, md5('sr-2')::uuid, 'created', 'submitted', NULL, u_i, false, now() - interval '1 day'),
+     (t, md5('sr-2')::uuid, 'accept', 'accepted', 'Desova na doca 6. Conferente da RFB confirmado.', ana, true, now() - interval '20 hours'),
+     (t, md5('sr-3')::uuid, 'created', 'submitted', NULL, u_e, false, now() - interval '5 hours'),
+     (t, md5('sr-3')::uuid, 'ask_info', 'needs_info', 'O booking informado é de outro navio. Confira o booking e o código ISO.', ana, true, now() - interval '3 hours'),
+     (t, md5('sr-4')::uuid, 'created', 'submitted', NULL, u_e, false, now() - interval '3 days'),
+     (t, md5('sr-4')::uuid, 'done', 'done', 'Sacado alterado no faturamento.', ana, true, now() - interval '2 days');
+END $req$;

@@ -73,6 +73,7 @@
     "myPassword": "My password",
     "portal": "My carrier",
     "myNotifications": "Notifications",
+    "requests": "Requests",
     "sav": "SAV",
     "external": "Queries"
   },
@@ -2165,6 +2166,10 @@
     },
     "ncm": {
       "import": "Import the official NCM table (Classif/Siscomex)"
+    },
+    "requests": {
+      "create": "Requests: make requests to the terminal",
+      "handle": "Requests: handle the queue"
     },
     "sav": {
       "registration": "SAV: carrier electronic registration",
@@ -4653,7 +4658,8 @@
       "invite": "Invitation",
       "account_locked": "Access locked after failed attempts",
       "driver_otp": "Driver access code (SMS)",
-      "go_to_gate": "Call to the gate"
+      "go_to_gate": "Call to the gate",
+      "request_update": "Terminal answer to a request"
     },
     "eventHints": {
       "appointment_confirmed": "When one of your company's appointments is confirmed.",
@@ -4662,7 +4668,8 @@
       "gate_in": "When the truck passes the entry gate.",
       "gate_reject": "When entry is refused at the gate, with the reason.",
       "slot_notice": "Restrictions, closures and terminal notices about slots with your appointments.",
-      "driver_pending": "When a carrier registers a driver through the portal."
+      "driver_pending": "When a carrier registers a driver through the portal.",
+      "request_update": "When the terminal accepts, asks for a correction, refuses or completes one of your requests."
     },
     "prefs": {
       "title": "Notifications",
@@ -5138,6 +5145,291 @@
       "noRows": "No 8-digit NCM codes found in the file. Use the Classif JSON.",
       "csvColumns": "The CSV needs Code and Description columns.",
       "format": "Format not accepted. Download the JSON from Classif (Excel and PDF won't work)."
+    }
+  },
+  "requests": {
+    "title": "Requests to the terminal",
+    "groups": {
+      "import": "Import",
+      "export": "Export",
+      "documents": "Documents"
+    },
+    "types": {
+      "positioning": "Container positioning",
+      "unstuffing_warehouse": "Unstuffing to warehouse",
+      "unstuffing_ddc": "Direct truck unstuffing (DDC)",
+      "redestination": "Cargo redestination",
+      "early_receipt": "Early receipt",
+      "export_transfer": "Export container transfer",
+      "billing_change": "Change of billed party (DUE/RUC/MRUC)",
+      "export_withdrawal": "Export withdrawal",
+      "vgm_certificate": "VGM certificate",
+      "mapa_protocol": "MAPA protocol",
+      "nvocc_upload": "NVOCC upload",
+      "transshipment_preaverbacao": "Transshipment pre-endorsement"
+    },
+    "typeHints": {
+      "positioning": "Position the container for inspection, sampling, weighing or an agency check.",
+      "unstuffing_warehouse": "Strip the container and store the cargo in the warehouse.",
+      "unstuffing_ddc": "Unstuff straight onto the truck, without going through the warehouse.",
+      "redestination": "Move the cargo to another bonded facility.",
+      "early_receipt": "Deliver the export container before the vessel's receiving window.",
+      "export_transfer": "Move containers to another vessel, from TBN to a vessel, or to another port.",
+      "billing_change": "Change who pays for storage and export services.",
+      "export_withdrawal": "Cancel the shipment and take the cargo out of the terminal.",
+      "vgm_certificate": "Receive the verified gross mass (VGM) certificate for the containers.",
+      "mapa_protocol": "File the request with the Ministry of Agriculture (MAPA).",
+      "nvocc_upload": "Send the documents for deconsolidated cargo (NVOCC).",
+      "transshipment_preaverbacao": "Pre-endorse the export declaration for transshipment containers."
+    },
+    "status": {
+      "submitted": "Awaiting the terminal",
+      "needs_info": "Correction requested",
+      "accepted": "Accepted",
+      "done": "Done",
+      "refused": "Refused",
+      "cancelled": "Cancelled"
+    },
+    "filter": {
+      "open": "Open",
+      "all": "All"
+    },
+    "actions": {
+      "created": "Request sent",
+      "accept": "Accepted by the terminal",
+      "ask_info": "Terminal asked for a correction",
+      "refuse": "Refused by the terminal",
+      "done": "Completed by the terminal",
+      "reply": "Reply",
+      "cancel": "Cancelled by the requester",
+      "file": "File attached"
+    },
+    "notify": {
+      "when": "Scheduled for {when}.",
+      "noNotes": "Open the request to see the details."
+    },
+    "f": {
+      "direction": "Operation",
+      "by": "Request by",
+      "docType": "Document type",
+      "docNumber": "Document number",
+      "bl": "B/L",
+      "ce": "CE Mercante",
+      "container": "Container",
+      "containers": "Containers",
+      "vesselVisitId": "Vessel / voyage",
+      "responsibleDoc": "Responsible party CNPJ/CPF",
+      "reason": "Reason",
+      "liOrSample": "Import licence or sample",
+      "unstuffType": "Unstuffing type",
+      "entryDate": "Entry date",
+      "crossDocking": "Cross-docking operation",
+      "mode": "How to send",
+      "berth": "Berth",
+      "captureReason": "Capture reason",
+      "storageFacility": "Storage facility",
+      "containerQty": "Number of containers",
+      "fromUnstuffing": "Comes from unstuffing",
+      "ceMaster": "Master CE",
+      "masterDoc": "Master CNPJ",
+      "importerName": "Importer",
+      "regime": "Regime",
+      "overWater": "Clearance before berthing",
+      "oogExcess": "Flat rack or open top with out-of-gauge cargo",
+      "dangerous": "Dangerous goods",
+      "reefer": "Reefer",
+      "dta": "DTA (transit)",
+      "booking": "Booking",
+      "isoCode": "ISO code",
+      "intendedAt": "Intended delivery",
+      "transferType": "Transfer type",
+      "lineId": "Shipping line",
+      "pod": "POD",
+      "fnd": "FND",
+      "billingDoc": "Billing party CNPJ/CPF",
+      "billingName": "Billing party",
+      "billingCity": "Billing city",
+      "billingAddress": "Billing address",
+      "units": "Containers to transfer",
+      "oldBooking": "Previous booking",
+      "dueNumber": "DUE/MRUC number",
+      "quantity": "Quantity",
+      "currentDoc": "Current billed party CNPJ/CPF",
+      "currentName": "Current billed party",
+      "newDoc": "New billed party CNPJ/CPF",
+      "newName": "New billed party",
+      "billingReference": "Billing reference",
+      "modal": "Mode",
+      "dossier": "Dossier",
+      "carrierDoc": "Carrier CNPJ",
+      "carrierName": "Carrier",
+      "vgmKind": "Certificate type",
+      "exporterDoc": "Shipper CNPJ/CPF",
+      "exporterName": "Shipper",
+      "cnpjRoot": "Include every CNPJ with the same root",
+      "startDate": "Start sending from",
+      "dateBasis": "Count from",
+      "ceNumber": "CE Mercante number",
+      "ceKind": "CE type",
+      "blNumber": "B/L number",
+      "finalImporter": "Final importer",
+      "breakbulk": "Breakbulk",
+      "containerCargo": "Container cargo",
+      "das": "DAS",
+      "contactName": "Contact",
+      "contactEmail": "Contact e-mail",
+      "contactPhone": "Contact phone",
+      "declarationType": "Export declaration",
+      "declarationNumber": "Declaration number",
+      "declarationDate": "Declaration date",
+      "sealVerified": "Verified seal",
+      "sealSif": "SIF seal"
+    },
+    "fh": {
+      "containers": "One per line or separated by spaces.",
+      "ceKind": "Importer's representative: house CE. Deconsolidating agent (NVOCC): master CE.",
+      "mode": "With attachment: send the CE extract as a PDF (don't use the house B/L CE).",
+      "intendedAt": "The terminal answers at 11:00 and 17:00.",
+      "responsibleDoc": "Who answers for the cargo during the operation."
+    },
+    "o": {
+      "direction": {
+        "import": "Import",
+        "export": "Export"
+      },
+      "by": {
+        "document": "Document (DI/DA/DSI/DTA/PCI)",
+        "bl": "B/L",
+        "ce": "CE Mercante",
+        "container": "Container"
+      },
+      "reason": {
+        "agriculture": "Agriculture (MAPA)",
+        "drf_check": "Customs (DRF) check",
+        "army": "Army",
+        "photo": "Photo",
+        "fumigation": "Fumigation",
+        "inmetro": "Inmetro",
+        "health_ministry": "Ministry of Health",
+        "reweigh": "Reweighing",
+        "rfb_special": "Federal Revenue – special actions",
+        "insurer": "Insurer",
+        "seal_check": "Seal check"
+      },
+      "liOrSample": {
+        "li": "Import licence (LI)",
+        "sample": "Sample"
+      },
+      "unstuffType": {
+        "total": "Full",
+        "partial": "Partial"
+      },
+      "mode": {
+        "upload": "With the CE extract attached",
+        "form": "Filling in the details"
+      },
+      "captureReason": {
+        "import": "Import",
+        "paraguay": "Paraguay",
+        "dta_yard": "DTA yard"
+      },
+      "transferType": {
+        "ship_to_ship": "Vessel to vessel",
+        "tbn_to_ship": "TBN to vessel",
+        "port_to_port": "Port to port"
+      },
+      "modal": {
+        "road": "Road",
+        "rail": "Rail"
+      },
+      "vgmKind": {
+        "regular": "Regular (every container)",
+        "spot": "Spot (chosen containers)"
+      },
+      "dateBasis": {
+        "entry": "Entry date",
+        "berthing": "Berthing date"
+      },
+      "ceKind": {
+        "house": "House CE",
+        "master": "Master CE"
+      }
+    },
+    "terms": {
+      "unstuffing": "I take full responsibility for stripping the cargo, including any damage, shortages or overages found and the resulting costs, and confirm the operation follows MAPA Normative Instruction 40/2008 and Decree 5,741/2006.",
+      "ddc": "I'm aware of the responsibilities for direct unloading under article 473 of Decree 91,030/85 and confirm the information is true.",
+      "early": "I understand the terminal answers at 11:00 and 17:00; the terminal's free-time and charging rules apply; flat racks and open tops carry a 100% surcharge; and IMO, out-of-gauge or unshipped cargo has no free time.",
+      "vgm": "I understand the certificate isn't issued for out-of-gauge cargo or direct shipment, and that it is charged to the shipper or billed party per container, according to the terminal's price list.",
+      "accept": "I have read and agree"
+    },
+    "ui": {
+      "new": "New request",
+      "mine": "My requests",
+      "queue": "Request queue",
+      "queueHint": "Customer requests, oldest first. Accept (with a date when needed), ask for a correction, refuse or complete; each step notifies the requesting company.",
+      "mineHint": "Follow what you asked the terminal. You'll be notified when the terminal answers.",
+      "pickType": "What do you need?",
+      "search": "Search number, container, CE, booking or company",
+      "allTypes": "All types",
+      "empty": "No requests.",
+      "number": "Request",
+      "type": "Type",
+      "key": "Reference",
+      "requester": "Requested by",
+      "onBehalf": "on behalf of {name}",
+      "client": "On behalf of client",
+      "ownCompany": "My own company",
+      "createdAt": "Requested at",
+      "status": "Status",
+      "scheduledFor": "Scheduled for",
+      "waiting": "{n} waiting",
+      "header": "Requester",
+      "notes": "Notes",
+      "files": "Attachments",
+      "filesHint": "PDF or image, up to 10 MB each (up to 5 at a time).",
+      "filesRequired": "This request needs an attachment.",
+      "addFiles": "Attach files",
+      "addRow": "Add container",
+      "removeRow": "Remove",
+      "send": "Send request",
+      "sent": "Request {number} sent.",
+      "history": "History",
+      "terminal": "Terminal",
+      "reply": "Reply",
+      "replyHint": "Your reply goes to the terminal.",
+      "fixAndResend": "Fix and resend",
+      "fixHint": "The terminal asked for a correction. Adjust the details, explain what changed and resend.",
+      "replied": "Reply sent.",
+      "cancel": "Cancel request",
+      "confirmCancel": "Cancel request {number}?",
+      "decide": "Handle",
+      "decisionNotes": "Message to the requester",
+      "decisionHint": "Required to ask for a correction or refuse.",
+      "accept": "Accept",
+      "askInfo": "Ask for correction",
+      "refuse": "Refuse",
+      "done": "Complete",
+      "decided": "Request {number}: {status}.",
+      "termAccepted": "Terms accepted on {when}",
+      "integrationNote": "Docka records the request and the answer. The execution (TOS, Siscomex, MAPA) stays with the terminal team.",
+      "noTypes": "Your profile doesn't make requests to the terminal."
+    },
+    "errors": {
+      "notFound": "Request not found.",
+      "notForYou": "Your profile can't make this kind of request.",
+      "term": "Tick the statement to agree.",
+      "notYourClient": "This company hasn't authorized you.",
+      "fileRequired": "Attach the required file.",
+      "duplicate": "There's already an open request for this: {number}.",
+      "locked": "The request has already been answered or closed.",
+      "notAskedToFix": "Details can only change when the terminal asks for a correction.",
+      "dateRequired": "Enter the scheduled date and time.",
+      "reasonRequired": "Write the reason for the requester.",
+      "notInYard": "Container isn't at the terminal.",
+      "past": "That date has passed.",
+      "tooMany": "At most 50 containers.",
+      "tooManyFiles": "At most 10 attachments per request.",
+      "unlocode": "5-letter UN/LOCODE, e.g. NLRTM."
     }
   },
   "sav": {

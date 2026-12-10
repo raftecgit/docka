@@ -43,6 +43,7 @@ import { ExternalController } from './external/external.controller';
 import { CustomsDocsController } from './external/customs-docs.controller';
 import { SavDocsController } from './sav/sav-docs.controller';
 import { SavReleaseController } from './sav/sav-release.controller';
+import { RequestsController } from './requests/requests.controller';
 import { DriverAuthService } from './driver/driver-auth.service';
 
 @Controller('health')
@@ -55,7 +56,7 @@ class HealthController {
 }
 
 @Module({
-  controllers: [HealthController, AuthController, CompaniesController, DriversController, VehiclesController, LogsController, UsersController, RolesController, FacilitiesController, CatalogController, SecurityPolicyController, VisitsController, SlotsController, AppointmentsController, GateController, DashboardController, VesselExportController, BookingsController, IntegrationsController, WarehouseController, VehicleYardController, LiquidBulkController, DryBulkController, RailController, PortalController, PortalUsersController, ReportsController, NotificationsController, DriverController, LayoutController, NcmController, ExternalController, CustomsDocsController, SavDocsController, SavReleaseController],
+  controllers: [HealthController, AuthController, CompaniesController, DriversController, VehiclesController, LogsController, UsersController, RolesController, FacilitiesController, CatalogController, SecurityPolicyController, VisitsController, SlotsController, AppointmentsController, GateController, DashboardController, VesselExportController, BookingsController, IntegrationsController, WarehouseController, VehicleYardController, LiquidBulkController, DryBulkController, RailController, PortalController, PortalUsersController, ReportsController, NotificationsController, DriverController, LayoutController, NcmController, ExternalController, CustomsDocsController, SavDocsController, SavReleaseController, RequestsController],
   providers: [
     I18nService,
     TenantDb,

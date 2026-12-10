@@ -121,6 +121,22 @@ Fase 2 do escopo (migração `026_sav_completo.sql`). O SAV é o agendamento do 
 - **Ainda não há integração com Siscomex, Portal Único/CCT, Mercante ou SEFAZ** (combinado para a próxima fase): a conferência OK/NOK é feita pela equipe do terminal.
 - Demonstração: registros RE-900001 (liberado) e RE-900002 (aguardando, DI NOK) da Rodolog, booking CSPLA0001 com a NF 4471 do Café Planalto, averbações AV-900001 (aguardando) e AV-900002 (divergência) da Santos Despachos.
 
+### Solicitações ao terminal (menu Solicitações)
+
+Fase 3 do escopo (migração `027_solicitacoes.sql`). Um motor só atende os pedidos que os clientes fazem ao terminal: cada tipo é uma definição em `packages/shared/src/requests.ts` (quem pode pedir, campos, termo de ciência, anexo, se o terminal marca data). A tela monta o formulário e a API confere os dados a partir dela; um tipo novo é uma entrada nesse arquivo mais os textos.
+
+| Grupo | Tipos | Quem pede |
+|---|---|---|
+| Importação | posicionamento (vistoria, amostra, pesagem, órgãos), desova para armazém, desova DDC, redestinação | importador, despachante |
+| Exportação | recebimento antecipado, transferência de contêiner, troca de sacado (DUE/RUC/MRUC), desistência de exportação, certificado VGM | exportador, despachante (recebimento antecipado também a transportadora; desistência também o armador) |
+| Documentos | protocolo MAPA, upload NVOCC, pré-averbação de transbordo | importador, despachante (pré-averbação: armador) |
+
+- **Quem pede** (`requests.create`) escolhe o tipo, preenche, aceita o termo quando há e anexa PDF ou imagem quando pedido. O despachante pode pedir em nome de um cliente que o autorizou; o cliente vê o pedido. Pedido por contêiner confere se ele está no terminal; não deixa abrir dois pedidos iguais em aberto.
+- **Fila de atendimento** (`requests.handle`, administrador e supervisor): do mais antigo para o mais novo, com contagem por tipo. O terminal **aceita** (posicionamento, desovas e recebimento antecipado pedem data e hora), **pede correção**, **recusa** (correção e recusa pedem motivo) ou **conclui**. Quando há correção pedida, o solicitante ajusta os dados e reenvia, e o pedido volta para a fila.
+- Cada passo fica no histórico e **avisa os usuários da empresa que pediu** (sininho e, conforme a preferência, e-mail). O aviso abre a solicitação.
+- O Docka registra o pedido e a resposta; a execução (TOS, Siscomex, MAPA) continua com a equipe do terminal. Não há integração automática.
+- Demonstração: SR-900001 (posicionamento, Santos Despachos para a Importadora Atlântica, aguardando), SR-900002 (desova, aceita com data), SR-900003 (recebimento antecipado do Café Planalto, com correção pedida) e SR-900004 (troca de sacado, concluída).
+
 ### Mercadorias e tabela NCM (Cadastros › Mercadorias · Cadastros › Tabela NCM)
 
 - **Tabela NCM:** a Nomenclatura Comum do Mercosul igual à tabela oficial do Classif (Siscomex), com capítulos, posições, subposições, itens e subitens, vigência e ato legal. É a mesma para todos os clientes do Docka e só muda pela importação. Consulta: `registry.view`; importar: `ncm.import` (perfil admin).

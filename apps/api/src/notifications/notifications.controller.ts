@@ -77,7 +77,7 @@ export class NotificationsController {
       const [items, unread] = await Promise.all([
         db.query(
           `SELECT n.id, n.template_code, n.subject, n.body, n.created_at, n.read_at,
-                  a.id AS appt_id, to_char(s.starts_at AT TIME ZONE f.timezone, 'YYYY-MM-DD') AS appt_date
+                  n.payload->>'requestId' AS request_id, a.id AS appt_id, to_char(s.starts_at AT TIME ZONE f.timezone, 'YYYY-MM-DD') AS appt_date
              FROM notifications n
              LEFT JOIN appointments a ON a.id = CASE WHEN n.payload->>'appointmentId' ~ '^[0-9a-f-]{36}$' THEN (n.payload->>'appointmentId')::uuid END
              LEFT JOIN time_slots s ON s.id = a.slot_id
@@ -109,6 +109,10 @@ export class NotificationsController {
               : r.template_code === 'driver_pending'
                 ? s.permissions.includes('registry.view')
                   ? '/cadastros/motoristas'
+                  : null
+                : r.template_code === 'request_update'
+                ? s.permissions.includes('requests.create')
+                  ? `/solicitacoes?id=${r.request_id}`
                   : null
                 : r.template_code === 'slot_notice'
                 ? portal

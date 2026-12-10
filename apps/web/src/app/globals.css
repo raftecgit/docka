@@ -1534,3 +1534,27 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .sav-nf--cancelled td { color: var(--muted); text-decoration: line-through; }
 .sav-nf--incomplete td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
 .sav-nf--scheduled td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+
+/* ---------------- Solicitações (fase 3) ---------------- */
+.req-layout { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 24px; align-items: start; }
+@media (max-width: 1000px) { .req-layout { grid-template-columns: 1fr; } }
+.req-group { margin-bottom: 14px; }
+.req-group h3 { margin: 0 0 6px; text-transform: uppercase; letter-spacing: .04em; font-size: 12px; }
+.req-cards { display: grid; gap: 6px; }
+.req-card { display: grid; gap: 2px; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; cursor: pointer; font: inherit; color: inherit; }
+.req-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+.req-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.req-header { background: var(--grey-soft); border-radius: 6px; padding: 6px 10px; margin: 6px 0 10px; }
+.req-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 6px; }
+.req-row .field { flex: 1; min-width: 140px; }
+.req-term { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0; background: var(--card); }
+.req-term--error { border-color: var(--bad); }
+.req-term p { margin: 0 0 8px; }
+.req-actions { margin: 14px 0; }
+.req-files { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 4px; }
+.req-upload { cursor: pointer; }
+.req-timeline { list-style: none; padding: 0 0 0 14px; margin: 0; border-left: 2px solid var(--line); display: grid; gap: 10px; }
+.req-timeline li { position: relative; }
+.req-timeline li::before { content: ''; position: absolute; left: -20px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.req-timeline__terminal::before { background: var(--accent) !important; }
+.pre { white-space: pre-line; }
