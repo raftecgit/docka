@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import {
+  EXTERNAL_GROUPS,
   EXTERNAL_SCREENS,
   QUERY_DEFS,
   formatCnpj,
@@ -15,8 +16,7 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { ApiFailure, apiRequest } from '@/lib/api';
 import { useDebounced, useLoader, useToast, useTr } from '@/components/registry/hooks';
 import QueryScreen from './QueryScreen';
-
-const GROUPS = ['vessels', 'cargo', 'trucks', 'reports', 'company'] as const;
+import { FreightHoldsScreen, InspectorsScreen, JointsScreen, RailBookingScreen, RailVoyagesScreen } from './PartnerScreens';
 
 /**
  * Portal externo (Consultas): menu conforme o perfil da empresa, cabeçalho com quem a pessoa
@@ -41,7 +41,7 @@ export default function ExternalApp({ slug }: { slug: string | null }) {
   return (
     <div className="page-with-sidebar">
       <nav aria-label={t('title')} className="sidebar">
-        {GROUPS.map((g) => {
+        {EXTERNAL_GROUPS.map((g) => {
           const items = screens.filter((s) => s.group === g);
           if (!items.length) return null;
           return (
@@ -85,6 +85,11 @@ export default function ExternalApp({ slug }: { slug: string | null }) {
         {current?.key === 'support' && <SupportScreen />}
         {current?.key === 'performance' && <PerformanceScreen />}
         {current?.key === 'occupancy' && <OccupancyScreen />}
+        {current?.key === 'joints' && <JointsScreen me={me.data} />}
+        {current?.key === 'freightHolds' && <FreightHoldsScreen me={me.data} />}
+        {current?.key === 'railVoyages' && <RailVoyagesScreen me={me.data} />}
+        {current?.key === 'railBooking' && <RailBookingScreen me={me.data} />}
+        {current?.key === 'inspectors' && <InspectorsScreen me={me.data} />}
         {current?.key === 'links' && <LinksScreen me={me.data} onChange={() => void me.reload()} />}
       </section>
     </div>

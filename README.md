@@ -157,6 +157,27 @@ Fase 4 do escopo (migração `028_financeiro.sql`). **As notas e faturas continu
 - **Simulação:** em cada período cobra o maior entre o percentual sobre o CIF (em reais, pelo câmbio informado) e o mínimo por contêiner; depois do último período, ele se repete; os dias contam a entrada e a saída. É uma estimativa sem impostos: o valor oficial é o da nota. O Docka não busca a cotação do dólar.
 - Demonstração: tabelas de importação e exportação do STS01 com valores de exemplo; cerca de 40 notas de Importadora Atlântica, Metalúrgica Litoral, Santos Despachos, Café Planalto e Linha Azul (pagas, a vencer, uma vencida e pré-faturas). Os arquivos da demonstração são PDFs gerados na hora e marcados como DEMONSTRAÇÃO.
 
+### Armador, operador logístico e TRA (menu Consultas)
+
+Fase 5 do escopo (migração `029_outros_perfis.sql`). As telas aparecem no menu Consultas conforme o perfil da empresa. Os perfis da Receita Federal ficaram fora desta fase.
+
+| Perfil | Tela | O que faz |
+|---|---|---|
+| Armador | Navios e recebimento | escalas com ETA, chegada, atracação, início da operação, saída, embarque e descarga previstos e viagens joint (também para o operador logístico) |
+| Armador | Viagens joint (`line.ops`) | cadastra o número da sua viagem em navio operado por outro armador; não aceita o próprio navio, navio que já saiu nem repetir |
+| Armador | Desbloqueio de frete (`line.ops`) | lista os bloqueios do armador nos seus contêineres e libera (com observação); grava quem e quando liberou. Bloqueios da Receita e de outros órgãos continuam |
+| Armador | Aguardando transferência, Embarque e descarga, Relatório de avarias, Performance de navios, Bookings processados (EDI), Liberações de vazios | consultas dos seus contêineres, escalas e mensagens |
+| Operador logístico | Viagens ferroviárias (`rail.portal`) | ferrovia, carregamento ou descarga, data e quantidades previstas; a viagem entra como **trem planejado** na Ferrovia do terminal e pode ser cancelada enquanto planejada |
+| Operador logístico | Agendamento ferroviário (`rail.portal`) | contêineres de cada viagem (até 100 por envio) com booking conferido, ISO, tara, cheio/vazio, vagão, OS e CNPJ/CPF de faturamento; erros por linha |
+| Operador logístico | Planejamento ferroviário, Vazios para exportação | consultas dos seus agendamentos e bookings |
+| TRA | CE Mercante / DTA do TRA | documentos de trânsito com destino ao recinto e a situação de cada um |
+| TRA | Conferentes (`tra.inspectors`) | CPF, nome, registro funcional, órgão emissor e validade; mostra os vencidos e os que vencem em 30 dias. A equipe do terminal vê os conferentes de todos os TRAs |
+
+- **Solicitações novas:** roll over (entre navios, transbordo ou troca de porto) para o armador; vistoria complementar (com data marcada pelo terminal) e enquadramento de escâner para o TRA.
+- O destino de um DTA ao TRA é o campo *TRA de destino* do documento aduaneiro.
+- Ficaram de fora por falta de dados no escopo ou por depender do Siscomex: IDFA, oficina avançada de reparos, relação de veículos de missão casada e SAV para o TRA.
+- **Usuários de demonstração:** `tra@docka.dev` (TRA Alemoa) e `operador@docka.dev` (Intermodal Planalto), senha `Docka@2026!`. A demonstração tem viagens joint da Atlântico Sul nos navios da Linha Azul, um bloqueio de frete ativo e um liberado, as viagens IPL-C01 (com 3 contêineres) e IPL-D01, três conferentes (válido, vencendo e vencido) e quatro DTAs com destino à TRA Alemoa.
+
 ### Mercadorias e tabela NCM (Cadastros › Mercadorias · Cadastros › Tabela NCM)
 
 - **Tabela NCM:** a Nomenclatura Comum do Mercosul igual à tabela oficial do Classif (Siscomex), com capítulos, posições, subposições, itens e subitens, vigência e ato legal. É a mesma para todos os clientes do Docka e só muda pela importação. Consulta: `registry.view`; importar: `ncm.import` (perfil admin).

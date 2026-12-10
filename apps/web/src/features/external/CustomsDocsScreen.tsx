@@ -21,7 +21,7 @@ type Row = {
   cancelledAt: string | null;
   createdAt: string;
 };
-type Options = { owners: Opt[]; brokers: Opt[]; lines: Opt[]; visits: { id: string; label: string }[] };
+type Options = { owners: Opt[]; brokers: Opt[]; lines: Opt[]; tras: Opt[]; visits: { id: string; label: string }[] };
 type Opt = { id: string; label: string; cnpj: string | null };
 type Form = Record<string, string>;
 const STATUSES = ['open', 'cleared', 'delivered', 'cancelled', 'all'] as const;
@@ -36,6 +36,7 @@ const empty = (facilityId: string): Form => ({
   consigneeCnpj: '',
   consigneeName: '',
   brokerCompanyId: '',
+  bondedTerminalCompanyId: '',
   shippingLineId: '',
   vesselVisitId: '',
   regime: '',
@@ -55,6 +56,7 @@ const toForm = (d: CustomsDocument, facilityId: string): Form => ({
   consigneeCnpj: d.consignee.id ? '' : d.consignee.cnpj ?? '',
   consigneeName: d.consignee.id ? '' : d.consignee.name ?? '',
   brokerCompanyId: d.broker?.id ?? '',
+  bondedTerminalCompanyId: d.bondedTerminal?.id ?? '',
   shippingLineId: d.shippingLine?.id ?? '',
   vesselVisitId: d.vesselVisit?.id ?? '',
   regime: d.regime ?? '',
@@ -333,6 +335,7 @@ export default function CustomsDocsScreen({ facilityId }: { facilityId: string }
               {!form.consigneeCompanyId && field('consigneeName', <input className="input" value={form.consigneeName} maxLength={160} onChange={set('consigneeName')} />)}
               {field('brokerCompanyId', select('brokerCompanyId', options.data?.brokers ?? []))}
               {field('shippingLineId', select('shippingLineId', options.data?.lines ?? []))}
+              {(form.docType === 'DTA' || form.bondedTerminalCompanyId) && field('bondedTerminalCompanyId', select('bondedTerminalCompanyId', options.data?.tras ?? []))}
               {field('vesselVisitId', select('vesselVisitId', options.data?.visits ?? []), true)}
               {field(
                 'regime',

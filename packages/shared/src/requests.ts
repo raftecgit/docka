@@ -275,6 +275,43 @@ export const REQUEST_TYPES = {
       },
     ],
   },
+  // fase 5
+  roll_over: {
+    group: 'export',
+    who: ['shipping_line'],
+    keyFields: ['booking', 'containers'],
+    fields: [
+      { name: 'rollMode', kind: 'select', required: true, options: ['between_vessels', 'transshipment', 'port_change'] },
+      { name: 'booking', kind: 'text', required: true, max: 30 },
+      { name: 'fromVesselId', kind: 'vessel', required: true },
+      { name: 'toVesselId', kind: 'vessel', required: true, showIf: { field: 'rollMode', in: ['between_vessels', 'transshipment'] } },
+      { name: 'pod', kind: 'unlocode', required: true, showIf: { field: 'rollMode', in: ['port_change'] } },
+      { name: 'fnd', kind: 'unlocode', showIf: { field: 'rollMode', in: ['port_change'] } },
+      { name: 'containers', kind: 'containers', required: true, wide: true },
+    ],
+  },
+  complementary_inspection: {
+    group: 'import',
+    who: ['bonded_terminal'],
+    scheduled: true,
+    keyFields: ['dt', 'gmci'],
+    fields: [
+      { name: 'dt', kind: 'text', required: true, max: 40 },
+      { name: 'gmci', kind: 'text', max: 40 },
+      { name: 'carrierDoc', kind: 'doc', required: true },
+      { name: 'carrierName', kind: 'text', max: 160 },
+      { name: 'containers', kind: 'containers', wide: true },
+    ],
+  },
+  scanner_framing: {
+    group: 'documents',
+    who: ['bonded_terminal'],
+    keyFields: ['framingAction'],
+    fields: [
+      { name: 'framingAction', kind: 'select', required: true, options: ['activate', 'deactivate'] },
+      { name: 'startDate', kind: 'date', required: true },
+    ],
+  },
 } as const satisfies Record<string, RequestTypeSpec>;
 
 export type RequestType = keyof typeof REQUEST_TYPES;

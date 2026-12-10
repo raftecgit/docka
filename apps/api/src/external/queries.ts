@@ -277,7 +277,253 @@ const deadline: Builder = (_scope, f, p) => `SELECT vs.name AS "vessel", COALESC
      textOn(p, f.q, ['vs.name', 'v.voyage_in', 'v.voyage_out', `${NAME('ln')}`]),
    ])}`;
 
-export const BUILDERS: Record<string, Builder> = { deadline, stock, tracking, cargo, brokerStock, trucks, appointments, discharge, containers };
+// ---------------------------------------------------------------------
+// Fase 5: armador, operador logístico e TRA
+// ---------------------------------------------------------------------
+const company = (scope: Scope, p: Params) => p.add(scope.companyId);
+/** Navio da linha: operado por ela ou com viagem joint dela. */
+const lineVisit = (scope: Scope, p: Params, v = 'v') => {
+  if (scope.all) return 'true';
+  const c = company(scope, p);
+  return `(${v}.shipping_line_id = ${c} OR EXISTS (SELECT 1 FROM vessel_visit_joints j WHERE j.vessel_visit_id = ${v}.id AND j.line_company_id = ${c}))`;
+};
+const onlyProfiles = (scope: Scope, ...profiles: string[]) => {
+  if (!scope.all && scope.profile !== 'staff' && !profiles.includes(scope.profile)) throw new AppError('errors.forbidden', HttpStatus.FORBIDDEN);
+};
+const SITUATION = `CASE WHEN v.atd IS NOT NULL OR v.phase IN ('departed','closed','archived','complete') THEN 'departed'
+           WHEN v.start_work_at IS NOT NULL THEN 'berthed'
+           WHEN v.ata IS NOT NULL THEN 'atBar'
+           ELSE 'expected' END`;
+
+/** Monitoramento de recebimento de exportação, CBR (slot per line) e base do roll over. */
+const vessels: Builder = (_scope, f, p) => `SELECT v.visit_ref AS "visitRef", vs.name AS "vessel", COALESCE(v.voyage_out, v.voyage_in) AS "voyage", ${NAME('ln')} AS "line",
+      (SELECT string_agg(${NAME('jc')} || ' ' || j.joint_voyage, ', ' ORDER BY jc.legal_name) FROM vessel_visit_joints j JOIN companies jc ON jc.id = j.line_company_id
+        WHERE j.vessel_visit_id = v.id) AS "joint",
+      v.eta AS "eta", v.ata AS "ata", v.etb AS "etb", v.start_work_at AS "workStart", v.etd AS "etd", v.atd AS "atd",
+      (SELECT count(*) FROM yard_inventory y WHERE y.vessel_visit_id = v.id AND y.departed_at IS NULL AND ${EXPORT()})::int AS "planLoad",
+      (SELECT count(*) FROM yard_inventory y WHERE y.vessel_visit_id = v.id AND NOT ${EXPORT()})::int AS "planDischarge",
+      ba.name AS "berth", COALESCE(sv.code, v.service_code_legacy) AS "service", ${SITUATION} AS "situation"
+    FROM vessel_visits v
+    JOIN vessels vs ON vs.id = v.vessel_id
+    LEFT JOIN companies ln ON ln.id = v.shipping_line_id
+    LEFT JOIN facility_areas ba ON ba.id = v.berth_area_id
+    LEFT JOIN shipping_services sv ON sv.id = v.service_id
+   WHERE ${and([
+     "NOT v.no_client_access AND v.phase <> 'canceled'",
+     f.phase === 'upcoming' ? `v.atd IS NULL AND COALESCE(v.etd, v.eta) >= now() - interval '1 day'` : f.phase === 'berthed' ? `v.ata IS NOT NULL AND v.atd IS NULL` : f.phase === 'departed' ? `v.atd IS NOT NULL AND v.atd >= now() - interval '30 days'` : null,
+     textOn(p, f.q, ['vs.name', 'v.voyage_in', 'v.voyage_out', 'v.visit_ref', NAME('ln'), `(SELECT string_agg(j.joint_voyage, ' ') FROM vessel_visit_joints j WHERE j.vessel_visit_id = v.id)`]),
+   ])}`;
+
+/** Exportação que ficou no terminal depois que o navio saiu (aguardando transferência / roll over). */
+const awaitingTransfer: Builder = (scope, f, p) => {
+  onlyProfiles(scope, 'shipping_line');
+  return `SELECT y.container_number AS "container", b.booking_number AS "booking", ${NAME('ln2')} AS "line", COALESCE(${NAME('sc')}, b.shipper_name) AS "exporter",
+      COALESCE(bl.pod_unlocode, b.pod_unlocode) AS "pod", b.fnd_unlocode AS "fnd", y.iso_type AS "isoType", COALESCE(y.vgm_kg, y.gross_weight_kg) AS "grossKg",
+      vs.name AS "vessel", v.voyage_out AS "voyage", y.arrived_at AS "arrivedAt", y.handling_regime AS "regime", ${DAYS('y.arrived_at')} AS "dwellDays"
+    FROM yard_inventory y ${YARD_JOINS}
+    LEFT JOIN companies ln2 ON ln2.id = COALESCE(b.shipping_line_id, v.shipping_line_id)
+   WHERE ${and([
+     'y.departed_at IS NULL',
+     EXPORT(),
+     `(v.atd IS NOT NULL OR v.phase IN ('departed','closed','archived','complete'))`,
+     containerVisible(scope, p),
+     textOn(p, f.q, ['y.container_number', 'b.booking_number']),
+   ])}`;
+};
+
+/** Monitoramento de embarque e descarga de um navio. */
+const loadDischarge: Builder = (scope, f, p) => {
+  onlyProfiles(scope, 'shipping_line');
+  if (!f.visit) throw new AppError('errors.validation', HttpStatus.BAD_REQUEST, { visit: 'validation.required' });
+  const load = f.tab === 'load';
+  const tvCol = load ? 'y.in_truck_visit_id' : 'y.out_truck_visit_id';
+  return `SELECT y.container_number AS "container", y.iso_type AS "isoType", y.is_full AS "full", COALESCE(y.vgm_kg, y.gross_weight_kg) AS "grossKg",
+      y.arrived_at AS "arrivedAt", y.departed_at AS "departedAt", ${NAME('tc')} AS "carrier", dr.full_name AS "driver",
+      concat_ws(' / ', tv.vehicle_plate, tv.trailer_plate) AS "plates", ${NAME('ln')} AS "line"
+    FROM yard_inventory y ${YARD_JOINS}
+    LEFT JOIN truck_visits tv ON tv.id = ${tvCol}
+    LEFT JOIN drivers dr ON dr.id = tv.driver_id
+    LEFT JOIN companies tc ON tc.id = tv.company_id
+   WHERE ${and([
+     `y.vessel_visit_id = ${p.add(f.visit)}::uuid`,
+     load ? EXPORT() : `NOT ${EXPORT()}`,
+     f.state === 'full' ? 'y.is_full' : f.state === 'empty' ? 'NOT y.is_full' : null,
+     containerVisible(scope, p),
+     textOn(p, f.q, ['y.container_number', 'tv.vehicle_plate']),
+   ])}`;
+};
+
+/** Relatório de avarias (e avarias de transbordo, por navio). */
+const damages: Builder = (scope, f, p) => {
+  onlyProfiles(scope, 'shipping_line');
+  return `SELECT dr.reported_at AS "reportedAt", dr.container_number AS "container", CASE WHEN dr.wagon_id IS NOT NULL THEN 'rail' ELSE 'road' END AS "modal",
+      y.is_full AS "full", dr.damage_type AS "damageType", dr.location_on_unit AS "location", dr.severity AS "severity", dr.notes AS "notes",
+      vs.name AS "vessel", COALESCE(v.voyage_in, v.voyage_out) AS "voyage"
+    FROM damage_reports dr
+    JOIN LATERAL (SELECT * FROM yard_inventory y0 WHERE y0.tenant_id = dr.tenant_id AND y0.container_number = dr.container_number
+                    AND y0.arrived_at <= dr.reported_at + interval '1 day' ORDER BY y0.arrived_at DESC LIMIT 1) y ON true
+    ${YARD_JOINS}
+   WHERE ${and([
+     'dr.container_number IS NOT NULL',
+     f.visit ? `y.vessel_visit_id = ${p.add(f.visit)}::uuid` : null,
+     f.state === 'full' ? 'y.is_full' : f.state === 'empty' ? 'NOT y.is_full' : null,
+     f.modal === 'rail' ? 'dr.wagon_id IS NOT NULL' : f.modal === 'road' ? 'dr.wagon_id IS NULL' : null,
+     f.from ? `dr.reported_at >= ${day(p, f.from)}::date` : null,
+     f.to ? `dr.reported_at < ${day(p, f.to)}::date + 1` : null,
+     containerVisible(scope, p),
+     textOn(p, f.q, ['dr.container_number', 'dr.damage_type']),
+   ])}`;
+};
+
+/** Performance de navios (MPH): movimentos do pátio no período de operação. */
+const vesselPerformance: Builder = (scope, f, p) => {
+  onlyProfiles(scope, 'shipping_line');
+  const operated = f.tab === 'operated';
+  return `SELECT * FROM (
+    SELECT vs.name AS "vessel", COALESCE(v.voyage_out, v.voyage_in) AS "voyage", ${NAME('ln')} AS "line", ba.name AS "berth",
+      v.start_work_at AS "workStart", v.end_work_at AS "workEnd",
+      round((extract(epoch FROM COALESCE(v.end_work_at, now()) - v.start_work_at) / 3600)::numeric, 1) AS "hours",
+      ((SELECT count(*) FROM yard_inventory y WHERE y.vessel_visit_id = v.id AND NOT ${EXPORT()} AND y.arrived_at >= v.start_work_at)
+       + (SELECT count(*) FROM yard_inventory y WHERE y.vessel_visit_id = v.id AND ${EXPORT()} AND y.departed_at >= v.start_work_at
+            AND y.out_truck_visit_id IS NULL AND y.out_train_wagon_id IS NULL))::int AS "moves"
+    FROM vessel_visits v
+    JOIN vessels vs ON vs.id = v.vessel_id
+    LEFT JOIN companies ln ON ln.id = v.shipping_line_id
+    LEFT JOIN facility_areas ba ON ba.id = v.berth_area_id
+   WHERE ${and([
+     'v.start_work_at IS NOT NULL',
+     operated ? 'v.end_work_at IS NOT NULL' : 'v.end_work_at IS NULL',
+     lineVisit(scope, p),
+     f.from ? `v.start_work_at >= ${day(p, f.from)}::date` : null,
+     f.to ? `v.start_work_at < ${day(p, f.to)}::date + 1` : null,
+     textOn(p, f.q, ['vs.name', 'v.voyage_in', 'v.voyage_out']),
+   ])}) x CROSS JOIN LATERAL (SELECT CASE WHEN x."hours" > 0 THEN round(x."moves" / x."hours", 1) END AS "mph") m`;
+};
+
+/** Bookings processados e crítica de processamento (COPARN recebido por EDI). */
+const bookingEdi: Builder = (scope, f, p) => {
+  onlyProfiles(scope, 'shipping_line');
+  let vis = 'true';
+  if (!scope.all && scope.profile !== 'staff') {
+    const c = company(scope, p);
+    vis = `(b.shipping_line_id = ${c} OR ep.company_id = ${c})`;
+  }
+  return `SELECT COALESCE(ef.received_at, ef.created_at) AS "receivedAt", COALESCE(b.booking_number, m.business_key) AS "booking", m.action AS "action",
+      CASE WHEN m.result = 'ok' THEN 'ok' ELSE 'error' END AS "result", m.summary AS "summary", ef.file_name AS "file"
+    FROM edi_messages m
+    JOIN edi_files ef ON ef.id = m.edi_file_id
+    LEFT JOIN edi_partners ep ON ep.id = ef.partner_id
+    LEFT JOIN bookings b ON b.id = m.booking_id
+   WHERE ${and([
+     "m.message_type = 'COPARN'",
+     vis,
+     f.result === 'ok' ? "m.result = 'ok'" : f.result === 'error' ? "m.result <> 'ok'" : null,
+     f.from ? `COALESCE(ef.received_at, ef.created_at) >= ${day(p, f.from)}::date` : null,
+     f.to ? `COALESCE(ef.received_at, ef.created_at) < ${day(p, f.to)}::date + 1` : null,
+     textOn(p, f.q, ['COALESCE(b.booking_number, m.business_key)', 'ef.file_name']),
+   ])}`;
+};
+
+/** Liberações de vazios no SAV: devoluções e retiradas da linha. */
+const emptyReleases: Builder = (scope, f, p, locale) => {
+  onlyProfiles(scope, 'shipping_line');
+  const loc = p.add(locale);
+  let vis = 'true';
+  if (!scope.all && scope.profile !== 'staff') {
+    const c = company(scope, p);
+    vis = `(ai.shipping_line_id = ${c} OR EXISTS (SELECT 1 FROM bookings b WHERE b.tenant_id = ai.tenant_id AND b.booking_number = ai.booking_number AND b.shipping_line_id = ${c}))`;
+  }
+  return `SELECT s.starts_at AS "startsAt", a.reference AS "reference", COALESCE(ot.name_i18n ->> ${loc}, ot.name) AS "operation", ai.container_number AS "container",
+      ai.booking_number AS "booking", ${NAME('co')} AS "carrier", ve.plate AS "plate", a.status AS "status"
+    FROM appointment_items ai
+    JOIN appointments a ON a.id = ai.appointment_id
+    JOIN time_slots s ON s.id = a.slot_id
+    JOIN operation_types ot ON ot.id = ai.operation_type_id
+    LEFT JOIN companies co ON co.id = a.company_id
+    LEFT JOIN vehicles ve ON ve.id = a.vehicle_id
+   WHERE ${and([
+     f.tab === 'export' ? `ot.code = 'EMPTY_PICKUP'` : `ot.code IN ('EMPTY_RETURN','EMPTY_RELEASE')`,
+     vis,
+     f.from ? `s.starts_at >= ${day(p, f.from)}::date` : null,
+     f.to ? `s.starts_at < ${day(p, f.to)}::date + 1` : null,
+     textOn(p, f.q, ['a.reference', 'ai.container_number', 'ai.booking_number', 've.plate']),
+   ])}`;
+};
+
+/** Monitoração do planejamento ferroviário do operador logístico (descarga = trem chegando). */
+const railPlanning: Builder = (scope, f, p) => {
+  onlyProfiles(scope, 'logistics_operator');
+  const vis = scope.all || scope.profile === 'staff' ? 'true' : `rb.company_id = ${company(scope, p)}`;
+  return `SELECT tr.train_code AS "train", tr.scheduled_at AS "scheduledAt", COALESCE(rb.booking_number, y.bl_number) AS "document", rb.container_number AS "container",
+      COALESCE(rb.iso_type, y.iso_type) AS "isoType", COALESCE(y.vgm_kg, y.gross_weight_kg) AS "grossKg", rb.is_full AS "full", rb.wagon_number AS "wagon",
+      vs.name AS "vessel", COALESCE(v.voyage_out, v.voyage_in) AS "voyage", ${NAME('ln')} AS "line", COALESCE(${NAME('sc')}, b.shipper_name) AS "client",
+      rb.billing_cnpj AS "billing", rb.service_order AS "serviceOrder", y.seal_number AS "seal",
+      CASE WHEN EXISTS (SELECT 1 FROM wagon_loads wl WHERE wl.tenant_id = rb.tenant_id AND wl.container_number = rb.container_number AND wl.status = 'done') THEN 'done'
+           WHEN tr.status IN ('planned') THEN 'planned' WHEN tr.status = 'cancelled' THEN 'cancelled' ELSE 'inProgress' END AS "railStatus"
+    FROM rail_bookings rb
+    JOIN trains tr ON tr.id = rb.train_id
+    LEFT JOIN LATERAL (SELECT * FROM yard_inventory y0 WHERE y0.tenant_id = rb.tenant_id AND y0.container_number = rb.container_number ORDER BY y0.arrived_at DESC NULLS LAST LIMIT 1) y ON true
+    LEFT JOIN bookings b ON b.tenant_id = rb.tenant_id AND b.booking_number = rb.booking_number
+    LEFT JOIN companies sc ON sc.id = b.shipper_company_id
+    LEFT JOIN vessel_visits v ON v.id = COALESCE(b.vessel_visit_id, y.vessel_visit_id)
+    LEFT JOIN vessels vs ON vs.id = v.vessel_id
+    LEFT JOIN companies ln ON ln.id = COALESCE(b.shipping_line_id, v.shipping_line_id)
+   WHERE ${and([
+     'rb.cancelled_at IS NULL',
+     f.tab === 'load' ? `tr.direction = 'outbound'` : `tr.direction = 'inbound'`,
+     vis,
+     f.from ? `tr.scheduled_at >= ${day(p, f.from)}::date` : null,
+     f.to ? `tr.scheduled_at < ${day(p, f.to)}::date + 1` : null,
+     textOn(p, f.q, ['tr.train_code', 'rb.container_number', 'rb.booking_number', 'rb.wagon_number']),
+   ])}`;
+};
+
+/** Contêineres vazios ligados aos bookings de exportação do operador logístico. */
+const emptiesForExport: Builder = (scope, f, p) => {
+  onlyProfiles(scope, 'logistics_operator');
+  let vis = 'true';
+  if (!scope.all && scope.profile !== 'staff') {
+    const c = company(scope, p);
+    const cnpj = p.add(scope.company?.cnpj ?? '-');
+    vis = `(b.created_by_company_id = ${c} OR b.shipper_company_id = ${c} OR b.billing_cnpj = ${cnpj})`;
+  }
+  return `SELECT b.booking_number AS "booking", bl.iso_type AS "bookingType", vs.name AS "vessel", v.voyage_out AS "voyage",
+      COALESCE(bl.pod_unlocode, b.pod_unlocode) AS "pod", b.fnd_unlocode AS "fnd", ln.cnpj AS "lineCnpj", ${NAME('ln')} AS "line",
+      y.container_number AS "container", y.iso_type AS "isoType", y.arrived_at AS "arrivedAt"
+    FROM yard_inventory y
+    JOIN booking_lines bl ON bl.id = y.booking_line_id
+    JOIN bookings b ON b.id = bl.booking_id
+    LEFT JOIN vessel_visits v ON v.id = b.vessel_visit_id
+    LEFT JOIN vessels vs ON vs.id = v.vessel_id
+    LEFT JOIN companies ln ON ln.id = COALESCE(b.shipping_line_id, v.shipping_line_id)
+   WHERE ${and(['y.departed_at IS NULL', 'NOT y.is_full', vis, textOn(p, f.q, ['b.booking_number', 'y.container_number'])])}`;
+};
+
+/** CE Mercante TRA: documentos em trânsito para o TRA, por navio ou pelo número (DT/CE). */
+const traCe: Builder = (scope, f, p) => {
+  onlyProfiles(scope, 'bonded_terminal');
+  const vis = scope.all || scope.profile === 'staff' ? 'd.bonded_terminal_company_id IS NOT NULL' : `d.bonded_terminal_company_id = ${company(scope, p)}`;
+  return `SELECT d.doc_type AS "docType", d.number AS "number", pd.number AS "ce", vs.name AS "vessel", COALESCE(v.voyage_in, v.voyage_out) AS "voyage",
+      COALESCE(${NAME('cc')}, d.consignee_name) AS "client",
+      (SELECT string_agg(DISTINCT u.container_number, ' ') FROM customs_document_units u WHERE u.document_id IN (d.id, d.parent_id) AND u.container_number IS NOT NULL) AS "containers",
+      d.presence_at AS "presenceAt", d.registered_at AS "registeredAt", d.cleared_at AS "clearedAt", d.delivered_at AS "deliveredAt"
+    FROM customs_documents d
+    LEFT JOIN customs_documents pd ON pd.id = d.parent_id
+    LEFT JOIN vessel_visits v ON v.id = COALESCE(d.vessel_visit_id, pd.vessel_visit_id)
+    LEFT JOIN vessels vs ON vs.id = v.vessel_id
+    LEFT JOIN companies cc ON cc.id = d.consignee_company_id
+   WHERE ${and([
+     'd.cancelled_at IS NULL',
+     vis,
+     f.visit ? `v.id = ${p.add(f.visit)}::uuid` : null,
+     textOn(p, f.q, ['d.number', 'pd.number']),
+   ])}`;
+};
+
+export const BUILDERS: Record<string, Builder> = {
+  deadline, stock, tracking, cargo, brokerStock, trucks, appointments, discharge, containers,
+  vessels, awaitingTransfer, loadDischarge, damages, vesselPerformance, bookingEdi, emptyReleases, railPlanning, emptiesForExport, traCe,
+};
 
 /** Ordenação: só colunas marcadas "sort" na descrição; "-" na frente = decrescente. */
 export function orderBy(key: string, sort: string | undefined): string {

@@ -2123,7 +2123,8 @@
     },
     "rail": {
       "operate": "Operate trains and wagons",
-      "release": "Release train departure"
+      "release": "Release train departure",
+      "portal": "Logistics operator: rail voyages and booking"
     },
     "integrations": {
       "view": "View connectors, queues and EDI files",
@@ -2190,6 +2191,12 @@
     },
     "customs": {
       "docs": "Register customs documents and confirm milestones (presence, registration, endorsement, clearance, delivery)"
+    },
+    "line": {
+      "ops": "Shipping line: joint voyages and freight release"
+    },
+    "tra": {
+      "inspectors": "Bonded warehouse: inspectors"
     }
   },
   "facilities": {
@@ -5171,7 +5178,10 @@
       "vgm_certificate": "VGM certificate",
       "mapa_protocol": "MAPA protocol",
       "nvocc_upload": "NVOCC upload",
-      "transshipment_preaverbacao": "Transshipment pre-endorsement"
+      "transshipment_preaverbacao": "Transshipment pre-endorsement",
+      "roll_over": "Roll over (vessel or port change)",
+      "complementary_inspection": "Complementary inspection",
+      "scanner_framing": "Scanner framing"
     },
     "typeHints": {
       "positioning": "Position the container for inspection, sampling, weighing or an agency check.",
@@ -5185,7 +5195,10 @@
       "vgm_certificate": "Receive the verified gross mass (VGM) certificate for the containers.",
       "mapa_protocol": "File the request with the Ministry of Agriculture (MAPA).",
       "nvocc_upload": "Send the documents for deconsolidated cargo (NVOCC).",
-      "transshipment_preaverbacao": "Pre-endorse the export declaration for transshipment containers."
+      "transshipment_preaverbacao": "Pre-endorse the export declaration for transshipment containers.",
+      "roll_over": "Ask to move containers to another vessel, tranship them or change the port of discharge.",
+      "complementary_inspection": "Book a complementary inspection of cargo in transit to your warehouse (DT/GMCI).",
+      "scanner_framing": "Ask to switch the warehouse's scanner-inspection framing on or off from a given date."
     },
     "status": {
       "submitted": "Awaiting the terminal",
@@ -5288,7 +5301,13 @@
       "declarationNumber": "Declaration number",
       "declarationDate": "Declaration date",
       "sealVerified": "Verified seal",
-      "sealSif": "SIF seal"
+      "sealSif": "SIF seal",
+      "rollMode": "Roll-over type",
+      "fromVesselId": "Current vessel",
+      "toVesselId": "New vessel",
+      "dt": "DT",
+      "gmci": "GMCI",
+      "framingAction": "Action"
     },
     "fh": {
       "containers": "One per line or separated by spaces.",
@@ -5358,6 +5377,15 @@
       "ceKind": {
         "house": "House CE",
         "master": "Master CE"
+      },
+      "rollMode": {
+        "between_vessels": "Between vessels",
+        "transshipment": "Transshipment",
+        "port_change": "Port change"
+      },
+      "framingAction": {
+        "activate": "Switch on",
+        "deactivate": "Switch off"
       }
     },
     "terms": {
@@ -6122,7 +6150,8 @@
       "cargo": "Cargo",
       "trucks": "Trucks",
       "reports": "Reports",
-      "company": "My company"
+      "company": "My company",
+      "rail": "Rail"
     },
     "screens": {
       "deadline": "Vessel deadlines",
@@ -6137,7 +6166,22 @@
       "containers": "Container report",
       "performance": "Performance panel",
       "occupancy": "Terminal occupancy",
-      "links": "Brokers and links"
+      "links": "Brokers and links",
+      "vessels": "Vessels and receiving",
+      "joints": "Joint voyages",
+      "awaitingTransfer": "Awaiting transfer",
+      "freightHolds": "Freight release",
+      "loadDischarge": "Load and discharge",
+      "damages": "Damage report",
+      "vesselPerformance": "Vessel performance",
+      "bookingEdi": "Processed bookings",
+      "emptyReleases": "Empty releases",
+      "railVoyages": "Rail voyages",
+      "railBooking": "Rail booking",
+      "railPlanning": "Rail planning",
+      "emptiesForExport": "Empties for export",
+      "traCe": "Bonded-warehouse CE / DTA",
+      "inspectors": "Inspectors"
     },
     "hints": {
       "deadline": "Berthing, receiving opening and cut-offs for dry, reefer, VGM, documents and hazardous cargo.",
@@ -6152,7 +6196,22 @@
       "containers": "Containers that came in during the period, with original seal and seal checked at the gate.",
       "performance": "Gate-ins, cargo presences, gate-outs and average times in the period.",
       "occupancy": "Occupancy of each terminal area: yard in TEU, warehouses in pallet positions.",
-      "links": "Who can see and handle your company's cargo. Only an authorized broker sees your documents."
+      "links": "Who can see and handle your company's cargo. Only an authorized broker sees your documents.",
+      "vessels": "Calls with ETA, berthing, start of work, departure and the load and discharge plan.",
+      "joints": "Register your voyage number on vessels run by another line (slot charter), so your bookings and containers show up on those calls.",
+      "awaitingTransfer": "Export containers whose vessel has sailed and that are still in the yard, waiting to be rescheduled.",
+      "freightHolds": "Containers held by the line for unpaid freight. Releasing takes the hold off at once and records who released it.",
+      "loadDischarge": "Containers moved on each call: discharged from or loaded onto the vessel, with date and time.",
+      "damages": "Damage the terminal recorded on your containers, at the gate or on the railway.",
+      "vesselPerformance": "Moves per call, hours worked and productivity (moves per hour).",
+      "bookingEdi": "Booking EDI messages (COPARN) received from the line and how the terminal processed them.",
+      "emptyReleases": "Empty pick-up and return appointments made by authorised carriers.",
+      "railVoyages": "Enter the planned train voyages (railway, operation, date and number of containers). They show up as planned trains in the terminal's Rail screen.",
+      "railBooking": "List the containers for each voyage, with wagon, booking and billing details.",
+      "railPlanning": "Containers booked on the train voyages and the status of each voyage.",
+      "emptiesForExport": "Export bookings with empty pick-up, so the operator can follow the stuffing.",
+      "traCe": "Transit documents bound for your warehouse and where each one stands (presence, registration, clearance and delivery).",
+      "inspectors": "The bonded warehouse's inspectors allowed to attend inspections at the terminal, with the accreditation's expiry date."
     },
     "profiles": {
       "cargo_owner": "Importer / exporter",
@@ -6167,7 +6226,11 @@
     "clientsCount": "{n} clients authorized",
     "tabs": {
       "import": "Import",
-      "export": "Export"
+      "export": "Export",
+      "discharge": "Discharge",
+      "load": "Load",
+      "operating": "Working",
+      "operated": "Completed"
     },
     "filter": {
       "client": "Client",
@@ -6179,7 +6242,10 @@
       "where": "Where",
       "regime": "Regime",
       "direction": "Flow",
-      "status": "Status"
+      "status": "Status",
+      "allVisits": "All calls",
+      "modal": "Mode",
+      "result": "Result"
     },
     "allClients": "All clients",
     "search": {
@@ -6192,7 +6258,17 @@
       "appointments": "Search appointment, plate, container or document",
       "discharge": "Search container or BL",
       "containers": "Search container, BL or booking",
-      "support": "Search port, country or bonded terminal"
+      "support": "Search port, country or bonded terminal",
+      "vessels": "Vessel, voyage or call code",
+      "awaitingTransfer": "Container or booking",
+      "loadDischarge": "Container, vessel or voyage",
+      "damages": "Container",
+      "vesselPerformance": "Vessel or voyage",
+      "bookingEdi": "Booking or file",
+      "emptyReleases": "Container, booking or plate",
+      "railPlanning": "Container, voyage or wagon",
+      "emptiesForExport": "Booking or line",
+      "traCe": "Document or CE number"
     },
     "columns": "Columns",
     "defaultColumns": "Reset to default",
@@ -6326,7 +6402,46 @@
       "stayMin": "Stay",
       "slot": "Slot",
       "damage": "Damage",
-      "sealRead": "Seal checked"
+      "sealRead": "Seal checked",
+      "visitRef": "Call",
+      "joint": "Joint voyages",
+      "ata": "Arrived (ATA)",
+      "workStart": "Work started",
+      "atd": "Sailed (ATD)",
+      "planLoad": "Planned load",
+      "planDischarge": "Planned discharge",
+      "service": "Service",
+      "situation": "Status",
+      "exporter": "Exporter",
+      "pod": "Port of discharge",
+      "fnd": "Final destination",
+      "plates": "Plates",
+      "reportedAt": "Recorded at",
+      "modal": "Mode",
+      "damageType": "Damage type",
+      "location": "Location",
+      "severity": "Severity",
+      "notes": "Notes",
+      "workEnd": "Work finished",
+      "hours": "Hours",
+      "moves": "Moves",
+      "mph": "Moves/hour",
+      "receivedAt": "Received at",
+      "action": "Action",
+      "result": "Result",
+      "summary": "Detail",
+      "file": "File",
+      "startsAt": "Slot",
+      "train": "Voyage",
+      "scheduledAt": "Scheduled",
+      "wagon": "Wagon",
+      "billing": "Bill to",
+      "serviceOrder": "Service order",
+      "railStatus": "Voyage status",
+      "bookingType": "Type",
+      "lineCnpj": "Line CNPJ",
+      "number": "Number",
+      "ce": "CE Mercante"
     },
     "track": {
       "title": "Timeline of container {container}",
@@ -6433,6 +6548,35 @@
       "badGrantor": "The granting company is not of the right type.",
       "badGrantee": "Pick an active company of the right type.",
       "badPeriod": "The end date must be after the start."
+    },
+    "vesselSituation": {
+      "expected": "Expected",
+      "atBar": "At anchorage",
+      "berthed": "At berth",
+      "departed": "Sailed"
+    },
+    "modal": {
+      "road": "Road",
+      "rail": "Rail",
+      "all": "All"
+    },
+    "ediResult": {
+      "ok": "Processed",
+      "error": "Failed",
+      "all": "All"
+    },
+    "ediAction": {
+      "create": "Create",
+      "update": "Update",
+      "cancel": "Cancel",
+      "gate_in": "Gate in",
+      "gate_out": "Gate out"
+    },
+    "railStatus": {
+      "planned": "Planned",
+      "inProgress": "In progress",
+      "done": "Completed",
+      "cancelled": "Cancelled"
     }
   },
   "customs": {
@@ -6493,7 +6637,8 @@
       "presenceRef": "Cargo presence ref. (NIC)",
       "issuedAt": "Issued on",
       "containers": "Containers (one per line)",
-      "notes": "Notes"
+      "notes": "Notes",
+      "bondedTerminalCompanyId": "Destination bonded warehouse"
     },
     "directions": {
       "import": "Import",
@@ -6524,6 +6669,146 @@
       "cancelled": "Cancelled document: it can no longer change.",
       "future": "The date cannot be in the future.",
       "beforePrevious": "A stage cannot be before the previous one."
+    }
+  },
+  "partners": {
+    "pick": "Select…",
+    "remove": "Remove",
+    "cancel": "Cancel",
+    "joints": {
+      "new": "New joint voyage",
+      "newHint": "Pick the call of the vessel run by another line and enter your voyage number on it.",
+      "visit": "Call",
+      "voyage": "Your voyage",
+      "vessel": "Vessel",
+      "operator": "Operating line",
+      "operatorVoyage": "Operator voyage",
+      "add": "Add",
+      "added": "Joint voyage added.",
+      "removed": "Joint voyage removed.",
+      "confirmRemove": "Remove your joint voyage on {vessel}?",
+      "noVisits": "No upcoming calls by other lines right now.",
+      "empty": "No joint voyages yet."
+    },
+    "holds": {
+      "search": "Container",
+      "container": "Container",
+      "vessel": "Vessel / voyage",
+      "appliedAt": "Held since",
+      "state": "Status",
+      "blocked": "Held",
+      "releasedAt": "Released {when} by {by}",
+      "release": "Release",
+      "releaseTitle": "Release container {container}",
+      "releaseHint": "Confirm the freight has been paid. The line's hold comes off at once; customs or other agency holds stay.",
+      "notes": "Note (optional)",
+      "confirm": "Confirm release",
+      "released": "Container {container} released.",
+      "empty": "No freight holds in the last 30 days."
+    },
+    "rail": {
+      "new": "New rail voyage",
+      "newHint": "The voyage shows up as a planned train in the terminal's Rail screen. Then list the containers under Rail booking.",
+      "facility": "Terminal",
+      "carrier": "Railway",
+      "operation": "Operation",
+      "ops": {
+        "load": "Loading (leaves the terminal)",
+        "discharge": "Discharge (arrives at the terminal)"
+      },
+      "voyage": "Voyage",
+      "scheduledAt": "Planned date and time",
+      "plannedFull": "Full",
+      "plannedEmpty": "Empty",
+      "plannedWagons": "Wagons",
+      "notes": "Notes",
+      "add": "Add voyage",
+      "added": "Voyage added.",
+      "booked": "Booked",
+      "status": "Status",
+      "cancel": "Cancel voyage",
+      "confirmCancel": "Cancel voyage {voyage}? The containers booked on it are cancelled too.",
+      "cancelled": "Voyage cancelled.",
+      "empty": "No voyages yet.",
+      "statuses": {
+        "planned": "Planned",
+        "arrived": "Arrived",
+        "unloading": "Unloading",
+        "unloaded": "Unloaded",
+        "forming": "Forming",
+        "ready": "Ready",
+        "released": "Released",
+        "departed": "Departed",
+        "cancelled": "Cancelled"
+      }
+    },
+    "railBooking": {
+      "voyage": "Voyage",
+      "summary": "{booked} booked · planned {full} full and {empty} empty · {wagons} wagons · {carrier}",
+      "noVoyage": "No open voyages. Add one under Rail voyages.",
+      "new": "Add containers",
+      "newHint": "One row per container. The booking is checked against the terminal's bookings; the billing CNPJ is optional.",
+      "col": {
+        "container": "Container",
+        "booking": "Booking",
+        "isoType": "ISO",
+        "tareKg": "Tare (kg)",
+        "full": "Full?",
+        "wagon": "Wagon",
+        "serviceOrder": "Service order",
+        "billingCnpj": "Billing CNPJ/CPF",
+        "notes": "Notes"
+      },
+      "fullYes": "Full",
+      "fullNo": "Empty",
+      "addRow": "Add row",
+      "removeRow": "Remove row",
+      "send": "Book",
+      "added": "{n, plural, one {# container booked} other {# containers booked}}.",
+      "cancelled": "Booking cancelled.",
+      "confirmCancel": "Cancel the booking for container {container}?",
+      "vessel": "Vessel",
+      "line": "Line",
+      "empty": "No containers booked on this voyage."
+    },
+    "inspectors": {
+      "new": "New inspector",
+      "newHint": "Only inspectors with a valid accreditation can attend inspections. We flag them 30 days before expiry.",
+      "name": "Name",
+      "rf": "Staff ID",
+      "idIssuer": "Issued by",
+      "idIssuedOn": "Issued on",
+      "validUntil": "Valid until",
+      "company": "Bonded warehouse",
+      "state": "Status",
+      "validity": {
+        "valid": "Valid",
+        "expiring": "Expiring soon",
+        "expired": "Expired"
+      },
+      "add": "Add",
+      "added": "Inspector added.",
+      "removed": "Inspector removed.",
+      "confirmRemove": "Remove inspector {name}?",
+      "empty": "No inspectors yet."
+    },
+    "errors": {
+      "ownVessel": "Your company already runs this vessel.",
+      "departed": "The vessel has already sailed.",
+      "jointExists": "Your company already has a joint voyage on this call.",
+      "alreadyReleased": "This hold was already released.",
+      "past": "The date can't be in the past.",
+      "voyageExists": "A voyage with this number already exists at the terminal.",
+      "trainStarted": "Work on this voyage has started, so it can't be cancelled.",
+      "trainClosed": "This voyage is closed.",
+      "duplicate": "Container listed twice.",
+      "alreadyBooked": "Container already booked on this voyage.",
+      "bookingNotFound": "Booking not found at the terminal.",
+      "noUnits": "Enter at least one container.",
+      "tooMany": "At most 100 containers per submission.",
+      "inspectorExists": "An inspector with this CPF already exists.",
+      "expired": "The expiry date has passed.",
+      "validBeforeIssued": "The expiry date can't be before the issue date."
     }
   }
 }

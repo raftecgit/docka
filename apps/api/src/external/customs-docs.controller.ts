@@ -36,6 +36,7 @@ const docBase = {
     .optional(),
   consigneeName: optText(160),
   brokerCompanyId: optUuid,
+  bondedTerminalCompanyId: optUuid,
   shippingLineId: optUuid,
   vesselVisitId: optUuid,
   regime: z.enum(['FCL', 'LCL']).nullable().optional().or(z.literal('').transform(() => null)),
@@ -149,14 +150,14 @@ export class CustomsDocsController {
     return this.tdb.run(ctx, async (db) => {
       const companies = await db.query(
         `SELECT id, COALESCE(trade_name, legal_name) AS label, cnpj, company_type FROM companies
-          WHERE status = 'active' AND company_type IN ('cargo_owner','customs_broker','shipping_line') ORDER BY 2`,
+          WHERE status = 'active' AND company_type IN ('cargo_owner','customs_broker','shipping_line','bonded_terminal') ORDER BY 2`,
       );
       const visits = await db.query(
         `SELECT v.id, vs.name || ' · ' || COALESCE(v.voyage_in, v.voyage_out, '') AS label FROM vessel_visits v JOIN vessels vs ON vs.id = v.vessel_id
           WHERE v.phase <> 'canceled' AND COALESCE(v.ata, v.eta) > now() - interval '180 days' ORDER BY COALESCE(v.ata, v.eta) DESC LIMIT 100`,
       );
       const pick = (t: string) => companies.rows.filter((c) => c.company_type === t).map((c) => ({ id: c.id, label: c.label, cnpj: c.cnpj }));
-      return { owners: pick('cargo_owner'), brokers: pick('customs_broker'), lines: pick('shipping_line'), visits: visits.rows };
+      return { owners: pick('cargo_owner'), brokers: pick('customs_broker'), lines: pick('shipping_line'), tras: pick('bonded_terminal'), visits: visits.rows };
     });
   }
 
@@ -177,11 +178,11 @@ export class CustomsDocsController {
         id = (
           await db.query(
             `INSERT INTO customs_documents (tenant_id, facility_id, doc_type, number, direction, parent_id, consignee_company_id, consignee_cnpj, consignee_name,
-                broker_company_id, shipping_line_id, vessel_visit_id, regime, channel, cif_value_usd, presence_ref, issued_at, notes, created_by)
-             VALUES (current_setting('app.tenant_id')::uuid, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18) RETURNING id`,
+                broker_company_id, shipping_line_id, vessel_visit_id, regime, channel, cif_value_usd, presence_ref, issued_at, notes, created_by, bonded_terminal_company_id)
+             VALUES (current_setting('app.tenant_id')::uuid, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19) RETURNING id`,
             [d.facilityId, d.docType, d.number, d.direction, d.parentId ?? null, d.consigneeCompanyId ?? null, d.consigneeCnpj ?? null, d.consigneeName ?? null,
              d.brokerCompanyId ?? null, d.shippingLineId ?? null, d.vesselVisitId ?? null, d.regime ?? null, d.channel ?? null, d.cifValueUsd ?? null,
-             d.presenceRef ?? null, d.issuedAt ?? null, d.notes ?? null, ctx.userId],
+             d.presenceRef ?? null, d.issuedAt ?? null, d.notes ?? null, ctx.userId, d.bondedTerminalCompanyId ?? null],
           )
         ).rows[0].id;
       } catch (e) {
@@ -206,6 +207,7 @@ export class CustomsDocsController {
         direction: 'direction', parentId: 'parent_id', consigneeCompanyId: 'consignee_company_id', consigneeCnpj: 'consignee_cnpj', consigneeName: 'consignee_name',
         brokerCompanyId: 'broker_company_id', shippingLineId: 'shipping_line_id', vesselVisitId: 'vessel_visit_id', regime: 'regime', channel: 'channel',
         cifValueUsd: 'cif_value_usd', presenceRef: 'presence_ref', issuedAt: 'issued_at', notes: 'notes',
+        bondedTerminalCompanyId: 'bonded_terminal_company_id',
       };
       const sets: string[] = [];
       const params: unknown[] = [id];
@@ -263,6 +265,7 @@ export class CustomsDocsController {
       ['consigneeCompanyId', 'cargo_owner'],
       ['brokerCompanyId', 'customs_broker'],
       ['shippingLineId', 'shipping_line'],
+      ['bondedTerminalCompanyId', 'bonded_terminal'],
     ];
     for (const [k, type] of want) {
       const v = d[k] as string | null | undefined;
@@ -313,11 +316,11 @@ export class CustomsDocsController {
     const r = (
       await db.query(
         `SELECT d.*, d.issued_at::text AS issued_text, p.doc_type AS p_type, p.number AS p_number, COALESCE(c.trade_name, c.legal_name) AS c_name, c.cnpj AS c_cnpj,
-                COALESCE(b.trade_name, b.legal_name) AS b_name, COALESCE(l.trade_name, l.legal_name) AS l_name,
+                COALESCE(b.trade_name, b.legal_name) AS b_name, COALESCE(l.trade_name, l.legal_name) AS l_name, COALESCE(tr.trade_name, tr.legal_name) AS tr_name,
                 vs.name || ' · ' || COALESCE(v.voyage_in, v.voyage_out, '') AS v_label
            FROM customs_documents d LEFT JOIN customs_documents p ON p.id = d.parent_id
            LEFT JOIN companies c ON c.id = d.consignee_company_id LEFT JOIN companies b ON b.id = d.broker_company_id
-           LEFT JOIN companies l ON l.id = d.shipping_line_id
+           LEFT JOIN companies l ON l.id = d.shipping_line_id LEFT JOIN companies tr ON tr.id = d.bonded_terminal_company_id
            LEFT JOIN vessel_visits v ON v.id = d.vessel_visit_id LEFT JOIN vessels vs ON vs.id = v.vessel_id
           WHERE d.id = $1`,
         [id],
@@ -346,6 +349,7 @@ export class CustomsDocsController {
       consignee: { id: r.consignee_company_id, name: r.c_name ?? r.consignee_name, cnpj: r.c_cnpj ?? r.consignee_cnpj },
       broker: r.broker_company_id ? { id: r.broker_company_id, name: r.b_name } : null,
       shippingLine: r.shipping_line_id ? { id: r.shipping_line_id, name: r.l_name } : null,
+      bondedTerminal: r.bonded_terminal_company_id ? { id: r.bonded_terminal_company_id, name: r.tr_name } : null,
       vesselVisit: r.vessel_visit_id ? { id: r.vessel_visit_id, label: r.v_label } : null,
       regime: r.regime,
       channel: r.channel,

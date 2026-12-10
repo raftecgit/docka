@@ -1,3 +1,7 @@
+import { z } from 'zod';
+import { isValidCpf } from './br-docs';
+import { isValidCnpj } from './cnpj';
+
 /**
  * Portal externo (fase 0 e 1): importador/exportador, despachante, armador, operador logístico,
  * TRA e Receita Federal. Cada perfil vê um conjunto de consultas e só os dados que lhe cabem.
@@ -33,7 +37,26 @@ export const EXTERNAL_SCREENS = [
   { key: 'performance', slug: 'painel-de-performance', group: 'reports', profiles: ['cargo_owner', 'staff'] },
   { key: 'occupancy', slug: 'ocupacao-do-terminal', group: 'reports', profiles: ['authority', 'staff'] },
   { key: 'links', slug: 'vinculos', group: 'company', profiles: ['cargo_owner', 'customs_broker', 'shipping_line', 'bonded_terminal', 'staff'] },
+  // fase 5 — armador
+  { key: 'vessels', slug: 'navios-e-recebimento', group: 'vessels', profiles: ['shipping_line', 'logistics_operator', 'staff'] },
+  { key: 'joints', slug: 'viagens-joint', group: 'vessels', profiles: ['shipping_line'] },
+  { key: 'awaitingTransfer', slug: 'aguardando-transferencia', group: 'cargo', profiles: ['shipping_line', 'staff'] },
+  { key: 'freightHolds', slug: 'desbloqueio-de-frete', group: 'cargo', profiles: ['shipping_line'] },
+  { key: 'loadDischarge', slug: 'embarque-e-descarga', group: 'reports', profiles: ['shipping_line', 'staff'] },
+  { key: 'damages', slug: 'relatorio-de-avarias', group: 'reports', profiles: ['shipping_line', 'staff'] },
+  { key: 'vesselPerformance', slug: 'performance-de-navios', group: 'reports', profiles: ['shipping_line', 'staff'] },
+  { key: 'bookingEdi', slug: 'bookings-processados', group: 'reports', profiles: ['shipping_line', 'staff'] },
+  { key: 'emptyReleases', slug: 'liberacoes-de-vazios', group: 'trucks', profiles: ['shipping_line', 'staff'] },
+  // fase 5 — operador logístico
+  { key: 'railVoyages', slug: 'viagens-ferroviarias', group: 'rail', profiles: ['logistics_operator'] },
+  { key: 'railBooking', slug: 'agendamento-ferroviario', group: 'rail', profiles: ['logistics_operator'] },
+  { key: 'railPlanning', slug: 'planejamento-ferroviario', group: 'rail', profiles: ['logistics_operator', 'staff'] },
+  { key: 'emptiesForExport', slug: 'vazios-exportacao', group: 'cargo', profiles: ['logistics_operator', 'staff'] },
+  // fase 5 — TRA
+  { key: 'traCe', slug: 'ce-mercante-tra', group: 'cargo', profiles: ['bonded_terminal', 'staff'] },
+  { key: 'inspectors', slug: 'conferentes', group: 'company', profiles: ['bonded_terminal', 'staff'] },
 ] as const;
+export const EXTERNAL_GROUPS = ['vessels', 'cargo', 'trucks', 'rail', 'reports', 'company'] as const;
 export type ExternalScreenKey = (typeof EXTERNAL_SCREENS)[number]['key'];
 
 export interface ExternalMe {
@@ -44,6 +67,8 @@ export interface ExternalMe {
   clients: { id: string; name: string; cnpj: string | null }[];
   screens: ExternalScreenKey[];
   canLinks: boolean;
+  /** Cadastros que a pessoa pode fazer no portal (line.ops, rail.portal, tra.inspectors). */
+  ops: string[];
 }
 
 // ---------------------------------------------------------------------
@@ -67,6 +92,8 @@ export interface QueryFilter {
   options?: readonly string[];
   enumKey?: string;
   default?: string;
+  /** Escala: opcional ("todas") em vez de exigir uma. */
+  optional?: boolean;
 }
 export interface QueryDef {
   key: string;
@@ -357,6 +384,7 @@ export interface CustomsDocument {
   consignee: { id: string | null; name: string | null; cnpj: string | null };
   broker: { id: string; name: string } | null;
   shippingLine: { id: string; name: string } | null;
+  bondedTerminal: { id: string; name: string } | null;
   vesselVisit: { id: string; label: string } | null;
   regime: 'FCL' | 'LCL' | null;
   channel: (typeof CUSTOMS_CHANNELS)[number] | null;
@@ -371,3 +399,258 @@ export interface CustomsDocument {
   events: { event: string; at: string; notes: string | null; user: string | null }[];
   createdAt: string;
 }
+
+
+// ---------------------------------------------------------------------
+// Fase 5: consultas do armador, do operador logístico e do TRA
+// ---------------------------------------------------------------------
+const FULLNESS: QueryFilter = { key: 'state', type: 'enum', options: ['full', 'empty', 'all'], enumKey: 'external.fullness', default: 'all' };
+Object.assign(QUERY_DEFS, {
+  vessels: {
+    key: 'vessels',
+    filters: [{ key: 'q', type: 'text' }, { key: 'phase', type: 'enum', options: ['upcoming', 'berthed', 'departed'], enumKey: 'external.phase', default: 'upcoming' }],
+    columns: [
+      { key: 'visitRef', type: 'mono', show: true },
+      { key: 'vessel', type: 'text', show: true, sort: true },
+      { key: 'voyage', type: 'mono', show: true },
+      { key: 'line', type: 'text', show: true },
+      { key: 'joint', type: 'text', show: true },
+      { key: 'eta', type: 'datetime', show: true, sort: true },
+      { key: 'ata', type: 'datetime', show: true },
+      { key: 'etb', type: 'datetime', show: true, sort: true },
+      { key: 'workStart', type: 'datetime', show: true },
+      { key: 'etd', type: 'datetime', show: true },
+      { key: 'atd', type: 'datetime', show: true },
+      { key: 'planLoad', type: 'int', show: true },
+      { key: 'planDischarge', type: 'int', show: true },
+      { key: 'berth', type: 'text', show: true },
+      { key: 'service', type: 'mono' },
+      { key: 'situation', type: 'enum', enumKey: 'external.vesselSituation', show: true },
+    ],
+    sort: 'eta',
+  },
+  awaitingTransfer: {
+    key: 'awaitingTransfer',
+    filters: [{ key: 'q', type: 'text' }],
+    columns: [
+      { key: 'container', type: 'mono', show: true, sort: true },
+      { key: 'booking', type: 'mono', show: true },
+      { key: 'line', type: 'text', show: true },
+      { key: 'exporter', type: 'text', show: true },
+      { key: 'pod', type: 'mono', show: true },
+      { key: 'fnd', type: 'mono', show: true },
+      { key: 'isoType', type: 'mono', show: true },
+      { key: 'grossKg', type: 'decimal', show: true },
+      { key: 'vessel', type: 'text', show: true },
+      { key: 'voyage', type: 'mono' },
+      { key: 'arrivedAt', type: 'datetime', show: true, sort: true },
+      { key: 'regime', type: 'mono' },
+      { key: 'dwellDays', type: 'days', show: true, sort: true },
+    ],
+    sort: '-dwellDays',
+  },
+  loadDischarge: {
+    key: 'loadDischarge',
+    tabs: ['discharge', 'load'],
+    filters: [{ key: 'visit', type: 'vesselVisit' }, FULLNESS, { key: 'q', type: 'text' }],
+    columns: [
+      { key: 'container', type: 'mono', show: true, sort: true },
+      { key: 'isoType', type: 'mono', show: true },
+      { key: 'full', type: 'bool', show: true },
+      { key: 'grossKg', type: 'decimal', show: true },
+      { key: 'arrivedAt', type: 'datetime', show: true, sort: true },
+      { key: 'departedAt', type: 'datetime', show: true, sort: true },
+      { key: 'carrier', type: 'text', show: true },
+      { key: 'driver', type: 'text', show: true },
+      { key: 'plates', type: 'mono', show: true },
+      { key: 'line', type: 'text' },
+    ],
+    sort: 'container',
+  },
+  damages: {
+    key: 'damages',
+    filters: [{ key: 'visit', type: 'vesselVisit', optional: true }, FULLNESS, { key: 'modal', type: 'enum', options: ['road', 'rail', 'all'], enumKey: 'external.modal', default: 'all' }, { key: 'q', type: 'text' }, ...PERIOD],
+    columns: [
+      { key: 'reportedAt', type: 'datetime', show: true, sort: true },
+      { key: 'container', type: 'mono', show: true, sort: true },
+      { key: 'modal', type: 'enum', enumKey: 'external.modal', show: true },
+      { key: 'full', type: 'bool', show: true },
+      { key: 'damageType', type: 'text', show: true },
+      { key: 'location', type: 'text', show: true },
+      { key: 'severity', type: 'text', show: true },
+      { key: 'notes', type: 'text', show: true },
+      { key: 'vessel', type: 'text', show: true },
+      { key: 'voyage', type: 'mono' },
+    ],
+    sort: '-reportedAt',
+  },
+  vesselPerformance: {
+    key: 'vesselPerformance',
+    tabs: ['operating', 'operated'],
+    filters: [{ key: 'q', type: 'text' }, ...PERIOD],
+    columns: [
+      { key: 'vessel', type: 'text', show: true, sort: true },
+      { key: 'voyage', type: 'mono', show: true },
+      { key: 'line', type: 'text', show: true },
+      { key: 'berth', type: 'text', show: true },
+      { key: 'workStart', type: 'datetime', show: true, sort: true },
+      { key: 'workEnd', type: 'datetime', show: true },
+      { key: 'hours', type: 'decimal', show: true },
+      { key: 'moves', type: 'int', show: true, sort: true },
+      { key: 'mph', type: 'decimal', show: true, sort: true },
+    ],
+    sort: '-workStart',
+  },
+  bookingEdi: {
+    key: 'bookingEdi',
+    filters: [{ key: 'q', type: 'text' }, { key: 'result', type: 'enum', options: ['error', 'ok', 'all'], enumKey: 'external.ediResult', default: 'all' }, ...PERIOD],
+    columns: [
+      { key: 'receivedAt', type: 'datetime', show: true, sort: true },
+      { key: 'booking', type: 'mono', show: true, sort: true },
+      { key: 'action', type: 'enum', enumKey: 'external.ediAction', show: true },
+      { key: 'result', type: 'enum', enumKey: 'external.ediResult', show: true },
+      { key: 'summary', type: 'text', show: true },
+      { key: 'file', type: 'mono' },
+    ],
+    sort: '-receivedAt',
+  },
+  emptyReleases: {
+    key: 'emptyReleases',
+    tabs: ['import', 'export'],
+    filters: [{ key: 'q', type: 'text' }, ...PERIOD],
+    columns: [
+      { key: 'startsAt', type: 'datetime', show: true, sort: true },
+      { key: 'reference', type: 'mono', show: true },
+      { key: 'operation', type: 'text', show: true },
+      { key: 'container', type: 'mono', show: true },
+      { key: 'booking', type: 'mono', show: true },
+      { key: 'carrier', type: 'text', show: true },
+      { key: 'plate', type: 'mono', show: true },
+      { key: 'status', type: 'enum', enumKey: 'appointments.status', show: true },
+    ],
+    sort: '-startsAt',
+  },
+  railPlanning: {
+    key: 'railPlanning',
+    tabs: ['discharge', 'load'],
+    filters: [{ key: 'q', type: 'text' }, ...PERIOD],
+    columns: [
+      { key: 'train', type: 'mono', show: true, sort: true },
+      { key: 'scheduledAt', type: 'datetime', show: true, sort: true },
+      { key: 'document', type: 'mono', show: true },
+      { key: 'container', type: 'mono', show: true, sort: true },
+      { key: 'isoType', type: 'mono', show: true },
+      { key: 'grossKg', type: 'decimal', show: true },
+      { key: 'full', type: 'bool', show: true },
+      { key: 'wagon', type: 'mono', show: true },
+      { key: 'vessel', type: 'text', show: true },
+      { key: 'voyage', type: 'mono' },
+      { key: 'line', type: 'text' },
+      { key: 'client', type: 'text', show: true },
+      { key: 'billing', type: 'mono' },
+      { key: 'serviceOrder', type: 'mono' },
+      { key: 'seal', type: 'mono' },
+      { key: 'railStatus', type: 'enum', enumKey: 'external.railStatus', show: true },
+    ],
+    sort: '-scheduledAt',
+  },
+  emptiesForExport: {
+    key: 'emptiesForExport',
+    filters: [{ key: 'q', type: 'text' }],
+    columns: [
+      { key: 'booking', type: 'mono', show: true, sort: true },
+      { key: 'bookingType', type: 'mono', show: true },
+      { key: 'vessel', type: 'text', show: true },
+      { key: 'voyage', type: 'mono', show: true },
+      { key: 'pod', type: 'mono', show: true },
+      { key: 'fnd', type: 'mono', show: true },
+      { key: 'lineCnpj', type: 'mono' },
+      { key: 'line', type: 'text', show: true },
+      { key: 'container', type: 'mono', show: true, sort: true },
+      { key: 'isoType', type: 'mono', show: true },
+      { key: 'arrivedAt', type: 'datetime', show: true, sort: true },
+    ],
+    sort: 'booking',
+  },
+  traCe: {
+    key: 'traCe',
+    filters: [{ key: 'visit', type: 'vesselVisit', optional: true }, { key: 'q', type: 'text' }],
+    columns: [
+      { key: 'docType', type: 'mono', show: true },
+      { key: 'number', type: 'mono', show: true, sort: true },
+      { key: 'ce', type: 'mono', show: true },
+      { key: 'vessel', type: 'text', show: true },
+      { key: 'voyage', type: 'mono', show: true },
+      { key: 'client', type: 'text', show: true },
+      { key: 'containers', type: 'mono', show: true },
+      { key: 'presenceAt', type: 'datetime', show: true },
+      { key: 'registeredAt', type: 'datetime', show: true, sort: true },
+      { key: 'clearedAt', type: 'datetime', show: true },
+      { key: 'deliveredAt', type: 'datetime' },
+    ],
+    sort: '-registeredAt',
+  },
+} satisfies Record<string, QueryDef>);
+
+// ---------------------------------------------------------------------
+// Fase 5: cadastros do armador, do operador logístico e do TRA
+// ---------------------------------------------------------------------
+
+const CONTAINER = /^[A-Z]{4}\d{7}$/;
+const upper = (s: unknown) => (typeof s === 'string' ? s.trim().toUpperCase() : s);
+
+export const jointSchema = z.object({
+  vesselVisitId: z.string().uuid('validation.required'),
+  jointVoyage: z.string().trim().regex(/^[A-Za-z0-9./-]{1,20}$/, 'validation.invalid'),
+});
+
+export const freightReleaseSchema = z.object({ notes: z.string().trim().max(300).optional().nullable() });
+
+export const RAIL_OPERATIONS = ['load', 'discharge'] as const;
+export const railVoyageSchema = z.object({
+  facilityId: z.string().uuid('validation.required'),
+  railCarrierId: z.string().uuid('validation.required'),
+  operation: z.enum(RAIL_OPERATIONS),
+  voyage: z.preprocess(upper, z.string().regex(/^[A-Z0-9./-]{2,20}$/, 'validation.invalid')),
+  scheduledAt: z.string().datetime({ offset: true, message: 'validation.date' }),
+  plannedFull: z.coerce.number().int('validation.number').min(0, 'validation.number').max(500, 'validation.number'),
+  plannedEmpty: z.coerce.number().int('validation.number').min(0, 'validation.number').max(500, 'validation.number'),
+  plannedWagons: z.coerce.number().int('validation.number').min(0, 'validation.number').max(200, 'validation.number').optional().nullable(),
+  notes: z.string().trim().max(300).optional().nullable(),
+}).superRefine((v, ctx) => {
+  if (v.plannedFull + v.plannedEmpty === 0) ctx.addIssue({ code: 'custom', path: ['plannedFull'], message: 'partners.errors.noUnits' });
+});
+
+export const railBookingSchema = z.object({
+  trainId: z.string().uuid('validation.required'),
+  units: z
+    .array(
+      z.object({
+        container: z.preprocess(upper, z.string().regex(CONTAINER, 'validation.container')),
+        booking: z.preprocess(upper, z.string().max(30).optional().nullable()),
+        isoType: z.preprocess(upper, z.string().regex(/^[0-9A-Z]{4}$/, 'validation.invalid').optional().nullable().or(z.literal('').transform(() => null))),
+        tareKg: z.coerce.number().int('validation.number').min(1000, 'validation.number').max(10000, 'validation.number').optional().nullable(),
+        full: z.boolean().default(true),
+        wagon: z.string().trim().regex(/^[A-Za-z0-9 -]{1,20}$/, 'validation.invalid').optional().nullable().or(z.literal('').transform(() => null)),
+        serviceOrder: z.string().trim().max(30).optional().nullable(),
+        billingCnpj: z.preprocess((v) => (typeof v === 'string' ? v.replace(/\D/g, '') || null : v), z.string().nullable().optional())
+          .refine((v) => !v || (v.length === 14 ? isValidCnpj(v) : v.length === 11 && isValidCpf(v)), 'validation.cnpj'),
+        notes: z.string().trim().max(200).optional().nullable(),
+      }),
+    )
+    .min(1, 'partners.errors.noUnits')
+    .max(100, 'partners.errors.tooMany'),
+});
+
+export const inspectorSchema = z
+  .object({
+    cpf: z.preprocess((v) => (typeof v === 'string' ? v.replace(/\D/g, '') : v), z.string().refine(isValidCpf, 'validation.cpf')),
+    name: z.string().trim().min(3, 'validation.required').max(120, 'validation.tooLong'),
+    rf: z.string().trim().max(30).optional().nullable(),
+    idIssuer: z.string().trim().max(30).optional().nullable(),
+    idIssuedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'validation.date').optional().nullable().or(z.literal('').transform(() => null)),
+    validUntil: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'validation.date'),
+  })
+  .superRefine((v, ctx) => {
+    if (v.idIssuedOn && v.idIssuedOn > v.validUntil) ctx.addIssue({ code: 'custom', path: ['validUntil'], message: 'partners.errors.validBeforeIssued' });
+  });

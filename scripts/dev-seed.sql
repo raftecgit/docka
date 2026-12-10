@@ -2021,3 +2021,98 @@ BEGIN
     -- uma vencida (a vencer há 40 dias e não paga)
     UPDATE billing_documents SET status = 'issued', paid_on = NULL, due_on = current_date - 5 WHERE external_id = 'DEMO-40005310-5';
 END $fin$;
+
+-- ---------------------------------------------------------------------
+-- Outros perfis (migração 029): armador, operador logístico e TRA.
+--   tra@docka.dev       TRA Alemoa (conferentes, CE/DTA com destino ao recinto, vistoria complementar)
+--   operador@docka.dev  Intermodal Planalto (viagens e agendamento ferroviário)
+-- Idempotente: as datas acompanham o dia em que o seed roda.
+-- ---------------------------------------------------------------------
+DO $p5$
+DECLARE
+    t   uuid := '11111111-1111-1111-1111-111111111111';
+    f   uuid := 'f1111111-0000-0000-0000-000000000001';
+    pwd text := '$argon2id$v=19$m=65536,t=3,p=4$Tb66EHlwNwTp461NIFScWw$b4/UAfCIjur7+ZgHO+Q3PjVypGEANxM3VNArKP55YIQ';
+    tra uuid := md5('ext-tra-1')::uuid;
+    lo  uuid := md5('ext-lo-1')::uuid;
+    ats uuid;
+    laz uuid;
+    rail uuid;
+BEGIN
+    SELECT id INTO ats FROM companies WHERE tenant_id = t AND company_type = 'shipping_line' AND cnpj = '34720246000150';
+    SELECT id INTO laz FROM companies WHERE tenant_id = t AND company_type = 'shipping_line' AND cnpj = '34028316000103';
+    SELECT id INTO rail FROM companies WHERE tenant_id = t AND company_type = 'rail_operator' ORDER BY cnpj LIMIT 1;
+    IF NOT EXISTS (SELECT 1 FROM companies WHERE id = tra) THEN RETURN; END IF;
+
+    INSERT INTO users (id, tenant_id, company_id, user_type, name, email, status, locale, password_hash, password_changed_at) VALUES
+     ('eeeeeeee-0000-0000-0000-000000000016', t, tra, 'customer', 'Paula Nogueira (TRA Alemoa)', 'tra@docka.dev', 'active', 'pt-BR', pwd, now()),
+     ('eeeeeeee-0000-0000-0000-000000000017', t, lo, 'customer', 'Bruno Seixas (Intermodal Planalto)', 'operador@docka.dev', 'active', 'pt-BR', pwd, now())
+    ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, password_hash = EXCLUDED.password_hash, company_id = EXCLUDED.company_id,
+                                   user_type = EXCLUDED.user_type, status = 'active', failed_attempts = 0, locked_until = NULL;
+    INSERT INTO user_roles (user_id, role_id, facility_id)
+    SELECT u.id, r.id, f
+      FROM (VALUES ('eeeeeeee-0000-0000-0000-000000000016'::uuid, 'bonded_terminal_user'), ('eeeeeeee-0000-0000-0000-000000000017'::uuid, 'logistics_operator_user')) u(id, role)
+      JOIN roles r ON r.tenant_id IS NULL AND r.code = u.role
+     WHERE NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role_id = r.id);
+
+    -- viagens joint: a Atlântico Sul tem espaço (slot) nos navios da Linha Azul
+    IF ats IS NOT NULL THEN
+        INSERT INTO vessel_visit_joints (id, tenant_id, vessel_visit_id, line_company_id, joint_voyage)
+        SELECT md5('p5-joint-' || x.v)::uuid, t, x.v::uuid, ats, x.voy
+          FROM (VALUES ('7e000000-0000-0000-0000-000000000002', '612A'), ('7e000000-0000-0000-0000-000000000003', '027A')) x(v, voy)
+         WHERE EXISTS (SELECT 1 FROM vessel_visits WHERE id = x.v::uuid)
+        ON CONFLICT DO NOTHING;
+    END IF;
+
+    -- bloqueios de frete do armador: um ativo e um já liberado
+    IF laz IS NOT NULL THEN
+        INSERT INTO cargo_holds (tenant_id, facility_id, container_number, hold_type, source_system, active, applied_at, released_at, release_notes, external_ref)
+        SELECT t, y.facility_id, y.container_number, 'shipping_line', 'demo', x.n = 1, now() - interval '2 days',
+               CASE WHEN x.n = 2 THEN now() - interval '1 day' END, CASE WHEN x.n = 2 THEN 'Frete pago (comprovante 4471)' END, 'DEMO-FRETE-' || x.n
+          FROM (VALUES (1), (2)) x(n)
+          JOIN LATERAL (SELECT y0.* FROM yard_inventory y0 JOIN vessel_visits v ON v.id = y0.vessel_visit_id
+                         WHERE y0.tenant_id = t AND y0.departed_at IS NULL AND v.shipping_line_id = laz AND y0.booking_line_id IS NULL
+                           AND NOT EXISTS (SELECT 1 FROM cargo_holds h WHERE h.container_number = y0.container_number AND h.active)
+                         ORDER BY y0.container_number OFFSET x.n - 1 LIMIT 1) y ON true
+         WHERE NOT EXISTS (SELECT 1 FROM cargo_holds h WHERE h.tenant_id = t AND h.external_ref = 'DEMO-FRETE-' || x.n);
+    END IF;
+
+    -- operador logístico: duas viagens de trem planejadas e contêineres agendados na de carregamento
+    IF rail IS NOT NULL THEN
+        INSERT INTO trains (id, tenant_id, facility_id, train_code, operator_company_id, direction, scheduled_at, status, requested_by_company_id,
+                            planned_full, planned_empty, planned_wagons, notes)
+        VALUES (md5('p5-train-1')::uuid, t, f, 'IPL-C01', rail, 'outbound', date_trunc('hour', now()) + interval '30 hours', 'planned', lo, 4, 0, 2, 'Exportação · janela da manhã'),
+               (md5('p5-train-2')::uuid, t, f, 'IPL-D01', rail, 'inbound', date_trunc('hour', now()) + interval '54 hours', 'planned', lo, 6, 2, 4, NULL)
+        ON CONFLICT (id) DO UPDATE SET scheduled_at = EXCLUDED.scheduled_at WHERE trains.status = 'planned';
+        INSERT INTO rail_bookings (id, tenant_id, train_id, company_id, container_number, booking_number, iso_type, is_full, wagon_number, service_order)
+        SELECT md5('p5-rb-' || y.container_number)::uuid, t, md5('p5-train-1')::uuid, lo, y.container_number, b.booking_number, y.iso_type, COALESCE(y.is_full, true),
+               'PQD 70' || (1230 + row_number() OVER (ORDER BY y.container_number) / 3), 'OS-' || (88100 + row_number() OVER (ORDER BY y.container_number))
+          FROM yard_inventory y LEFT JOIN booking_lines bl ON bl.id = y.booking_line_id LEFT JOIN bookings b ON b.id = bl.booking_id
+         WHERE y.tenant_id = t AND y.departed_at IS NULL AND y.container_number IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM rail_bookings rb WHERE rb.train_id = md5('p5-train-1')::uuid)
+         ORDER BY (y.status = 'export_full') DESC, y.container_number LIMIT 3
+        ON CONFLICT DO NOTHING;
+    END IF;
+
+    -- TRA: conferentes (válido, vencendo e vencido)
+    INSERT INTO company_inspectors (id, tenant_id, company_id, cpf, name, rf, id_issuer, id_issued_on, valid_until)
+    VALUES (md5('p5-insp-1')::uuid, t, tra, '52998224725', 'Rogério Batista', 'RF-20871', 'SSP/SP', current_date - 400, current_date + 330),
+           (md5('p5-insp-2')::uuid, t, tra, '11144477735', 'Luciana Freitas', 'RF-21944', 'SSP/SP', current_date - 700, current_date + 12),
+           (md5('p5-insp-3')::uuid, t, tra, '39053344705', 'Edson Moraes', NULL, 'DETRAN/SP', current_date - 900, current_date - 20)
+    ON CONFLICT (id) DO UPDATE SET valid_until = EXCLUDED.valid_until, id_issued_on = EXCLUDED.id_issued_on WHERE company_inspectors.removed_at IS NULL;
+
+    -- TRA: DTAs com destino ao recinto (filhas de BLs de importação sem declaração)
+    UPDATE customs_documents SET bonded_terminal_company_id = tra WHERE tenant_id = t AND doc_type = 'DTA' AND bonded_terminal_company_id IS NULL;
+    IF (SELECT count(*) FROM customs_documents WHERE tenant_id = t AND bonded_terminal_company_id = tra) < 4 THEN
+        INSERT INTO customs_documents (id, tenant_id, facility_id, doc_type, number, direction, parent_id, consignee_company_id, shipping_line_id,
+                                       vessel_visit_id, bonded_terminal_company_id, presence_at, registered_at, created_at)
+        SELECT md5('p5-dta-' || bl.number)::uuid, t, bl.facility_id, 'DTA', '26/07' || lpad((abs(hashtext(bl.number)) % 100000)::text, 5, '0'), 'transit',
+               bl.id, bl.consignee_company_id, bl.shipping_line_id, bl.vessel_visit_id, tra, bl.presence_at,
+               CASE WHEN bl.presence_at IS NOT NULL THEN bl.presence_at + interval '5 hours' END, now() - interval '1 day'
+          FROM customs_documents bl
+         WHERE bl.tenant_id = t AND bl.doc_type = 'BL' AND bl.delivered_at IS NULL AND bl.cancelled_at IS NULL
+           AND NOT EXISTS (SELECT 1 FROM customs_documents c WHERE c.parent_id = bl.id)
+         ORDER BY bl.number LIMIT 3
+        ON CONFLICT DO NOTHING;
+    END IF;
+END $p5$;

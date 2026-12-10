@@ -2123,7 +2123,8 @@
     },
     "rail": {
       "operate": "Operar formaciones y vagones",
-      "release": "Liberar salida de formación"
+      "release": "Liberar salida de formación",
+      "portal": "Operador logístico: viajes y turnos ferroviarios"
     },
     "integrations": {
       "view": "Ver conectores, colas y archivos EDI",
@@ -2190,6 +2191,12 @@
     },
     "customs": {
       "docs": "Registrar documentos aduaneros y confirmar las etapas (presencia, registro, averbación, despacho, entrega)"
+    },
+    "line": {
+      "ops": "Naviera: viajes joint y desbloqueo de flete"
+    },
+    "tra": {
+      "inspectors": "TRA: registro de inspectores"
     }
   },
   "facilities": {
@@ -5171,7 +5178,10 @@
       "vgm_certificate": "Certificado VGM",
       "mapa_protocol": "Protocolo MAPA",
       "nvocc_upload": "Envío NVOCC",
-      "transshipment_preaverbacao": "Pre-averbación de transbordo"
+      "transshipment_preaverbacao": "Pre-averbación de transbordo",
+      "roll_over": "Roll over (cambio de buque o puerto)",
+      "complementary_inspection": "Inspección complementaria",
+      "scanner_framing": "Encuadramiento de escáner"
     },
     "typeHints": {
       "positioning": "Poner el contenedor en posición para inspección, muestra, pesaje o control de organismo.",
@@ -5185,7 +5195,10 @@
       "vgm_certificate": "Recibir el certificado de peso verificado (VGM) de los contenedores.",
       "mapa_protocol": "Protocolar el pedido al Ministerio de Agricultura (MAPA).",
       "nvocc_upload": "Enviar los documentos de la carga desconsolidada (NVOCC).",
-      "transshipment_preaverbacao": "Pre-averbar la declaración de exportación de los contenedores de transbordo."
+      "transshipment_preaverbacao": "Pre-averbar la declaración de exportación de los contenedores de transbordo.",
+      "roll_over": "Pida mover contenedores a otro buque, transbordar o cambiar el puerto de descarga.",
+      "complementary_inspection": "Agende la inspección complementaria de carga en tránsito hacia su recinto (DT/GMCI).",
+      "scanner_framing": "Pida activar o desactivar el encuadramiento del recinto en la inspección por escáner a partir de una fecha."
     },
     "status": {
       "submitted": "Esperando a la terminal",
@@ -5288,7 +5301,13 @@
       "declarationNumber": "Número de la declaración",
       "declarationDate": "Fecha de la declaración",
       "sealVerified": "Precinto verificado",
-      "sealSif": "Precinto SIF"
+      "sealSif": "Precinto SIF",
+      "rollMode": "Tipo de roll over",
+      "fromVesselId": "Buque actual",
+      "toVesselId": "Nuevo buque",
+      "dt": "DT",
+      "gmci": "GMCI",
+      "framingAction": "Acción"
     },
     "fh": {
       "containers": "Uno por línea o separados por espacio.",
@@ -5358,6 +5377,15 @@
       "ceKind": {
         "house": "CE hijo",
         "master": "CE master"
+      },
+      "rollMode": {
+        "between_vessels": "Entre buques",
+        "transshipment": "Transbordo",
+        "port_change": "Cambio de puerto"
+      },
+      "framingAction": {
+        "activate": "Activar",
+        "deactivate": "Desactivar"
       }
     },
     "terms": {
@@ -6122,7 +6150,8 @@
       "cargo": "Carga",
       "trucks": "Camiones",
       "reports": "Informes",
-      "company": "Mi empresa"
+      "company": "Mi empresa",
+      "rail": "Ferrocarril"
     },
     "screens": {
       "deadline": "Deadline de buques",
@@ -6137,7 +6166,22 @@
       "containers": "Informe de contenedores",
       "performance": "Panel de desempeño",
       "occupancy": "Ocupación de la terminal",
-      "links": "Despachantes y vínculos"
+      "links": "Despachantes y vínculos",
+      "vessels": "Buques y recepción",
+      "joints": "Viajes joint",
+      "awaitingTransfer": "Esperando transferencia",
+      "freightHolds": "Desbloqueo de flete",
+      "loadDischarge": "Embarque y descarga",
+      "damages": "Informe de averías",
+      "vesselPerformance": "Performance de buques",
+      "bookingEdi": "Bookings procesados",
+      "emptyReleases": "Liberaciones de vacíos",
+      "railVoyages": "Viajes ferroviarios",
+      "railBooking": "Turno ferroviario",
+      "railPlanning": "Planificación ferroviaria",
+      "emptiesForExport": "Vacíos para exportación",
+      "traCe": "CE Mercante / DTA del TRA",
+      "inspectors": "Inspectores"
     },
     "hints": {
       "deadline": "Atraque, apertura de recepción y deadlines de carga seca, reefer, VGM, documentos y peligrosa.",
@@ -6152,7 +6196,22 @@
       "containers": "Contenedores que entraron en el período, con precinto de origen y precinto verificado en el gate.",
       "performance": "Entradas, presencias de carga, salidas y tiempos medios en el período.",
       "occupancy": "Ocupación de cada área del recinto: patio en TEU, almacenes en posiciones de pallet.",
-      "links": "Quién puede ver y operar la carga de su empresa. Solo el despachante autorizado ve sus documentos."
+      "links": "Quién puede ver y operar la carga de su empresa. Solo el despachante autorizado ve sus documentos.",
+      "vessels": "Escalas con ETA, atraque, inicio de operación, salida y plan de embarque y descarga.",
+      "joints": "Registre el número de su viaje en buques operados por otra naviera (slot charter), para que sus bookings y contenedores aparezcan en esas escalas.",
+      "awaitingTransfer": "Contenedores de exportación cuyo buque ya salió y que siguen en el patio, a la espera de nueva programación.",
+      "freightHolds": "Contenedores bloqueados por la naviera por flete pendiente. Al liberar, el bloqueo se quita en el acto y queda registrado quién liberó.",
+      "loadDischarge": "Contenedores movidos en las escalas: descargados del buque o embarcados, con fecha y hora.",
+      "damages": "Averías registradas por la terminal en sus contenedores, en el gate o en el ferrocarril.",
+      "vesselPerformance": "Movimientos por escala, horas de operación y productividad (movimientos por hora).",
+      "bookingEdi": "Mensajes EDI de booking (COPARN) recibidos de la naviera y el resultado del procesamiento en la terminal.",
+      "emptyReleases": "Turnos de retiro y devolución de contenedores vacíos hechos por los transportistas autorizados.",
+      "railVoyages": "Informe los viajes de tren previstos (ferrocarril, operación, fecha y cantidad de contenedores). Entran como trenes planificados en el Ferrocarril de la terminal.",
+      "railBooking": "Informe los contenedores de cada viaje, con vagón, booking y datos de facturación.",
+      "railPlanning": "Contenedores asignados a los viajes de tren y el estado de cada viaje.",
+      "emptiesForExport": "Bookings de exportación con retiro de vacío, para que el operador siga el llenado.",
+      "traCe": "Documentos de tránsito con destino a su recinto y el estado de cada uno (presencia, registro, despacho y entrega).",
+      "inspectors": "Registro de los inspectores del TRA autorizados a acompañar inspecciones en la terminal, con vigencia de la acreditación."
     },
     "profiles": {
       "cargo_owner": "Importador / exportador",
@@ -6167,7 +6226,11 @@
     "clientsCount": "{n} clientes autorizaron",
     "tabs": {
       "import": "Importación",
-      "export": "Exportación"
+      "export": "Exportación",
+      "discharge": "Descarga",
+      "load": "Embarque",
+      "operating": "En operación",
+      "operated": "Operados"
     },
     "filter": {
       "client": "Cliente",
@@ -6179,7 +6242,10 @@
       "where": "Dónde",
       "regime": "Régimen",
       "direction": "Flujo",
-      "status": "Situación"
+      "status": "Situación",
+      "allVisits": "Todas las escalas",
+      "modal": "Modal",
+      "result": "Resultado"
     },
     "allClients": "Todos los clientes",
     "search": {
@@ -6192,7 +6258,17 @@
       "appointments": "Buscar cita, placa, contenedor o documento",
       "discharge": "Buscar contenedor o BL",
       "containers": "Buscar contenedor, BL o booking",
-      "support": "Buscar puerto, país o TRA"
+      "support": "Buscar puerto, país o TRA",
+      "vessels": "Buque, viaje o código de escala",
+      "awaitingTransfer": "Contenedor o booking",
+      "loadDischarge": "Contenedor, buque o viaje",
+      "damages": "Contenedor",
+      "vesselPerformance": "Buque o viaje",
+      "bookingEdi": "Booking o archivo",
+      "emptyReleases": "Contenedor, booking o placa",
+      "railPlanning": "Contenedor, viaje o vagón",
+      "emptiesForExport": "Booking o naviera",
+      "traCe": "Número de documento o CE"
     },
     "columns": "Columnas",
     "defaultColumns": "Volver al estándar",
@@ -6326,7 +6402,46 @@
       "stayMin": "Permanencia",
       "slot": "Ventana",
       "damage": "Averías",
-      "sealRead": "Precinto verificado"
+      "sealRead": "Precinto verificado",
+      "visitRef": "Escala",
+      "joint": "Viajes joint",
+      "ata": "Llegada (ATA)",
+      "workStart": "Inicio de la operación",
+      "atd": "Salida (ATD)",
+      "planLoad": "Embarque previsto",
+      "planDischarge": "Descarga prevista",
+      "service": "Servicio",
+      "situation": "Estado",
+      "exporter": "Exportador",
+      "pod": "Puerto de descarga",
+      "fnd": "Destino final",
+      "plates": "Placas",
+      "reportedAt": "Registrada el",
+      "modal": "Modal",
+      "damageType": "Tipo de avería",
+      "location": "Lugar",
+      "severity": "Gravedad",
+      "notes": "Observaciones",
+      "workEnd": "Fin de la operación",
+      "hours": "Horas",
+      "moves": "Movimientos",
+      "mph": "Mov./hora",
+      "receivedAt": "Recibida el",
+      "action": "Acción",
+      "result": "Resultado",
+      "summary": "Detalle",
+      "file": "Archivo",
+      "startsAt": "Ventana",
+      "train": "Viaje",
+      "scheduledAt": "Previsión",
+      "wagon": "Vagón",
+      "billing": "Facturar a",
+      "serviceOrder": "Orden de servicio",
+      "railStatus": "Estado del viaje",
+      "bookingType": "Tipo",
+      "lineCnpj": "CNPJ de la naviera",
+      "number": "Número",
+      "ce": "CE Mercante"
     },
     "track": {
       "title": "Línea de tiempo del contenedor {container}",
@@ -6433,6 +6548,35 @@
       "badGrantor": "La empresa que autoriza no es del tipo correcto.",
       "badGrantee": "Elija una empresa activa del tipo correcto.",
       "badPeriod": "La fecha final debe ser posterior al inicio."
+    },
+    "vesselSituation": {
+      "expected": "Esperado",
+      "atBar": "En la barra",
+      "berthed": "Atracado",
+      "departed": "Desatracado"
+    },
+    "modal": {
+      "road": "Carretero",
+      "rail": "Ferroviario",
+      "all": "Todos"
+    },
+    "ediResult": {
+      "ok": "Procesado",
+      "error": "Con error",
+      "all": "Todos"
+    },
+    "ediAction": {
+      "create": "Alta",
+      "update": "Modificación",
+      "cancel": "Cancelación",
+      "gate_in": "Entrada",
+      "gate_out": "Salida"
+    },
+    "railStatus": {
+      "planned": "Planificado",
+      "inProgress": "En operación",
+      "done": "Concluido",
+      "cancelled": "Cancelado"
     }
   },
   "customs": {
@@ -6493,7 +6637,8 @@
       "presenceRef": "Presencia de carga (NIC)",
       "issuedAt": "Emisión",
       "containers": "Contenedores (uno por línea)",
-      "notes": "Observaciones"
+      "notes": "Observaciones",
+      "bondedTerminalCompanyId": "TRA de destino"
     },
     "directions": {
       "import": "Importación",
@@ -6524,6 +6669,146 @@
       "cancelled": "Documento cancelado: ya no cambia.",
       "future": "La fecha no puede ser futura.",
       "beforePrevious": "La etapa no puede ser anterior a la etapa previa."
+    }
+  },
+  "partners": {
+    "pick": "Seleccione…",
+    "remove": "Quitar",
+    "cancel": "Cancelar",
+    "joints": {
+      "new": "Nuevo viaje joint",
+      "newHint": "Elija la escala del buque operado por otra naviera e informe el número de su viaje en él.",
+      "visit": "Escala",
+      "voyage": "Su viaje",
+      "vessel": "Buque",
+      "operator": "Naviera operadora",
+      "operatorVoyage": "Viaje del operador",
+      "add": "Registrar",
+      "added": "Viaje joint registrado.",
+      "removed": "Viaje joint quitado.",
+      "confirmRemove": "¿Quitar su viaje joint en el buque {vessel}?",
+      "noVisits": "Ninguna escala de otra naviera prevista por ahora.",
+      "empty": "Ningún viaje joint registrado."
+    },
+    "holds": {
+      "search": "Contenedor",
+      "container": "Contenedor",
+      "vessel": "Buque / viaje",
+      "appliedAt": "Bloqueado el",
+      "state": "Estado",
+      "blocked": "Bloqueado",
+      "releasedAt": "Liberado el {when} por {by}",
+      "release": "Liberar",
+      "releaseTitle": "Liberar el contenedor {container}",
+      "releaseHint": "Confirme que el flete fue pagado. El bloqueo de la naviera se quita en el acto; los bloqueos de Aduana u otros organismos siguen.",
+      "notes": "Observación (opcional)",
+      "confirm": "Confirmar liberación",
+      "released": "Contenedor {container} liberado.",
+      "empty": "Ningún bloqueo de flete en los últimos 30 días."
+    },
+    "rail": {
+      "new": "Nuevo viaje ferroviario",
+      "newHint": "El viaje entra como tren planificado en el Ferrocarril de la terminal. Después, informe los contenedores en Turno ferroviario.",
+      "facility": "Terminal",
+      "carrier": "Ferrocarril",
+      "operation": "Operación",
+      "ops": {
+        "load": "Carga (salida de la terminal)",
+        "discharge": "Descarga (llegada a la terminal)"
+      },
+      "voyage": "Viaje",
+      "scheduledAt": "Fecha y hora previstas",
+      "plannedFull": "Llenos",
+      "plannedEmpty": "Vacíos",
+      "plannedWagons": "Vagones",
+      "notes": "Observaciones",
+      "add": "Registrar viaje",
+      "added": "Viaje registrado.",
+      "booked": "Asignados",
+      "status": "Estado",
+      "cancel": "Cancelar viaje",
+      "confirmCancel": "¿Cancelar el viaje {voyage}? Los contenedores asignados también se cancelan.",
+      "cancelled": "Viaje cancelado.",
+      "empty": "Ningún viaje registrado.",
+      "statuses": {
+        "planned": "Planificado",
+        "arrived": "Llegó",
+        "unloading": "Descargando",
+        "unloaded": "Descargado",
+        "forming": "En formación",
+        "ready": "Listo",
+        "released": "Liberado",
+        "departed": "Partió",
+        "cancelled": "Cancelado"
+      }
+    },
+    "railBooking": {
+      "voyage": "Viaje",
+      "summary": "{booked} asignados · previsto {full} llenos y {empty} vacíos · {wagons} vagones · {carrier}",
+      "noVoyage": "Ningún viaje abierto. Registre uno en Viajes ferroviarios.",
+      "new": "Incluir contenedores",
+      "newHint": "Una línea por contenedor. El booking se coteja con los bookings de la terminal; el CNPJ de facturación es opcional.",
+      "col": {
+        "container": "Contenedor",
+        "booking": "Booking",
+        "isoType": "ISO",
+        "tareKg": "Tara (kg)",
+        "full": "¿Lleno?",
+        "wagon": "Vagón",
+        "serviceOrder": "Orden de servicio",
+        "billingCnpj": "CNPJ/CPF de facturación",
+        "notes": "Observaciones"
+      },
+      "fullYes": "Lleno",
+      "fullNo": "Vacío",
+      "addRow": "Agregar línea",
+      "removeRow": "Quitar línea",
+      "send": "Asignar",
+      "added": "{n, plural, one {# contenedor asignado} other {# contenedores asignados}}.",
+      "cancelled": "Asignación cancelada.",
+      "confirmCancel": "¿Cancelar la asignación del contenedor {container}?",
+      "vessel": "Buque",
+      "line": "Naviera",
+      "empty": "Ningún contenedor asignado a este viaje."
+    },
+    "inspectors": {
+      "new": "Nuevo inspector",
+      "newHint": "Solo inspectores con acreditación vigente pueden acompañar inspecciones. Avisamos 30 días antes del vencimiento.",
+      "name": "Nombre",
+      "rf": "Registro funcional",
+      "idIssuer": "Órgano emisor",
+      "idIssuedOn": "Fecha de emisión",
+      "validUntil": "Vigencia",
+      "company": "TRA",
+      "state": "Estado",
+      "validity": {
+        "valid": "Vigente",
+        "expiring": "Vence pronto",
+        "expired": "Vencido"
+      },
+      "add": "Registrar",
+      "added": "Inspector registrado.",
+      "removed": "Inspector quitado.",
+      "confirmRemove": "¿Quitar al inspector {name}?",
+      "empty": "Ningún inspector registrado."
+    },
+    "errors": {
+      "ownVessel": "El buque ya es operado por su empresa.",
+      "departed": "El buque ya salió.",
+      "jointExists": "Su empresa ya tiene viaje joint en esta escala.",
+      "alreadyReleased": "Este bloqueo ya fue liberado.",
+      "past": "La fecha no puede estar en el pasado.",
+      "voyageExists": "Ya existe un viaje con este número en la terminal.",
+      "trainStarted": "El viaje ya empezó a operarse y no puede cancelarse.",
+      "trainClosed": "El viaje está cerrado.",
+      "duplicate": "Contenedor repetido en la lista.",
+      "alreadyBooked": "Contenedor ya asignado a este viaje.",
+      "bookingNotFound": "Booking no encontrado en la terminal.",
+      "noUnits": "Informe al menos un contenedor.",
+      "tooMany": "Máximo 100 contenedores por envío.",
+      "inspectorExists": "Ya existe un inspector con este CPF.",
+      "expired": "La vigencia ya venció.",
+      "validBeforeIssued": "La vigencia no puede ser anterior a la emisión."
     }
   }
 }

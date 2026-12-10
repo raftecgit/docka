@@ -1585,3 +1585,10 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .is-disabled { opacity: .6; pointer-events: none; }
 .fin-pager { justify-content: flex-end; }
 .fin-base details { margin: 6px 0 12px; }
+
+/* Portal externo · cadastros dos parceiros (fase 5) */
+.ext-ops-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin: 10px 0; }
+.ext-ops-form .form-grid__wide { grid-column: span 2; }
+.ext-ops-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.input--cell { min-width: 90px; padding: 4px 6px; }
+.input--cell.mono { min-width: 120px; }

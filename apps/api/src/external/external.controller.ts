@@ -68,6 +68,7 @@ export class ExternalController {
         clients: scope.clients,
         screens: screensOf(scope),
         canLinks: s.permissions.includes('partner.links') || s.permissions.includes('partner.manage'),
+        ops: ['line.ops', 'rail.portal', 'tra.inspectors'].filter((c) => s.permissions.includes(c)),
       };
     });
   }

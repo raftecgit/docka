@@ -82,10 +82,11 @@ export default function QueryScreen({ queryKey, me }: { queryKey: string; me: Ex
   };
 
   const needsVisit = def.filters.some((f) => f.type === 'vesselVisit');
+  const visitOptional = def.filters.some((f) => f.type === 'vesselVisit' && f.optional);
   const visits = useLoader<{ id: string; label: string }[]>(() => (needsVisit ? apiRequest(locale, '/external/visits') : Promise.resolve([])), [locale, needsVisit]);
   useEffect(() => {
-    if (needsVisit && !filters.visit && visits.data?.length) setFilters((f) => ({ ...f, visit: visits.data![0].id }));
-  }, [needsVisit, visits.data, filters.visit]);
+    if (needsVisit && !visitOptional && !filters.visit && visits.data?.length) setFilters((f) => ({ ...f, visit: visits.data![0].id }));
+  }, [needsVisit, visitOptional, visits.data, filters.visit]);
 
   const params = useMemo(() => {
     const p = new URLSearchParams();
@@ -95,7 +96,7 @@ export default function QueryScreen({ queryKey, me }: { queryKey: string; me: Ex
     return p;
   }, [filters, q, tab, sort]);
   useEffect(() => setPage(1), [params]);
-  const ready = !needsVisit || !!filters.visit;
+  const ready = !needsVisit || visitOptional || !!filters.visit;
   const data = useLoader<QueryResult | null>(
     () => (ready ? apiRequest(locale, `/external/queries/${queryKey}?${params}&page=${page}&pageSize=${PAGE}`) : Promise.resolve(null)),
     [locale, queryKey, params, page, ready],
@@ -160,6 +161,7 @@ export default function QueryScreen({ queryKey, me }: { queryKey: string; me: Ex
               <label key={f.key} className="inline-field">
                 <span>{t('external.filter.visit')}</span>
                 <select className="input" value={filters.visit ?? ''} onChange={(e) => set('visit', e.target.value)}>
+                  {f.optional && <option value="">{t('external.filter.allVisits')}</option>}
                   {visits.data?.map((v) => (
                     <option key={v.id} value={v.id}>
                       {v.label}

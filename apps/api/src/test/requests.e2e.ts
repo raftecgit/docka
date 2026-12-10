@@ -63,7 +63,7 @@ const positioning = (extra: Record<string, unknown> = {}) => ({
 test('quem pede o quê e quem atende', { skip }, async () => {
   const opt = async (who: string) => (await call('/requests/options', { cookie: ck[who] })).body;
   assert.deepEqual((await opt('transportadora')).types, ['early_receipt']);
-  assert.deepEqual((await opt('armador')).types, ['export_withdrawal', 'transshipment_preaverbacao']);
+  assert.deepEqual((await opt('armador')).types, ['export_withdrawal', 'transshipment_preaverbacao', 'roll_over']);
   const broker = await opt('despachante');
   assert.ok(broker.types.includes('positioning') && broker.types.includes('mapa_protocol') && !broker.types.includes('transshipment_preaverbacao'));
   assert.ok(broker.clients.some((c: any) => c.id === atl), 'clientes que autorizaram o despachante');
