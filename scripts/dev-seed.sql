@@ -1567,6 +1567,11 @@ VALUES ('7a000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-1111111
 ON CONFLICT (area_id) DO NOTHING;
 SELECT * FROM layout_sync((SELECT id FROM warehouse_layouts WHERE area_id = 'a0000000-0000-0000-0002-000000000001'));
 
+-- os documentos aduaneiros (mais abaixo) apontam para esses lotes: solta antes e volta a ligar depois
+DELETE FROM customs_document_units u USING cargo_lots l
+ WHERE u.cargo_lot_id = l.id AND l.lot_number LIKE 'DEMO-3D-%' AND l.facility_id = 'f1111111-0000-0000-0000-000000000001'
+   AND NOT EXISTS (SELECT 1 FROM stock_movements m WHERE m.cargo_lot_id = l.id)
+   AND NOT EXISTS (SELECT 1 FROM warehouse_job_lots j WHERE j.cargo_lot_id = l.id);
 DELETE FROM cargo_lots WHERE lot_number LIKE 'DEMO-3D-%' AND facility_id = 'f1111111-0000-0000-0000-000000000001'
    AND NOT EXISTS (SELECT 1 FROM stock_movements m WHERE m.cargo_lot_id = cargo_lots.id)
    AND NOT EXISTS (SELECT 1 FROM warehouse_job_lots j WHERE j.cargo_lot_id = cargo_lots.id);
