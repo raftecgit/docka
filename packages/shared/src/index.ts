@@ -32,3 +32,4 @@ export * from './external';
 export * from './sav';
 export * from './requests';
 export * from './finance';
+export * from './roro';

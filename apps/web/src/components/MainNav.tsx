@@ -20,6 +20,7 @@ const NAV: { key: string; href: string | null; match?: string; perms: string[]; 
   { key: 'gate', href: '/gate', match: '/gate', perms: ['gate.operate'] },
   { key: 'warehouse', href: '/armazem', match: '/armazem', perms: ['warehouse.operate'] },
   { key: 'vehicles', href: '/veiculos', match: '/veiculos', perms: ['vehicles.operate'] },
+  { key: 'roro', href: '/roro/veiculos', match: '/roro', perms: ['roro.view'] },
   { key: 'liquidBulk', href: '/graneis-liquidos', match: '/graneis-liquidos', perms: ['liquid.operate'] },
   { key: 'dryBulk', href: '/graneis-solidos', match: '/graneis-solidos', perms: ['drybulk.operate'] },
   { key: 'rail', href: '/ferrovia', match: '/ferrovia', perms: ['rail.operate'] },

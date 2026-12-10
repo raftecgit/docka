@@ -76,7 +76,8 @@
     "requests": "Solicitudes",
     "finance": "Finanzas",
     "sav": "SAV",
-    "external": "Consultas"
+    "external": "Consultas",
+    "roro": "Ro-Ro"
   },
   "units": {
     "tons": "{value} t",
@@ -2197,6 +2198,18 @@
     },
     "tra": {
       "inspectors": "TRA: registro de inspectores"
+    },
+    "roro": {
+      "view": "Ro-Ro: consultar vehículos, patio e historial",
+      "edit": "Ro-Ro: registrar, modificar, cancelar y mover vehículos",
+      "yard": "Ro-Ro: estructura del patio",
+      "hold": {
+        "customs": "Ro-Ro: bloqueo aduanero",
+        "damage": "Ro-Ro: bloqueo por avería",
+        "line": "Ro-Ro: bloqueo de la naviera",
+        "payment": "Ro-Ro: bloqueo financiero",
+        "police": "Ro-Ro: bloqueo policial"
+      }
     }
   },
   "facilities": {
@@ -6809,6 +6822,297 @@
       "inspectorExists": "Ya existe un inspector con este CPF.",
       "expired": "La vigencia ya venció.",
       "validBeforeIssued": "La vigencia no puede ser anterior a la emisión."
+    }
+  },
+  "roro": {
+    "title": "Terminal de vehículos",
+    "facility": "Terminal",
+    "noFacility": "Ningún terminal de vehículos registrado. Registre una instalación tipo Ro-Ro en Registros › Instalaciones.",
+    "tabs": {
+      "vehicles": "Vehículos",
+      "yard": "Patio"
+    },
+    "hints": {
+      "vehicles": "Cada vehículo se controla por el VIN, con historial completo del aviso a la salida. Busque por el VIN completo o por los últimos dígitos.",
+      "yard": "Parques, zonas, bloques y carriles. Cada carril tiene capacidad en CEU y en metros lineales; el sistema no deja estacionar más allá de ninguno de los dos."
+    },
+    "search": "VIN, últimos dígitos, BL/booking o placa",
+    "new": "Nuevo vehículo",
+    "empty": "Ningún vehículo con estos filtros.",
+    "tempId": "sin VIN",
+    "pick": "Seleccione…",
+    "cancel": "Cancelar",
+    "cancelHint": "Solo un vehículo avisado (aún no recibido) puede cancelarse. Los bloqueos preventivos se liberan y el mismo VIN puede avisarse de nuevo después.",
+    "cancelReason": "Motivo de la cancelación",
+    "kpi": {
+      "inYard": "En el patio",
+      "ceu": "{used} de {cap} CEU ocupados",
+      "advised": "Avisados",
+      "advisedHint": "en el manifiesto, aún no llegaron",
+      "holds": "Con bloqueo",
+      "noPosition": "Llegaron sin posición",
+      "noPositionHint": "deben estacionarse en un carril"
+    },
+    "f": {
+      "status": "Estado",
+      "statusActive": "Abiertos",
+      "all": "Todos los estados",
+      "flow": "Flujo",
+      "allFlows": "Todos los flujos",
+      "vessel": "Buque",
+      "allVessels": "Todos los buques",
+      "hold": "Bloqueo",
+      "anyHold": "Con o sin bloqueo",
+      "withHold": "Cualquier bloqueo",
+      "noPosition": "Solo sin posición"
+    },
+    "col": {
+      "vehicle": "Vehículo",
+      "flow": "Flujo",
+      "vessel": "Buque",
+      "position": "Carril",
+      "status": "Estado"
+    },
+    "status": {
+      "expected": "Avisado",
+      "discharged": "Descargado",
+      "in_yard": "En el patio",
+      "held": "Retenido",
+      "on_carrier": "En la madrina",
+      "loaded_on_vessel": "Embarcado",
+      "delivered": "Entregado",
+      "cancelled": "Cancelado"
+    },
+    "flows": {
+      "import": "Importación",
+      "export": "Exportación",
+      "transshipment": "Transbordo"
+    },
+    "unitTypes": {
+      "car": "Auto",
+      "van": "Furgoneta",
+      "truck": "Camión",
+      "bus": "Ómnibus",
+      "mafi": "MAFI / roll-trailer",
+      "static": "Carga estática",
+      "high_heavy": "High & Heavy"
+    },
+    "holdTypes": {
+      "customs": "Aduanero",
+      "damage": "Avería",
+      "line": "Naviera",
+      "payment": "Financiero",
+      "police": "Policía"
+    },
+    "holdShort": {
+      "customs": "ADU",
+      "damage": "AVE",
+      "line": "NAV",
+      "payment": "FIN",
+      "police": "POL"
+    },
+    "sources": {
+      "web": "Docka",
+      "mobile": "Colector",
+      "import": "Manifiesto",
+      "edi": "EDI",
+      "gate": "Gate",
+      "system": "Sistema"
+    },
+    "actions": {
+      "park": "Estacionar",
+      "move": "Mover",
+      "edit": "Modificar",
+      "hold": "Aplicar bloqueo",
+      "release": "Liberar",
+      "cancel": "Cancelar aviso",
+      "confirmCancel": "Confirmar cancelación"
+    },
+    "detail": {
+      "identification": "Identificación",
+      "routing": "Ruta y partes",
+      "yardKeys": "Patio y llave",
+      "keys": "Llave",
+      "holds": "Bloqueos",
+      "history": "Historial",
+      "dimensions": "Dimensiones y peso",
+      "arrivedAt": "Llegó el",
+      "noPosition": "sin posición",
+      "noHolds": "Ningún bloqueo.",
+      "appliedBy": "Aplicado el {when} por {by}",
+      "releasedBy": "liberado el {when} por {by}",
+      "checkDigitBad": "Dígito verificador no coincide",
+      "cancelled": "Aviso cancelado el {when}: {reason}"
+    },
+    "fields": {
+      "tempId": "Identificador provisorio",
+      "noVin": "Sin VIN",
+      "make": "Marca",
+      "model": "Modelo",
+      "color": "Color",
+      "plate": "Placa",
+      "unitType": "Tipo de unidad",
+      "condition": "Condición",
+      "used": "Usado",
+      "isUsed": "Nuevo / usado",
+      "lengthM": "Largo (m)",
+      "widthM": "Ancho (m)",
+      "heightM": "Alto (m)",
+      "weightKg": "Peso (kg)",
+      "flow": "Flujo",
+      "vessel": "Buque / viaje",
+      "vesselVisitId": "Buque / viaje",
+      "via": "Vía (transbordo)",
+      "pol": "POL",
+      "pod": "POD",
+      "blBooking": "BL / booking",
+      "consignee": "Consignatario / importador",
+      "consigneeId": "Consignatario",
+      "shipper": "Embarcador / exportador",
+      "shipperId": "Embarcador",
+      "line": "Naviera",
+      "lineId": "Naviera",
+      "freeDays": "Días libres",
+      "keyTag": "Etiqueta de la llave",
+      "keyLocation": "Dónde está la llave",
+      "keyCount": "Cantidad de llaves",
+      "noKey": "Sin llave",
+      "position": "Posición"
+    },
+    "form": {
+      "newTitle": "Nuevo vehículo (aviso)",
+      "editTitle": "Modificar {vin}",
+      "lockedHint": "El vehículo ya llegó: solo placa, color, llave y días libres pueden cambiar. El resto sigue lo verificado.",
+      "vinHint": "17 caracteres, sin I, O ni Q. Se verifica el dígito verificador (9.º).",
+      "vinOk": "VIN válido · {make}",
+      "makeUnknown": "fabricante no registrado",
+      "vinCheckDigit": "El dígito verificador debería ser {expected}.",
+      "vinCheckDigitBlock": "El dígito verificador debería ser {expected}. La terminal no acepta VIN con dígito erróneo.",
+      "tempIdHint": "Para carga sin VIN (máquinas, usados): 5 a 20 letras, números o guion. Ej.: MAQ-2026-0001.",
+      "ceuCalc": "calculado por el área frente al RT43",
+      "ceuDefault": "estándar del tipo (sin dimensiones)",
+      "create": "Avisar vehículo",
+      "save": "Guardar"
+    },
+    "move": {
+      "lane": "Carril de destino",
+      "free": "libre {ceu} CEU / {m} m",
+      "notes": "Observación",
+      "confirm": "Confirmar"
+    },
+    "hold": {
+      "type": "Tipo",
+      "reason": "Motivo",
+      "apply": "Aplicar",
+      "none": "No puede aplicar otro tipo de bloqueo en este vehículo."
+    },
+    "release": {
+      "title": "Liberar bloqueo {type}",
+      "hint": "Informe el documento que respalda la liberación, si lo hay.",
+      "customsHint": "La liberación aduanera exige el documento de despacho (DI, DUIMP, DTA…).",
+      "docType": "Documento",
+      "docNumber": "Número",
+      "notes": "Observación",
+      "other": "Otro",
+      "confirm": "Liberar"
+    },
+    "events": {
+      "advised": "Avisado en el manifiesto",
+      "updated": "Datos modificados: {fields}",
+      "key": "Llave actualizada: {fields}",
+      "cancelled": "Aviso cancelado: {reason}",
+      "received": "Recibido en la terminal",
+      "discharged": "Descargado del buque",
+      "parked": "Estacionado en el carril {unit}",
+      "moved": "Movido de {from} a {unit}",
+      "inspected": "Inspeccionado",
+      "held": "Bloqueo {type}: {reason}",
+      "released": "Bloqueo {type} liberado",
+      "delivered": "Entregado",
+      "loaded": "Embarcado en el buque",
+      "trouble": "Incidencia registrada"
+    },
+    "toast": {
+      "created": "{vin} avisado.",
+      "updated": "Vehículo modificado.",
+      "cancelled": "Aviso cancelado.",
+      "parked": "Estacionado en el carril {lane}.",
+      "moved": "Movido al carril {lane}.",
+      "held": "Bloqueo {type} aplicado.",
+      "released": "Bloqueo {type} liberado.",
+      "laneSaved": "Carril {lane} guardado.",
+      "unitAdded": "{code} registrado."
+    },
+    "yard": {
+      "add": "Nuevo parque, zona, bloque o carril",
+      "empty": "El patio aún no tiene estructura registrada.",
+      "podLegend": "Colores por POD",
+      "kinds": {
+        "park": "Parque",
+        "zone": "Zona",
+        "block": "Bloque",
+        "lane": "Carril"
+      },
+      "summary": "{n} vehículos · {used} de {cap} CEU ({pct}%)",
+      "ceuOf": "{used} / {cap} CEU",
+      "mOf": "{used} / {cap} m",
+      "vehicles": "{n, plural, =1 {# vehículo} other {# vehículos}}",
+      "laneLabel": "Carril {code}, {n} vehículos",
+      "covered": "cubierta",
+      "coveredYes": "Almacenaje cubierto",
+      "capacity": "Capacidad y estado",
+      "ceuCapacity": "Capacidad (CEU)",
+      "laneLengthM": "Largo (m lineales)",
+      "status": "Estado",
+      "statusReason": "Motivo",
+      "statuses": {
+        "active": "Habilitado",
+        "blocked": "Bloqueado",
+        "maintenance": "En mantenimiento",
+        "inactive": "Desactivado",
+        "cleaning": "En limpieza"
+      },
+      "inLane": "{n, plural, =1 {# vehículo en el carril} other {# vehículos en el carril}}",
+      "laneEmpty": "Carril vacío.",
+      "kind": "Nivel",
+      "code": "Código",
+      "name": "Nombre",
+      "row": "Fila",
+      "col": "Columna",
+      "create": "Registrar",
+      "laneHint": "Informe la capacidad en CEU, el largo en metros o ambos. Cada vehículo ocupa su propio largo más {gap} m de holgura entre parachoques."
+    },
+    "errors": {
+      "notRoroFacility": "Elija un terminal de vehículos.",
+      "vehicleNotFound": "Vehículo no encontrado.",
+      "unitNotFound": "Posición del patio no encontrada.",
+      "holdNotFound": "Bloqueo no encontrado.",
+      "vinFormat": "VIN inválido: son 17 letras o números, sin I, O ni Q.",
+      "vinCheckDigit": "El dígito verificador del VIN no coincide.",
+      "vinExists": "Este VIN ya está abierto en la terminal.",
+      "tempId": "Use de 5 a 20 letras, números o guion.",
+      "port": "Código UN/LOCODE inválido.",
+      "portUnknown": "Puerto no registrado.",
+      "noKeyCount": "Sin llave no coincide con cantidad de llaves.",
+      "closed": "El vehículo ya salió o fue cancelado.",
+      "lockedAfterArrival": "Después de la llegada este campo no cambia.",
+      "cancelOnlyAdvised": "Solo se puede cancelar un vehículo avisado que aún no llegó.",
+      "cannotMove": "Este vehículo no está en el patio.",
+      "sameLane": "El vehículo ya está en este carril.",
+      "laneBlocked": "El carril {lane} no está habilitado.",
+      "laneFullCeu": "El carril {lane} no admite este vehículo: quedan {free, number} CEU.",
+      "laneFullLength": "El carril {lane} no admite este vehículo: quedan {free, number} m.",
+      "holdForbidden": "No tiene permiso para este tipo de bloqueo.",
+      "holdExists": "El vehículo ya tiene este bloqueo activo.",
+      "holdReleased": "Este bloqueo ya fue liberado.",
+      "customsDocRequired": "Informe el documento de despacho.",
+      "code": "Use letras, números y guion (hasta 20).",
+      "codeTaken": "Ya existe una posición con este código en la terminal.",
+      "wrongParent": "Elija el nivel superior correcto.",
+      "laneCapacity": "Informe la capacidad en CEU o el largo.",
+      "laneNotEmpty": "El carril aún tiene {n} vehículos.",
+      "belowUsage": "Menor que lo ya ocupado ({used, number}).",
+      "hasChildren": "Desactive antes los {n} niveles inferiores."
     }
   }
 }

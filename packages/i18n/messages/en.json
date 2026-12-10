@@ -76,7 +76,8 @@
     "requests": "Requests",
     "finance": "Billing",
     "sav": "SAV",
-    "external": "Queries"
+    "external": "Queries",
+    "roro": "Ro-Ro"
   },
   "units": {
     "tons": "{value} t",
@@ -2197,6 +2198,18 @@
     },
     "tra": {
       "inspectors": "Bonded warehouse: inspectors"
+    },
+    "roro": {
+      "view": "Ro-Ro: view vehicles, yard and history",
+      "edit": "Ro-Ro: add, edit, cancel and move vehicles",
+      "yard": "Ro-Ro: yard layout",
+      "hold": {
+        "customs": "Ro-Ro: customs holds",
+        "damage": "Ro-Ro: damage holds",
+        "line": "Ro-Ro: line holds",
+        "payment": "Ro-Ro: payment holds",
+        "police": "Ro-Ro: police holds"
+      }
     }
   },
   "facilities": {
@@ -6809,6 +6822,297 @@
       "inspectorExists": "An inspector with this CPF already exists.",
       "expired": "The expiry date has passed.",
       "validBeforeIssued": "The expiry date can't be before the issue date."
+    }
+  },
+  "roro": {
+    "title": "Vehicle terminal",
+    "facility": "Terminal",
+    "noFacility": "No vehicle terminal yet. Add a Ro-Ro facility under Registry › Facilities.",
+    "tabs": {
+      "vehicles": "Vehicles",
+      "yard": "Yard"
+    },
+    "hints": {
+      "vehicles": "Each vehicle is tracked by its VIN, with the full history from advice to departure. Search by the full VIN or its last digits.",
+      "yard": "Parks, zones, blocks and lanes. Each lane has a capacity in CEU and in linear metres; the system won't park beyond either one."
+    },
+    "search": "VIN, last digits, BL/booking or plate",
+    "new": "New vehicle",
+    "empty": "No vehicles match these filters.",
+    "tempId": "no VIN",
+    "pick": "Select…",
+    "cancel": "Cancel",
+    "cancelHint": "Only an advised vehicle (not yet received) can be cancelled. Preventive holds are released and the same VIN can be advised again later.",
+    "cancelReason": "Reason for cancelling",
+    "kpi": {
+      "inYard": "In the yard",
+      "ceu": "{used} of {cap} CEU used",
+      "advised": "Advised",
+      "advisedHint": "on the manifest, not yet arrived",
+      "holds": "On hold",
+      "noPosition": "Arrived without a position",
+      "noPositionHint": "need to be parked in a lane"
+    },
+    "f": {
+      "status": "Status",
+      "statusActive": "Open",
+      "all": "All statuses",
+      "flow": "Flow",
+      "allFlows": "All flows",
+      "vessel": "Vessel",
+      "allVessels": "All vessels",
+      "hold": "Hold",
+      "anyHold": "With or without holds",
+      "withHold": "Any hold",
+      "noPosition": "Without a position only"
+    },
+    "col": {
+      "vehicle": "Vehicle",
+      "flow": "Flow",
+      "vessel": "Vessel",
+      "position": "Lane",
+      "status": "Status"
+    },
+    "status": {
+      "expected": "Advised",
+      "discharged": "Discharged",
+      "in_yard": "In yard",
+      "held": "Held",
+      "on_carrier": "On car carrier",
+      "loaded_on_vessel": "Loaded",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled"
+    },
+    "flows": {
+      "import": "Import",
+      "export": "Export",
+      "transshipment": "Transshipment"
+    },
+    "unitTypes": {
+      "car": "Car",
+      "van": "Van",
+      "truck": "Truck",
+      "bus": "Bus",
+      "mafi": "MAFI / roll-trailer",
+      "static": "Static cargo",
+      "high_heavy": "High & Heavy"
+    },
+    "holdTypes": {
+      "customs": "Customs",
+      "damage": "Damage",
+      "line": "Shipping line",
+      "payment": "Payment",
+      "police": "Police"
+    },
+    "holdShort": {
+      "customs": "CUS",
+      "damage": "DMG",
+      "line": "LIN",
+      "payment": "PAY",
+      "police": "POL"
+    },
+    "sources": {
+      "web": "Docka",
+      "mobile": "Handheld",
+      "import": "Manifest",
+      "edi": "EDI",
+      "gate": "Gate",
+      "system": "System"
+    },
+    "actions": {
+      "park": "Park",
+      "move": "Move",
+      "edit": "Edit",
+      "hold": "Apply hold",
+      "release": "Release",
+      "cancel": "Cancel advice",
+      "confirmCancel": "Confirm cancellation"
+    },
+    "detail": {
+      "identification": "Identification",
+      "routing": "Routing and parties",
+      "yardKeys": "Yard and key",
+      "keys": "Key",
+      "holds": "Holds",
+      "history": "History",
+      "dimensions": "Dimensions and weight",
+      "arrivedAt": "Arrived",
+      "noPosition": "no position",
+      "noHolds": "No holds.",
+      "appliedBy": "Applied {when} by {by}",
+      "releasedBy": "released {when} by {by}",
+      "checkDigitBad": "Check digit doesn't match",
+      "cancelled": "Advice cancelled {when}: {reason}"
+    },
+    "fields": {
+      "tempId": "Temporary ID",
+      "noVin": "No VIN",
+      "make": "Make",
+      "model": "Model",
+      "color": "Colour",
+      "plate": "Plate",
+      "unitType": "Unit type",
+      "condition": "Condition",
+      "used": "Used",
+      "isUsed": "New / used",
+      "lengthM": "Length (m)",
+      "widthM": "Width (m)",
+      "heightM": "Height (m)",
+      "weightKg": "Weight (kg)",
+      "flow": "Flow",
+      "vessel": "Vessel / voyage",
+      "vesselVisitId": "Vessel / voyage",
+      "via": "Via (transshipment)",
+      "pol": "POL",
+      "pod": "POD",
+      "blBooking": "BL / booking",
+      "consignee": "Consignee / importer",
+      "consigneeId": "Consignee",
+      "shipper": "Shipper / exporter",
+      "shipperId": "Shipper",
+      "line": "Shipping line",
+      "lineId": "Shipping line",
+      "freeDays": "Free days",
+      "keyTag": "Key tag",
+      "keyLocation": "Key location",
+      "keyCount": "Number of keys",
+      "noKey": "No key",
+      "position": "Position"
+    },
+    "form": {
+      "newTitle": "New vehicle (advice)",
+      "editTitle": "Edit {vin}",
+      "lockedHint": "The vehicle has arrived: only plate, colour, key and free days can change. The rest stays as tallied.",
+      "vinHint": "17 characters, no I, O or Q. The check digit (9th) is verified.",
+      "vinOk": "Valid VIN · {make}",
+      "makeUnknown": "manufacturer not on file",
+      "vinCheckDigit": "The check digit should be {expected}.",
+      "vinCheckDigitBlock": "The check digit should be {expected}. The terminal doesn't accept a VIN with a wrong digit.",
+      "tempIdHint": "For cargo with no VIN (machinery, used units): 5 to 20 letters, digits or dashes. E.g. MAQ-2026-0001.",
+      "ceuCalc": "from the footprint versus the RT43",
+      "ceuDefault": "type default (no dimensions)",
+      "create": "Advise vehicle",
+      "save": "Save"
+    },
+    "move": {
+      "lane": "Target lane",
+      "free": "{ceu} CEU / {m} m free",
+      "notes": "Note",
+      "confirm": "Confirm"
+    },
+    "hold": {
+      "type": "Type",
+      "reason": "Reason",
+      "apply": "Apply",
+      "none": "You can't apply any other hold type on this vehicle."
+    },
+    "release": {
+      "title": "Release {type} hold",
+      "hint": "Enter the document backing the release, if any.",
+      "customsHint": "A customs release needs the clearance document (DI, DUIMP, DTA…).",
+      "docType": "Document",
+      "docNumber": "Number",
+      "notes": "Note",
+      "other": "Other",
+      "confirm": "Release"
+    },
+    "events": {
+      "advised": "Advised on the manifest",
+      "updated": "Details changed: {fields}",
+      "key": "Key updated: {fields}",
+      "cancelled": "Advice cancelled: {reason}",
+      "received": "Received at the terminal",
+      "discharged": "Discharged from the vessel",
+      "parked": "Parked in lane {unit}",
+      "moved": "Moved from {from} to {unit}",
+      "inspected": "Inspected",
+      "held": "{type} hold: {reason}",
+      "released": "{type} hold released",
+      "delivered": "Delivered",
+      "loaded": "Loaded on the vessel",
+      "trouble": "Trouble recorded"
+    },
+    "toast": {
+      "created": "{vin} advised.",
+      "updated": "Vehicle updated.",
+      "cancelled": "Advice cancelled.",
+      "parked": "Parked in lane {lane}.",
+      "moved": "Moved to lane {lane}.",
+      "held": "{type} hold applied.",
+      "released": "{type} hold released.",
+      "laneSaved": "Lane {lane} saved.",
+      "unitAdded": "{code} added."
+    },
+    "yard": {
+      "add": "New park, zone, block or lane",
+      "empty": "No yard layout yet.",
+      "podLegend": "Colours by POD",
+      "kinds": {
+        "park": "Park",
+        "zone": "Zone",
+        "block": "Block",
+        "lane": "Lane"
+      },
+      "summary": "{n} vehicles · {used} of {cap} CEU ({pct}%)",
+      "ceuOf": "{used} / {cap} CEU",
+      "mOf": "{used} / {cap} m",
+      "vehicles": "{n, plural, =1 {# vehicle} other {# vehicles}}",
+      "laneLabel": "Lane {code}, {n} vehicles",
+      "covered": "covered",
+      "coveredYes": "Under roof",
+      "capacity": "Capacity and status",
+      "ceuCapacity": "Capacity (CEU)",
+      "laneLengthM": "Length (linear m)",
+      "status": "Status",
+      "statusReason": "Reason",
+      "statuses": {
+        "active": "Open",
+        "blocked": "Blocked",
+        "maintenance": "Under maintenance",
+        "inactive": "Inactive",
+        "cleaning": "Cleaning"
+      },
+      "inLane": "{n, plural, =1 {# vehicle in the lane} other {# vehicles in the lane}}",
+      "laneEmpty": "Empty lane.",
+      "kind": "Level",
+      "code": "Code",
+      "name": "Name",
+      "row": "Row",
+      "col": "Column",
+      "create": "Add",
+      "laneHint": "Enter the capacity in CEU, the length in metres or both. Each vehicle takes its own length plus {gap} m of bumper gap."
+    },
+    "errors": {
+      "notRoroFacility": "Choose a vehicle terminal.",
+      "vehicleNotFound": "Vehicle not found.",
+      "unitNotFound": "Yard position not found.",
+      "holdNotFound": "Hold not found.",
+      "vinFormat": "Invalid VIN: 17 letters or digits, no I, O or Q.",
+      "vinCheckDigit": "The VIN check digit doesn't match.",
+      "vinExists": "This VIN is already open at the terminal.",
+      "tempId": "Use 5 to 20 letters, digits or dashes.",
+      "port": "Invalid UN/LOCODE.",
+      "portUnknown": "Port not on file.",
+      "noKeyCount": "No key can't go with a key count.",
+      "closed": "The vehicle has left or was cancelled.",
+      "lockedAfterArrival": "This field can't change after arrival.",
+      "cancelOnlyAdvised": "Only an advised vehicle that hasn't arrived can be cancelled.",
+      "cannotMove": "This vehicle isn't in the yard.",
+      "sameLane": "The vehicle is already in this lane.",
+      "laneBlocked": "Lane {lane} isn't open.",
+      "laneFullCeu": "Lane {lane} can't take this vehicle: {free, number} CEU left.",
+      "laneFullLength": "Lane {lane} can't take this vehicle: {free, number} m left.",
+      "holdForbidden": "You don't have permission for this hold type.",
+      "holdExists": "The vehicle already has this hold.",
+      "holdReleased": "This hold was already released.",
+      "customsDocRequired": "Enter the clearance document.",
+      "code": "Use letters, digits and dashes (up to 20).",
+      "codeTaken": "A position with this code already exists at the terminal.",
+      "wrongParent": "Pick the right parent level.",
+      "laneCapacity": "Enter the CEU capacity or the length.",
+      "laneNotEmpty": "The lane still has {n} vehicles.",
+      "belowUsage": "Less than what's already used ({used, number}).",
+      "hasChildren": "Deactivate the {n} levels below first."
     }
   }
 }

@@ -1592,3 +1592,47 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .ext-ops-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
 .input--cell { min-width: 90px; padding: 4px 6px; }
 .input--cell.mono { min-width: 120px; }
+
+/* Ro-Ro / Terminal de Veículos */
+.roro-kpis { margin-bottom: 12px; }
+.kpi--link { text-align: left; cursor: pointer; font: inherit; color: inherit; border: 1px solid var(--line); }
+.kpi--link:hover { border-color: var(--accent); }
+.kpi__value--warn { color: var(--warn); }
+.row-link { cursor: pointer; }
+.row-link:hover td { background: var(--accent-soft); }
+.roro-vin b { font-weight: 700; }
+.roro-holds { display: inline-flex; gap: 3px; vertical-align: middle; }
+.roro-hold { font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: var(--bad-soft); color: var(--bad); }
+.roro-hold--line, .roro-hold--payment { background: var(--warn-soft); color: var(--warn); }
+.roro-detail section { margin-top: 14px; }
+.roro-detail__status { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.roro-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.roro-panel { margin: 10px 0; border: 1px solid var(--accent); }
+.roro-holdlist { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.roro-holdlist__item { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 6px; background: var(--bad-soft); }
+.roro-holdlist__item--released { background: var(--grey-soft); }
+.roro-fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px 12px; margin: 0 0 12px; }
+.roro-fieldset legend { font-weight: 600; padding: 0 4px; }
+.roro-legend { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.roro-pod { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; font-family: ui-monospace, monospace; }
+.roro-pod--0 { background: #dbeafe; color: #1e3a8a; }
+.roro-pod--1 { background: #fde2c4; color: #7c3a00; }
+.roro-pod--2 { background: #d6f2e3; color: #14532d; }
+.roro-pod--3 { background: #ead9fb; color: #4c1d95; }
+.roro-pod--4 { background: #fbe0ea; color: #831843; }
+.roro-pod--5 { background: #e2e8f0; color: #1e293b; }
+.roro-park { margin-bottom: 14px; }
+.roro-zone { margin-top: 12px; padding-left: 10px; border-left: 3px solid var(--line); }
+.roro-block { margin-top: 10px; }
+.roro-node { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.roro-node h2 { font-size: 18px; margin: 0; }
+.roro-node h3 { font-size: 15px; margin: 0; }
+.roro-lanes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 6px; }
+.roro-lane { text-align: left; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; cursor: pointer; display: grid; gap: 3px; }
+.roro-lane:hover, .roro-lane:focus-visible { border-color: var(--accent); }
+.roro-lane--off { background: var(--grey-soft); }
+.roro-lane__head { display: flex; justify-content: space-between; gap: 6px; }
+.roro-lane__foot { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+.roro-bar { height: 6px; background: var(--grey-soft); border-radius: 3px; overflow: hidden; }
+.roro-bar__fill { height: 100%; background: var(--accent); border-radius: 3px; }
+.roro-bar__fill--full { background: var(--warn); }

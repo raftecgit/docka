@@ -2116,3 +2116,159 @@ BEGIN
         ON CONFLICT DO NOTHING;
     END IF;
 END $p5$;
+
+-- ---------------------------------------------------------------------
+-- Ro-Ro / Terminal de Veículos (migração 030): STS03
+--   roro@docka.dev       supervisor Ro-Ro
+--   conferente@docka.dev conferente Ro-Ro
+-- Criado uma vez (ids fixos); os testes criam e limpam os próprios veículos.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION pg_temp.vin_fix(v text) RETURNS text LANGUAGE plpgsql IMMUTABLE AS $f$
+DECLARE s int := 0; c text; n int; w int[] := ARRAY[8,7,6,5,4,3,2,10,0,9,8,7,6,5,4,3,2]; r int;
+BEGIN
+    FOR i IN 1..17 LOOP
+        c := substr(v, i, 1);
+        n := CASE WHEN c ~ '[0-9]' THEN c::int ELSE position(c IN 'ABCDEFGH') END;
+        IF c ~ '[J-R]' THEN n := (ARRAY[1,2,3,4,5,0,7,0,9])[ascii(c) - ascii('J') + 1]; END IF;
+        IF c ~ '[S-Z]' THEN n := ascii(c) - ascii('S') + 2; END IF;
+        s := s + n * w[i];
+    END LOOP;
+    r := s % 11;
+    RETURN overlay(v PLACING CASE WHEN r = 10 THEN 'X' ELSE r::text END FROM 9 FOR 1);
+END $f$;
+
+DO $roro$
+DECLARE
+    t    uuid := '11111111-1111-1111-1111-111111111111';
+    f    uuid := 'f1111111-0000-0000-0000-000000000003';
+    pwd  text := '$argon2id$v=19$m=65536,t=3,p=4$Tb66EHlwNwTp461NIFScWw$b4/UAfCIjur7+ZgHO+Q3PjVypGEANxM3VNArKP55YIQ';
+    exp_co uuid; imp_co uuid; laz uuid; ats uuid;
+    v_exp uuid := '7e000000-0000-0000-0000-000000000301';
+    v_imp uuid := '7e000000-0000-0000-0000-000000000302';
+    r record; lane uuid; k int;
+BEGIN
+    INSERT INTO facilities (id, tenant_id, code, name, facility_type, settings)
+    VALUES (f, t, 'STS03', 'Terminal de Veículos Santos', 'roro_terminal', '{"roro":{"bumperGapM":0.5,"requireCheckDigit":true}}')
+    ON CONFLICT (id) DO NOTHING;
+    IF EXISTS (SELECT 1 FROM storage_units WHERE facility_id = f) THEN RETURN; END IF;   -- já semeado
+    PERFORM set_config('app.allow_purge', 'on', true);
+
+    INSERT INTO companies (tenant_id, company_type, legal_name, trade_name, cnpj, city, uf, status) VALUES
+     (t, 'cargo_owner', 'Montadora Vale do Paraíba Ltda', 'Montadora Vale', '62001110000125', 'Taubaté', 'SP', 'active'),
+     (t, 'cargo_owner', 'AutoSul Importação de Veículos S.A.', 'AutoSul Importadora', '62001148000106', 'Santos', 'SP', 'active')
+    ON CONFLICT DO NOTHING;
+    SELECT id INTO exp_co FROM companies WHERE tenant_id = t AND cnpj = '62001110000125';
+    SELECT id INTO imp_co FROM companies WHERE tenant_id = t AND cnpj = '62001148000106';
+    SELECT id INTO laz FROM companies WHERE tenant_id = t AND cnpj = '34028316000103';
+    SELECT id INTO ats FROM companies WHERE tenant_id = t AND cnpj = '34720246000150';
+
+    -- usuários do terminal de veículos
+    INSERT INTO users (id, tenant_id, name, email, status, locale, password_hash, password_changed_at) VALUES
+     ('eeeeeeee-0000-0000-0000-000000000030', t, 'Renata Prado (Ro-Ro)', 'roro@docka.dev', 'active', 'pt-BR', pwd, now()),
+     ('eeeeeeee-0000-0000-0000-000000000031', t, 'Diego Lemos (conferente)', 'conferente@docka.dev', 'active', 'pt-BR', pwd, now())
+    ON CONFLICT (id) DO UPDATE SET password_hash = EXCLUDED.password_hash, status = 'active';
+    INSERT INTO user_roles (user_id, role_id, facility_id)
+    SELECT u.id, r2.id, f FROM (VALUES ('eeeeeeee-0000-0000-0000-000000000030'::uuid, 'roro_supervisor'), ('eeeeeeee-0000-0000-0000-000000000031'::uuid, 'roro_clerk')) u(id, role)
+      JOIN roles r2 ON r2.tenant_id IS NULL AND r2.code = u.role
+     WHERE NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role_id = r2.id);
+
+    -- navio PCTC e escalas (exportação a chegar; importação já descarregada)
+    INSERT INTO vessels (id, tenant_id, name, imo_number, vessel_type, flag, loa_m) VALUES
+     ('fe000000-0000-0000-0000-000000000301', t, 'AUTO ESTRELA', '9784310', 'pctc', 'NO', 200),
+     ('fe000000-0000-0000-0000-000000000302', t, 'GRAND MERIDIAN', '9802217', 'pctc', 'PA', 199.9)
+    ON CONFLICT (id) DO NOTHING;
+    INSERT INTO vessel_visits (id, tenant_id, facility_id, vessel_id, visit_ref, classification, shipping_line_id, voyage_in, voyage_out, phase, eta, etd, ata, atd)
+    VALUES (v_exp, t, f, 'fe000000-0000-0000-0000-000000000301', 'AUES031S', 'deepsea', laz, '031N', '031S', 'inbound', now() + interval '2 days', now() + interval '3 days', NULL, NULL),
+           (v_imp, t, f, 'fe000000-0000-0000-0000-000000000302', 'GRME118N', 'deepsea', ats, '118N', '118S', 'departed', now() - interval '3 days', now() - interval '2 days',
+            now() - interval '3 days', now() - interval '2 days')
+    ON CONFLICT (id) DO NOTHING;
+
+    -- pátio: parques, zonas, blocos e faixas
+    INSERT INTO storage_units (id, tenant_id, facility_id, parent_id, code, name, unit_type, covered) VALUES
+     (md5('ro-EXP')::uuid, t, f, NULL, 'EXP', 'Pátio de exportação', 'vehicle_park', false),
+     (md5('ro-IMP')::uuid, t, f, NULL, 'IMP', 'Pátio de importação', 'vehicle_park', false),
+     (md5('ro-EXP-A')::uuid, t, f, md5('ro-EXP')::uuid, 'EXP-A', 'Zona A', 'vehicle_zone', false),
+     (md5('ro-EXP-B')::uuid, t, f, md5('ro-EXP')::uuid, 'EXP-B', 'Zona B · pesados', 'vehicle_zone', false),
+     (md5('ro-IMP-A')::uuid, t, f, md5('ro-IMP')::uuid, 'IMP-A', 'Zona A', 'vehicle_zone', false),
+     (md5('ro-EXP-A1')::uuid, t, f, md5('ro-EXP-A')::uuid, 'EXP-A1', 'Bloco A1', 'vehicle_block', false),
+     (md5('ro-EXP-A2')::uuid, t, f, md5('ro-EXP-A')::uuid, 'EXP-A2', 'Bloco A2', 'vehicle_block', false),
+     (md5('ro-EXP-B1')::uuid, t, f, md5('ro-EXP-B')::uuid, 'EXP-B1', 'Bloco B1', 'vehicle_block', false),
+     (md5('ro-IMP-A1')::uuid, t, f, md5('ro-IMP-A')::uuid, 'IMP-A1', 'Bloco A1', 'vehicle_block', false),
+     (md5('ro-IMP-A2')::uuid, t, f, md5('ro-IMP-A')::uuid, 'IMP-A2', 'Garagem coberta', 'vehicle_block', true);
+    FOR r IN SELECT * FROM (VALUES ('EXP-A1', 6, 18.0, 75.0, false), ('EXP-A2', 6, 18.0, 75.0, false), ('EXP-B1', 3, 24.0, 90.0, false),
+                                   ('IMP-A1', 6, 18.0, 75.0, false), ('IMP-A2', 4, 12.0, 50.0, true)) x(blk, n, ceu, len, cov) LOOP
+        FOR k IN 1..r.n LOOP
+            INSERT INTO storage_units (id, tenant_id, facility_id, parent_id, code, unit_type, ceu_capacity, lane_length_m, covered, row_label, col_label, uom)
+            VALUES (md5('ro-' || r.blk || '-' || lpad(k::text, 2, '0'))::uuid, t, f, md5('ro-' || r.blk)::uuid, r.blk || '-' || lpad(k::text, 2, '0'), 'vehicle_lane',
+                    r.ceu, r.len, r.cov, 'R' || ((k + 1) / 2), 'C' || (2 - k % 2), 'un');
+        END LOOP;
+    END LOOP;
+    UPDATE storage_units SET status = 'blocked', status_reason = 'Piso em manutenção' WHERE id = md5('ro-EXP-A2-06')::uuid;
+
+    -- exportação: 54 carros no pátio para Zeebrugge / Bremerhaven, 16 avisados ainda não chegaram
+    FOR k IN 1..70 LOOP
+        lane := CASE WHEN k <= 54 THEN md5('ro-' || CASE WHEN k <= 36 THEN 'EXP-A1-' || lpad((1 + (k - 1) / 6)::text, 2, '0')
+                                                         ELSE 'EXP-A2-' || lpad((1 + (k - 37) / 6)::text, 2, '0') END)::uuid END;
+        INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, brand, model, color, unit_type, length_m, width_m, height_m, weight_t, ceu, flow,
+                                    vessel_visit_id, pol_unlocode, pod_unlocode, bl_booking, owner_company_id, shipper_company_id, shipping_line_id, free_days,
+                                    key_tag, key_location, key_count, storage_unit_id, status, arrived_at, created_at)
+        VALUES (md5('ro-veh-exp-' || k)::uuid, t, f, pg_temp.vin_fix('9BWAB45U0SP' || lpad((300100 + k)::text, 6, '0')), 'Volkswagen',
+                (ARRAY['Polo Track 1.0','Nivus 200 TSI','T-Cross 200 TSI','Virtus 1.0'])[1 + k % 4], (ARRAY['Branco Cristal','Prata Sirius','Preto Ninja','Cinza Platinum'])[1 + k % 4],
+                'car', (ARRAY[4.07, 4.27, 4.20, 4.56])[1 + k % 4], 1.75, 1.50, 1.12,
+                round(((ARRAY[4.07, 4.27, 4.20, 4.56])[1 + k % 4] * 1.75 / (4.125 * 1.55))::numeric, 2), 'export',
+                v_exp, 'BRSSZ', CASE WHEN k % 3 = 0 THEN 'DEBRV' ELSE 'BEZEE' END, 'BKAUES031-' || (1 + k % 3), exp_co, exp_co, laz, 7,
+                CASE WHEN k <= 54 THEN 'KT-' || lpad(k::text, 4, '0') END, CASE WHEN k <= 54 THEN 'Claviculário 1 · gancho ' || k END, CASE WHEN k <= 54 THEN 2 END,
+                lane, CASE WHEN k <= 54 THEN 'in_yard' ELSE 'expected' END, CASE WHEN k <= 54 THEN now() - ((60 - k) || ' hours')::interval END,
+                now() - interval '5 days')
+        ON CONFLICT DO NOTHING;
+    END LOOP;
+    -- pesados sem VIN (identificador provisório) na zona B
+    INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, temp_id, brand, model, unit_type, length_m, width_m, height_m, weight_t, ceu, flow, vessel_visit_id,
+                                pol_unlocode, pod_unlocode, bl_booking, owner_company_id, shipper_company_id, shipping_line_id, free_days, no_key, storage_unit_id, status, arrived_at, created_at)
+    VALUES (md5('ro-veh-hh-1')::uuid, t, f, 'MAQ-2026-0001', true, 'Agrícola', 'Colheitadeira 9250', 'high_heavy', 11.4, 3.5, 3.9, 16.8, round((11.4 * 3.5 / (4.125 * 1.55))::numeric, 2),
+            'export', v_exp, 'BRSSZ', 'BEZEE', 'BKAUES031-HH', exp_co, exp_co, laz, 7, true, md5('ro-EXP-B1-01')::uuid, 'in_yard', now() - interval '30 hours', now() - interval '5 days'),
+           (md5('ro-veh-hh-2')::uuid, t, f, 'MAQ-2026-0002', true, 'Construção', 'Escavadeira 320', 'high_heavy', 9.5, 3.2, 3.1, 22.5, round((9.5 * 3.2 / (4.125 * 1.55))::numeric, 2),
+            'export', v_exp, 'BRSSZ', 'DEBRV', 'BKAUES031-HH', exp_co, exp_co, laz, 7, true, md5('ro-EXP-B1-01')::uuid, 'in_yard', now() - interval '26 hours', now() - interval '5 days')
+    ON CONFLICT DO NOTHING;
+
+    -- importação descarregada da GRAND MERIDIAN: 40 carros, 3 ainda sem posição
+    FOR k IN 1..40 LOOP
+        lane := CASE WHEN k <= 37 THEN md5('ro-' || CASE WHEN k <= 30 THEN 'IMP-A1-' || lpad((1 + (k - 1) / 6)::text, 2, '0')
+                                                         ELSE 'IMP-A2-' || lpad((1 + (k - 31) / 4)::text, 2, '0') END)::uuid END;
+        INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, brand, model, color, unit_type, length_m, width_m, height_m, weight_t, ceu, flow,
+                                    vessel_visit_id, pol_unlocode, pod_unlocode, bl_booking, owner_company_id, consignee_company_id, shipping_line_id, free_days,
+                                    key_tag, key_location, key_count, storage_unit_id, status, arrived_at, customs_released, created_at)
+        VALUES (md5('ro-veh-imp-' || k)::uuid, t, f, pg_temp.vin_fix('LGXCE4CB0S' || lpad((2100 + k)::text, 7, '0')), 'BYD',
+                (ARRAY['Dolphin Mini','Song Pro DM-i','Seal'])[1 + k % 3], (ARRAY['Azul Atlântico','Branco Neve','Cinza Grafite'])[1 + k % 3],
+                'car', (ARRAY[3.78, 4.74, 4.80])[1 + k % 3], 1.82, 1.58, 1.4,
+                round(((ARRAY[3.78, 4.74, 4.80])[1 + k % 3] * 1.82 / (4.125 * 1.55))::numeric, 2), 'import',
+                v_imp, 'CNSHA', 'BRSSZ', 'GRME118-BL' || (1 + k % 4), imp_co, imp_co, ats, 10,
+                'KT-I' || lpad(k::text, 3, '0'), 'Claviculário 2 · gancho ' || k, 2,
+                lane, CASE WHEN k <= 37 THEN 'in_yard' ELSE 'discharged' END, now() - interval '3 days' + (k || ' minutes')::interval, k > 25, now() - interval '9 days')
+        ON CONFLICT DO NOTHING;
+    END LOOP;
+
+    -- histórico: aviso, recebimento/descarga e estacionamento
+    INSERT INTO vehicle_events (tenant_id, facility_id, vehicle_id, event_type, occurred_at, source, data)
+    SELECT t, f, v.id, 'advised', v.created_at, 'import', jsonb_build_object('vin', v.vin, 'flow', v.flow, 'unitType', v.unit_type, 'ceu', v.ceu)
+      FROM cargo_vehicles v WHERE v.facility_id = f;
+    INSERT INTO vehicle_events (tenant_id, facility_id, vehicle_id, event_type, occurred_at, source, data)
+    SELECT t, f, v.id, CASE WHEN v.flow = 'import' THEN 'discharged' ELSE 'received' END, v.arrived_at, CASE WHEN v.flow = 'import' THEN 'mobile' ELSE 'gate' END,
+           CASE WHEN v.flow = 'import' THEN jsonb_build_object('ramp', 'stern', 'gang', 'A') ELSE jsonb_build_object('via', 'carrier') END
+      FROM cargo_vehicles v WHERE v.facility_id = f AND v.arrived_at IS NOT NULL;
+    INSERT INTO vehicle_events (tenant_id, facility_id, vehicle_id, event_type, occurred_at, source, storage_unit_id)
+    SELECT t, f, v.id, 'parked', v.arrived_at + interval '25 minutes', 'mobile', v.storage_unit_id
+      FROM cargo_vehicles v WHERE v.facility_id = f AND v.storage_unit_id IS NOT NULL;
+
+    -- bloqueios: aduaneiro nas importações sem DI desembaraçada, avaria, financeiro e armador
+    INSERT INTO vehicle_holds (tenant_id, vehicle_id, hold_type, reason, applied_at, source)
+    SELECT t, v.id, 'customs', 'Aguardando desembaraço da DI', v.arrived_at, 'system' FROM cargo_vehicles v
+     WHERE v.facility_id = f AND v.flow = 'import' AND NOT v.customs_released;
+    INSERT INTO vehicle_holds (tenant_id, vehicle_id, hold_type, reason, applied_at, source) VALUES
+     (t, md5('ro-veh-imp-3')::uuid, 'damage', 'Risco profundo na porta traseira esquerda (descarga)', now() - interval '3 days', 'inspection'),
+     (t, md5('ro-veh-imp-28')::uuid, 'payment', 'Armazenagem em aberto', now() - interval '1 day', 'web'),
+     (t, md5('ro-veh-exp-5')::uuid, 'line', 'Booking com frete a confirmar', now() - interval '20 hours', 'web');
+    INSERT INTO vehicle_events (tenant_id, facility_id, vehicle_id, event_type, occurred_at, source, data)
+    SELECT t, f, h.vehicle_id, 'held', h.applied_at, 'system', jsonb_build_object('holdType', h.hold_type, 'reason', h.reason)
+      FROM vehicle_holds h JOIN cargo_vehicles v ON v.id = h.vehicle_id WHERE v.facility_id = f;
+END $roro$;

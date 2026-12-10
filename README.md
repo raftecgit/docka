@@ -157,6 +157,25 @@ Fase 4 do escopo (migração `028_financeiro.sql`). **As notas e faturas continu
 - **Simulação:** em cada período cobra o maior entre o percentual sobre o CIF (em reais, pelo câmbio informado) e o mínimo por contêiner; depois do último período, ele se repete; os dias contam a entrada e a saída. É uma estimativa sem impostos: o valor oficial é o da nota. O Docka não busca a cotação do dólar.
 - Demonstração: tabelas de importação e exportação do STS01 com valores de exemplo; cerca de 40 notas de Importadora Atlântica, Metalúrgica Litoral, Santos Despachos, Café Planalto e Linha Azul (pagas, a vencer, uma vencida e pré-faturas). Os arquivos da demonstração são PDFs gerados na hora e marcados como DEMONSTRAÇÃO.
 
+### Ro-Ro / Terminal de Veículos (menu Ro-Ro)
+
+Operação de veículos por chassi (VIN), por fases. **R0 · Fundação** (migração `030_roro_fundacao.sql`):
+
+- **Veículos:** cada unidade tem um registro mestre pelo VIN, com validação ISO 3779 (17 caracteres sem I/O/Q e dígito verificador). O fabricante vem do WMI (3 primeiros caracteres; tabela `vin_wmi`). Carga sem VIN usa um identificador provisório (ex.: `MAQ-2026-0001`).
+- **Exigência do dígito verificador:** fica em `facilities.settings.roro.requireCheckDigit` (padrão: exigir). Desligue em terminais que recebem VIN fora do padrão.
+- **Tipos de unidade e CEU:** Car, Van, Truck, Bus, MAFI, Static e High & Heavy. O CEU é calculado pela área frente ao RT43 (4,125 × 1,55 m) ou, sem dimensões, pelo padrão do tipo.
+- **Aviso e alteração:** o veículo entra como *Avisado* e pode ser alterado ou cancelado com motivo. Ao cancelar, os bloqueios preventivos são liberados e o mesmo VIN pode ser avisado de novo. Depois que chega, só mudam placa, cor, chave e free days.
+- **Histórico imutável (`vehicle_events`):** cada aviso, recebimento, estacionamento, movimentação, bloqueio e liberação é um evento novo. A tabela não aceita UPDATE nem DELETE.
+- **Pátio:** Parque › Zona › Bloco › Faixa (com fila e coluna). Cada faixa tem capacidade em **CEU** e em **metros lineares**; cada veículo ocupa o próprio comprimento mais a folga entre para-choques (`settings.roro.bumperGapM`, padrão 0,5 m). O sistema recusa a alocação que estoure qualquer um dos dois. Faixas bloqueadas ou em manutenção não recebem veículos. As faixas são coloridas por POD.
+- **Bloqueios por VIN:** aduaneiro, avaria, armador, financeiro e polícia, cada um com a sua permissão (`roro.hold.*`). A liberação aduaneira exige o documento de desembaraço (DI, DUIMP, DUE…).
+- **Perfis:** Supervisor Ro-Ro (`roro_supervisor`) e Conferente Ro-Ro (`roro_clerk`, sem bloqueios nem estrutura do pátio).
+- **Demonstração (terminal STS03 · Terminal de Veículos Santos):**
+  - usuários `roro@docka.dev` (supervisor) e `conferente@docka.dev`, senha `Docka@2026!`;
+  - exportação da AUTO ESTRELA 031S (54 VW no pátio, 16 avisados e 2 máquinas sem VIN);
+  - importação da GRAND MERIDIAN 118N (40 BYD; 25 com bloqueio aduaneiro e 3 sem posição);
+  - pátio com 25 faixas, uma delas bloqueada.
+- **Próximas fases:** R1 manifestos, R2 navio e rampa, R3 chaves e ocorrências, R4 vistoria e avarias, R5 painel de bloqueios, R6 gate da cegonha, R7 serviços EPC/VPC/BMSB e R8 rastreamento e faturamento. A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
+
 ### Armador, operador logístico e TRA (menu Consultas)
 
 Fase 5 do escopo (migração `029_outros_perfis.sql`). As telas aparecem no menu Consultas conforme o perfil da empresa. Os perfis da Receita Federal ficaram fora desta fase.
