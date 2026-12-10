@@ -759,6 +759,12 @@ BEGIN
   DELETE FROM warehouse_job_lots WHERE cargo_lot_id::text LIKE 'e0000000-0000-0000-0002-%' OR job_id IN (
     SELECT id FROM warehouse_jobs WHERE id::text LIKE 'c0000000-0000-0000-0002-%' OR yard_inventory_id::text LIKE 'd0000000-0000-0000-0002-%');
   DELETE FROM warehouse_jobs WHERE id::text LIKE 'c0000000-0000-0000-0002-%' OR yard_inventory_id::text LIKE 'd0000000-0000-0000-0002-%';
+  -- o que outras partes (ou quem usou a demonstração) ligaram a esses lotes e contêineres:
+  -- as unidades dos documentos aduaneiros voltam a ser ligadas mais abaixo ($ext$); o resto é solto
+  DELETE FROM customs_document_units WHERE cargo_lot_id::text LIKE 'e0000000-0000-0000-0002-%';
+  DELETE FROM wagon_loads WHERE cargo_lot_id::text LIKE 'e0000000-0000-0000-0002-%' OR yard_inventory_id::text LIKE 'd0000000-0000-0000-0002-%';
+  UPDATE damage_reports SET cargo_lot_id = NULL WHERE cargo_lot_id::text LIKE 'e0000000-0000-0000-0002-%';
+  UPDATE edi_messages SET yard_inventory_id = NULL WHERE yard_inventory_id::text LIKE 'd0000000-0000-0000-0002-%';
   DELETE FROM cargo_lots WHERE id::text LIKE 'e0000000-0000-0000-0002-%';
   DELETE FROM yard_inventory WHERE id::text LIKE 'd0000000-0000-0000-0002-%';
   DELETE FROM cargo_holds WHERE external_ref = 'seed-armazem';
