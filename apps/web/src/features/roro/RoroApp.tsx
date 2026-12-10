@@ -8,8 +8,9 @@ import { Link } from '@/i18n/navigation';
 import { useLoader, useTr } from '@/components/registry/hooks';
 import VehiclesScreen from './VehiclesScreen';
 import YardScreen from './YardScreen';
+import ManifestsScreen from './ManifestsScreen';
 
-const SLUGS = { vehicles: 'veiculos', yard: 'patio' } as const;
+const SLUGS = { vehicles: 'veiculos', manifests: 'manifestos', yard: 'patio' } as const;
 type Tab = keyof typeof SLUGS;
 export interface RoroMe {
   permissions: string[];
@@ -68,6 +69,7 @@ export default function RoroApp({ slug, me }: { slug: string | null; me: RoroMe 
         {facilities.error && <div className="alert alert-error">{tr(facilities.error)}</div>}
         {facilities.data?.length === 0 && <div className="card pad empty">{t('noFacility')}</div>}
         {facility && active === 'vehicles' && <VehiclesScreen key={facility.id} facility={facility} me={me} />}
+        {facility && active === 'manifests' && <ManifestsScreen key={facility.id} facility={facility} me={me} />}
         {facility && active === 'yard' && <YardScreen key={facility.id} facility={facility} me={me} />}
       </section>
     </div>

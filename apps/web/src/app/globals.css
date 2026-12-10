@@ -1636,3 +1636,13 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .roro-bar { height: 6px; background: var(--grey-soft); border-radius: 3px; overflow: hidden; }
 .roro-bar__fill { height: 100%; background: var(--accent); border-radius: 3px; }
 .roro-bar__fill--full { background: var(--warn); }
+.roro-manifest__facts { margin: 10px 0; }
+.roro-manifest__kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.roro-import, .roro-short { margin: 12px 0; }
+.roro-result__summary { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+.roro-result__table { max-height: 420px; overflow: auto; margin: 8px 0; }
+.roro-line--error td { background: var(--bad-soft); }
+.roro-imports { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 4px; font-size: 13px; }
+.roro-short__reason { min-width: 260px; flex: 1; }
+.text-bad { color: var(--bad); }
+.text-warn { color: var(--warn); }

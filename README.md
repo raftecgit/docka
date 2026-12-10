@@ -174,7 +174,27 @@ Operação de veículos por chassi (VIN), por fases. **R0 · Fundação** (migra
   - exportação da AUTO ESTRELA 031S (54 VW no pátio, 16 avisados e 2 máquinas sem VIN);
   - importação da GRAND MERIDIAN 118N (40 BYD; 25 com bloqueio aduaneiro e 3 sem posição);
   - pátio com 25 faixas, uma delas bloqueada.
-- **Próximas fases:** R1 manifestos, R2 navio e rampa, R3 chaves e ocorrências, R4 vistoria e avarias, R5 painel de bloqueios, R6 gate da cegonha, R7 serviços EPC/VPC/BMSB e R8 rastreamento e faturamento. A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
+**R1 · Manifestos** (migração `031_roro_manifestos.sql`, menu Ro-Ro › Manifestos):
+
+- **Manifesto:** um por escala e direção (importação, exportação ou transbordo), com referência automática (ex.: `AUES031S-E`). O consignatário, o embarcador e os free days do manifesto valem para as linhas que vierem sem eles.
+- **Arquivo:**
+  - CSV (`;` ou `,`, UTF-8 ou ANSI) ou Excel `.xlsx`, com cabeçalho em português (layout A) ou inglês (layout B), em qualquer ordem;
+  - colunas desconhecidas são ignoradas e listadas;
+  - há um modelo para baixar na tela;
+  - até 5.000 veículos por arquivo.
+- **Simulação (dry-run):** cada linha é validada antes de gravar:
+  - VIN e dígito verificador, tipo de unidade, portos UN/LOCODE, CNPJ do consignatário ou embarcador cadastrado e faixa planejada existente;
+  - VIN repetido no arquivo ou em aberto em outro manifesto.
+
+  O resultado mostra o que será criado, alterado ou mantido, com o erro de cada linha. Nada é gravado até confirmar. Com erros, dá para importar só as linhas válidas.
+- **Correção:** reenviar o arquivo altera os veículos que ainda não chegaram. Coluna ausente não apaga dado já avisado; depois da chegada, só placa, cor, chave e free days mudam.
+- **Fechamento:** o que não chegou vira *short-shipped* e não entra no pátio até alguém aceitar o recebimento tardio. Também dá para cancelar em lote, com motivo. O manifesto pode ser reaberto.
+- **Saídas:** planilha Excel do manifesto (veículos e resumo) e relatório de viagem em PDF.
+- **Não importa PDF nem imagem** (exigiria OCR) **nem o `.xls` antigo**: a tela orienta a salvar como `.xlsx` ou `.csv`. Planilha e PDF são gerados pelo próprio Docka, sem bibliotecas novas.
+- **Permissão:** `roro.manifest` (supervisor Ro-Ro, supervisor e admin); o conferente só consulta.
+- **Demonstração:** manifesto `AUES031S-E` aberto, com 16 veículos aguardando (bom para testar o fechamento), e `GRME118N-I` fechado.
+
+- **Próximas fases:** R2 navio e rampa, R3 chaves e ocorrências, R4 vistoria e avarias, R5 painel de bloqueios, R6 gate da cegonha, R7 serviços EPC/VPC/BMSB e R8 rastreamento e faturamento. A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
 
 ### Armador, operador logístico e TRA (menu Consultas)
 

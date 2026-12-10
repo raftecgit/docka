@@ -47,6 +47,7 @@ import { RequestsController } from './requests/requests.controller';
 import { FinanceController } from './finance/finance.controller';
 import { PartnerOpsController } from './external/partner-ops.controller';
 import { RoroController } from './roro/roro.controller';
+import { ManifestController } from './roro/manifest.controller';
 import { BillingImporter } from './finance/billing-import';
 import { DriverAuthService } from './driver/driver-auth.service';
 
@@ -60,7 +61,7 @@ class HealthController {
 }
 
 @Module({
-  controllers: [HealthController, AuthController, CompaniesController, DriversController, VehiclesController, LogsController, UsersController, RolesController, FacilitiesController, CatalogController, SecurityPolicyController, VisitsController, SlotsController, AppointmentsController, GateController, DashboardController, VesselExportController, BookingsController, IntegrationsController, WarehouseController, VehicleYardController, LiquidBulkController, DryBulkController, RailController, PortalController, PortalUsersController, ReportsController, NotificationsController, DriverController, LayoutController, NcmController, ExternalController, CustomsDocsController, SavDocsController, SavReleaseController, RequestsController, FinanceController, PartnerOpsController, RoroController],
+  controllers: [HealthController, AuthController, CompaniesController, DriversController, VehiclesController, LogsController, UsersController, RolesController, FacilitiesController, CatalogController, SecurityPolicyController, VisitsController, SlotsController, AppointmentsController, GateController, DashboardController, VesselExportController, BookingsController, IntegrationsController, WarehouseController, VehicleYardController, LiquidBulkController, DryBulkController, RailController, PortalController, PortalUsersController, ReportsController, NotificationsController, DriverController, LayoutController, NcmController, ExternalController, CustomsDocsController, SavDocsController, SavReleaseController, RequestsController, FinanceController, PartnerOpsController, ManifestController, RoroController],
   providers: [
     I18nService,
     TenantDb,

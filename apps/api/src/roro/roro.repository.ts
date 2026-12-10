@@ -60,6 +60,7 @@ export interface ListQuery {
   visitId?: string;
   hold?: string;
   laneId?: string;
+  manifestId?: string;
   noPosition?: boolean;
   page: number;
   pageSize: number;
@@ -165,6 +166,7 @@ export class RoroRepository {
     if (q.flow) w.push(`v.flow = ${add(q.flow)}`);
     if (q.visitId) w.push(`v.vessel_visit_id = ${add(q.visitId)}::uuid`);
     if (q.laneId) w.push(`v.storage_unit_id = ${add(q.laneId)}::uuid`);
+    if (q.manifestId) w.push(`v.manifest_id = ${add(q.manifestId)}::uuid`);
     if (q.noPosition) w.push(`v.status IN ${ON_LANE} AND v.storage_unit_id IS NULL`);
     if (q.hold === 'any') w.push(`EXISTS (SELECT 1 FROM vehicle_holds h WHERE h.vehicle_id = v.id AND h.released_at IS NULL)`);
     else if (q.hold) w.push(`EXISTS (SELECT 1 FROM vehicle_holds h WHERE h.vehicle_id = v.id AND h.released_at IS NULL AND h.hold_type = ${add(q.hold)})`);
@@ -246,7 +248,7 @@ export class RoroRepository {
     };
   }
 
-  private async event(vehicleId: string, facilityId: string, type: VehicleEventType, data: Record<string, unknown> = {}, unit?: string | null, from?: string | null, source = 'web') {
+  async event(vehicleId: string, facilityId: string, type: VehicleEventType, data: Record<string, unknown> = {}, unit?: string | null, from?: string | null, source = 'web') {
     await this.db.query(
       `INSERT INTO vehicle_events (tenant_id, facility_id, vehicle_id, event_type, user_id, source, storage_unit_id, from_unit_id, data)
        VALUES (${TENANT}, $1, $2, $3, ${USER}, $4, $5, $6, $7)`,
@@ -274,7 +276,7 @@ export class RoroRepository {
   }
 
   // ------------------------------------------------------------------ cadastro (aviso)
-  async create(i: RoroVehicleInput, source: 'web' | 'import' = 'web'): Promise<string> {
+  async create(i: RoroVehicleInput, source: 'web' | 'import' = 'web', extra: Record<string, unknown> = {}): Promise<string> {
     const f = await this.facility(i.facilityId);
     if (!i.tempId && f.requireCheckDigit && !isVinCheckDigitValid(i.vin)) throw invalid('vin', 'roro.errors.vinCheckDigit');
     await this.checkRefs(i, f.id);
@@ -295,11 +297,11 @@ export class RoroRepository {
       ],
     );
     const id = r.rows[0].id;
-    await this.event(id, f.id, 'advised', { vin: i.vin, flow: i.flow, unitType: i.unitType, ceu }, null, null, source);
+    await this.event(id, f.id, 'advised', { vin: i.vin, flow: i.flow, unitType: i.unitType, ceu, ...extra }, null, null, source);
     return id;
   }
 
-  async update(id: string, u: RoroVehicleUpdate) {
+  async update(id: string, u: Partial<RoroVehicleUpdate>, source: 'web' | 'import' = 'web') {
     const v = await this.lock(id);
     if (v.status === 'cancelled' || v.status === 'delivered' || v.status === 'loaded_on_vessel') throw conflict('roro.errors.closed');
     const advised = v.status === 'expected';
@@ -339,7 +341,8 @@ export class RoroRepository {
     }
     if (u.noKey) sets.push('key_count = NULL');
     await this.db.query(`UPDATE cargo_vehicles SET ${sets.join(', ')} WHERE id = $1`, vals);
-    await this.event(id, v.facility_id, Object.keys(changes).some((k) => k.startsWith('key') || k === 'noKey') && Object.keys(changes).every((k) => k.startsWith('key') || k === 'noKey') ? 'key' : 'updated', { changes });
+    const keyOnly = Object.keys(changes).every((k) => k.startsWith('key') || k === 'noKey');
+    await this.event(id, v.facility_id, keyOnly ? 'key' : 'updated', { changes }, null, null, source);
   }
 
   async cancel(id: string, reason: string) {
@@ -369,6 +372,7 @@ export class RoroRepository {
     const v = await this.lock(id);
     if (!['expected', 'discharged', 'in_yard', 'held'].includes(v.status)) throw conflict('roro.errors.cannotMove');
     if (v.storage_unit_id === laneId) throw invalid('laneId', 'roro.errors.sameLane');
+    if (v.status === 'expected' && v.short_shipped_at && !v.late_receipt_at) throw conflict('roro.errors.shortShipped');
     const lane = (await this.db.query(`SELECT * FROM storage_units WHERE id = $1 AND facility_id = $2 AND unit_type = 'vehicle_lane' FOR UPDATE`, [laneId, v.facility_id])).rows[0];
     if (!lane) throw invalid('laneId', 'catalog.invalidRef');
     if (lane.status !== 'active') throw invalid('laneId', 'roro.errors.laneBlocked', { lane: lane.code });

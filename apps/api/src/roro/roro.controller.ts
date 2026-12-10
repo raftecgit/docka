@@ -36,6 +36,7 @@ const listQuery = z.object({
   flow: z.enum(RORO_FLOWS).optional().or(z.literal('').transform(() => undefined)),
   visitId: emptyUuid,
   laneId: emptyUuid,
+  manifestId: emptyUuid,
   hold: z.enum([...VEHICLE_HOLD_TYPES, 'any']).optional().or(z.literal('').transform(() => undefined)),
   noPosition: z.enum(['1', 'true']).optional().transform((v) => !!v),
   page: z.coerce.number().int().min(1).max(10000).default(1),

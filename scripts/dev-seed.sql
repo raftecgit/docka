@@ -2272,3 +2272,29 @@ BEGIN
     SELECT t, f, h.vehicle_id, 'held', h.applied_at, 'system', jsonb_build_object('holdType', h.hold_type, 'reason', h.reason)
       FROM vehicle_holds h JOIN cargo_vehicles v ON v.id = h.vehicle_id WHERE v.facility_id = f;
 END $roro$;
+
+-- Ro-Ro R1 (migração 031): manifestos das escalas de demonstração do STS03
+DO $man$
+DECLARE t uuid := '11111111-1111-1111-1111-111111111111'; f uuid := 'f1111111-0000-0000-0000-000000000003';
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM vessel_visits WHERE id = '7e000000-0000-0000-0000-000000000301') THEN RETURN; END IF;
+    INSERT INTO roro_manifests (id, tenant_id, facility_id, reference, vessel_visit_id, direction, line_company_id, shipper_company_id, free_days, expected_at, status, closed_at, created_at)
+    SELECT md5('ro-man-exp')::uuid, t, f, 'AUES031S-E', '7e000000-0000-0000-0000-000000000301'::uuid, 'export', vv.shipping_line_id,
+           (SELECT id FROM companies WHERE tenant_id = t AND cnpj = '62001110000125'), 7, vv.eta - interval '1 day', 'open', NULL, now() - interval '5 days'
+      FROM vessel_visits vv WHERE vv.id = '7e000000-0000-0000-0000-000000000301'
+    UNION ALL
+    SELECT md5('ro-man-imp')::uuid, t, f, 'GRME118N-I', '7e000000-0000-0000-0000-000000000302'::uuid, 'import', vv.shipping_line_id,
+           NULL, 10, vv.eta, 'closed', vv.atd, now() - interval '9 days'
+      FROM vessel_visits vv WHERE vv.id = '7e000000-0000-0000-0000-000000000302'
+    ON CONFLICT (id) DO NOTHING;
+    UPDATE cargo_vehicles SET manifest_id = md5('ro-man-exp')::uuid
+     WHERE facility_id = f AND vessel_visit_id = '7e000000-0000-0000-0000-000000000301' AND flow = 'export' AND manifest_id IS NULL AND id::text IN (
+           SELECT md5('ro-veh-exp-' || k)::uuid::text FROM generate_series(1, 70) k UNION SELECT md5('ro-veh-hh-' || k)::uuid::text FROM generate_series(1, 2) k);
+    UPDATE cargo_vehicles SET manifest_id = md5('ro-man-imp')::uuid
+     WHERE facility_id = f AND vessel_visit_id = '7e000000-0000-0000-0000-000000000302' AND flow = 'import' AND manifest_id IS NULL
+       AND id::text IN (SELECT md5('ro-veh-imp-' || k)::uuid::text FROM generate_series(1, 40) k);
+    INSERT INTO roro_manifest_imports (id, tenant_id, manifest_id, file_name, file_format, layout, dry_run, rows_total, rows_created, created_at)
+    VALUES (md5('ro-man-exp-imp')::uuid, t, md5('ro-man-exp')::uuid, 'AUES031S_montadora_vale.xlsx', 'xlsx', 'A', false, 72, 72, now() - interval '5 days'),
+           (md5('ro-man-imp-imp')::uuid, t, md5('ro-man-imp')::uuid, 'GRME118N_manifest.csv', 'csv', 'B', false, 40, 40, now() - interval '9 days')
+    ON CONFLICT (id) DO NOTHING;
+END $man$;

@@ -2209,7 +2209,8 @@
         "line": "Ro-Ro: line holds",
         "payment": "Ro-Ro: payment holds",
         "police": "Ro-Ro: police holds"
-      }
+      },
+      "manifest": "Ro-Ro: import, correct and close manifests"
     }
   },
   "facilities": {
@@ -6830,11 +6831,13 @@
     "noFacility": "No vehicle terminal yet. Add a Ro-Ro facility under Registry › Facilities.",
     "tabs": {
       "vehicles": "Vehicles",
-      "yard": "Yard"
+      "yard": "Yard",
+      "manifests": "Manifests"
     },
     "hints": {
       "vehicles": "Each vehicle is tracked by its VIN, with the full history from advice to departure. Search by the full VIN or its last digits.",
-      "yard": "Parks, zones, blocks and lanes. Each lane has a capacity in CEU and in linear metres; the system won't park beyond either one."
+      "yard": "Parks, zones, blocks and lanes. Each lane has a capacity in CEU and in linear metres; the system won't park beyond either one.",
+      "manifests": "Each call's vehicle list, imported from a spreadsheet with a line-by-line dry run before saving. On closing, whatever didn't arrive is marked short-shipped."
     },
     "search": "VIN, last digits, BL/booking or plate",
     "new": "New vehicle",
@@ -7030,7 +7033,9 @@
       "released": "{type} hold released",
       "delivered": "Delivered",
       "loaded": "Loaded on the vessel",
-      "trouble": "Trouble recorded"
+      "trouble": "Trouble recorded",
+      "short_shipped": "Short-shipped when the manifest closed",
+      "late_receipt": "Late receipt accepted"
     },
     "toast": {
       "created": "{vin} advised.",
@@ -7112,7 +7117,148 @@
       "laneCapacity": "Enter the CEU capacity or the length.",
       "laneNotEmpty": "The lane still has {n} vehicles.",
       "belowUsage": "Less than what's already used ({used, number}).",
-      "hasChildren": "Deactivate the {n} levels below first."
+      "hasChildren": "Deactivate the {n} levels below first.",
+      "shortShipped": "The vehicle was marked short-shipped when the manifest closed. Accept late receipt first."
+    },
+    "manifest": {
+      "allStatuses": "All",
+      "statuses": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "template": "Download template (CSV)",
+      "new": "New manifest",
+      "newHint": "Pick the call and the direction. Consignee, shipper and free days here apply to file lines that don't have them.",
+      "lineHint": "Blank: the call's shipping line.",
+      "defaultConsignee": "Default consignee",
+      "defaultShipper": "Default shipper",
+      "notes": "Notes",
+      "create": "Create manifest",
+      "empty": "No manifests.",
+      "reference": "Manifest",
+      "expectedAt": "Expected",
+      "total": "Total",
+      "arrived": "Received",
+      "advised": "Pending",
+      "shortShipped": "Short-shipped",
+      "cancelled": "Cancelled",
+      "back": "Manifests",
+      "createdBy": "Created",
+      "closedBy": "Closed",
+      "excel": "Export to Excel",
+      "report": "Voyage report (PDF)",
+      "close": "Close manifest",
+      "reopen": "Reopen",
+      "closeConfirm": "{n, plural, =0 {All vehicles have been received. Close the manifest?} =1 {1 vehicle hasn't arrived and will be marked short-shipped. Close the manifest?} other {# vehicles haven't arrived and will be marked short-shipped. Close the manifest?}}",
+      "closeYes": "Close",
+      "vehiclesTitle": "{n, plural, =1 {# vehicle on the manifest} other {# vehicles on the manifest}}",
+      "pageOf": "Page {page} of {pages}",
+      "imports": "Files received",
+      "noImports": "No files yet.",
+      "importDry": "dry run: {total} lines, {errors} with errors",
+      "importDone": "imported: {created} new, {updated} changed, {errors} with errors",
+      "importTitle": "Import file",
+      "importHint": "CSV or Excel (.xlsx), with headers in Portuguese (layout A) or English (layout B), in any order. Docka first dry-runs every line; nothing is saved until you confirm. Re-sending the file corrects vehicles that haven't arrived yet.",
+      "file": "Manifest file",
+      "simulate": "Dry run",
+      "layout": "{format} · layout {layout} · {total} lines",
+      "r": {
+        "create": "{n} new",
+        "update": "{n} changed",
+        "unchanged": "{n} unchanged",
+        "error": "{n} with errors",
+        "createShort": "New",
+        "updateShort": "Change",
+        "unchangedShort": "Unchanged",
+        "errorShort": "Error"
+      },
+      "unknownColumns": "Ignored columns: {cols}",
+      "notApplied": "Nothing was saved: the file has lines with errors.",
+      "onlyProblems": "Only lines with errors, warnings or changes",
+      "line": "Line",
+      "action": "Result",
+      "messages": "Messages",
+      "noProblems": "No problem lines.",
+      "changes": "Changes: {fields}",
+      "apply": "Import {n} lines",
+      "applyValid": "Import only the {n} valid lines (skip {errors} with errors)",
+      "shortTitle": "{n, plural, =1 {Short-shipped: # vehicle didn't arrive} other {Short-shipped: # vehicles didn't arrive}}",
+      "shortHint": "Accept late receipt (the vehicle can enter the yard again) or cancel the advice in bulk, with a reason.",
+      "selectAll": "Select all",
+      "lateReceipt": "Late receipt",
+      "lateAction": "Accept late receipt ({n})",
+      "cancelReason": "Reason for cancelling",
+      "cancelAction": "Cancel in bulk ({n})",
+      "toast": {
+        "created": "Manifest {ref} created.",
+        "imported": "Imported: {created} new, {updated} changed.",
+        "closed": "Manifest closed. Short-shipped: {n}.",
+        "reopened": "Manifest reopened.",
+        "late": "Late receipt accepted for {n}.",
+        "cancelled": "{n} advices cancelled."
+      },
+      "cols": {
+        "vin": "VIN",
+        "tempId": "No VIN",
+        "make": "Make",
+        "model": "Model",
+        "color": "Colour",
+        "plate": "Plate",
+        "isUsed": "Used",
+        "unitType": "Type",
+        "lengthM": "Length",
+        "widthM": "Width",
+        "heightM": "Height",
+        "weightKg": "Weight",
+        "pol": "POL",
+        "via": "Via",
+        "pod": "POD",
+        "blBooking": "BL / booking",
+        "consigneeTaxId": "Consignee",
+        "shipperTaxId": "Shipper",
+        "consigneeId": "Consignee",
+        "shipperId": "Shipper",
+        "freeDays": "Free days",
+        "plannedLane": "Planned slot",
+        "keyTag": "Key tag",
+        "keyCount": "Keys"
+      },
+      "errors": {
+        "notFound": "Manifest not found.",
+        "closed": "The manifest is closed. Reopen it to import.",
+        "notClosed": "The manifest isn't closed.",
+        "ocr": "PDF and image files need optical character recognition (OCR), which Docka doesn't do yet. Send the manifest as Excel (.xlsx) or CSV.",
+        "oldXls": "Old .xls format: save as .xlsx or .csv and send it again.",
+        "format": "Use an .xlsx, .csv or .txt file.",
+        "badFile": "The spreadsheet couldn't be read.",
+        "empty": "The file has no lines.",
+        "noVinColumn": "Couldn't find the VIN column in the header.",
+        "tooMany": "At most 5,000 vehicles per file.",
+        "unitType": "Unit type not recognised.",
+        "companyUnknown": "Tax ID not on file.",
+        "duplicateInFile": "VIN repeated in the file.",
+        "laneUnknown": "Lane doesn't exist in the yard.",
+        "arrived": "The vehicle has arrived: this can no longer change through the manifest.",
+        "noneSelected": "Select at least one vehicle.",
+        "notShort": "A selected vehicle isn't short-shipped on this manifest."
+      },
+      "warnings": {
+        "makeUnknown": "Manufacturer not identified from the WMI; enter the make.",
+        "laneBlocked": "The planned lane is blocked."
+      },
+      "newUnit": "New",
+      "plannedLane": "Planned slot",
+      "sheetVehicles": "Vehicles",
+      "sheetSummary": "Summary",
+      "item": "Item",
+      "value": "Value",
+      "reportTitle": "Voyage report",
+      "generatedAt": "Generated",
+      "page": "Page {p} of {total}",
+      "totals": "Totals",
+      "byMakePod": "By make and destination",
+      "shortShippedList": "Short-shipped ({n})",
+      "vehiclesList": "Vehicles ({n})"
     }
   }
 }

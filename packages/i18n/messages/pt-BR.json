@@ -2209,7 +2209,8 @@
         "line": "Ro-Ro: bloqueio do armador",
         "payment": "Ro-Ro: bloqueio financeiro",
         "police": "Ro-Ro: bloqueio policial"
-      }
+      },
+      "manifest": "Ro-Ro: importar, corrigir e fechar manifestos"
     }
   },
   "facilities": {
@@ -6830,11 +6831,13 @@
     "noFacility": "Nenhum terminal de veículos cadastrado. Cadastre uma instalação do tipo Ro-Ro em Cadastros › Instalações.",
     "tabs": {
       "vehicles": "Veículos",
-      "yard": "Pátio"
+      "yard": "Pátio",
+      "manifests": "Manifestos"
     },
     "hints": {
       "vehicles": "Cada veículo é controlado pelo VIN, com histórico completo do aviso à saída. Busque pelo VIN inteiro ou pelos últimos dígitos.",
-      "yard": "Parques, zonas, blocos e faixas. Cada faixa tem capacidade em CEU e em metros lineares; o sistema não deixa estacionar além de qualquer um dos dois."
+      "yard": "Parques, zonas, blocos e faixas. Cada faixa tem capacidade em CEU e em metros lineares; o sistema não deixa estacionar além de qualquer um dos dois.",
+      "manifests": "Lista de veículos de cada escala, importada de planilha com simulação linha a linha antes de gravar. No fechamento, o que não chegou fica como short-shipped."
     },
     "search": "VIN, últimos dígitos, BL/booking ou placa",
     "new": "Novo veículo",
@@ -7030,7 +7033,9 @@
       "released": "Bloqueio {type} liberado",
       "delivered": "Entregue",
       "loaded": "Embarcado no navio",
-      "trouble": "Ocorrência registrada"
+      "trouble": "Ocorrência registrada",
+      "short_shipped": "Short-shipped no fechamento do manifesto",
+      "late_receipt": "Recebimento tardio aceito"
     },
     "toast": {
       "created": "{vin} avisado.",
@@ -7112,7 +7117,148 @@
       "laneCapacity": "Informe a capacidade em CEU ou o comprimento.",
       "laneNotEmpty": "A faixa ainda tem {n} veículos.",
       "belowUsage": "Menor do que o já ocupado ({used, number}).",
-      "hasChildren": "Desative antes os {n} níveis de baixo."
+      "hasChildren": "Desative antes os {n} níveis de baixo.",
+      "shortShipped": "O veículo ficou como short-shipped no fechamento do manifesto. Aceite o recebimento tardio antes."
+    },
+    "manifest": {
+      "allStatuses": "Todos",
+      "statuses": {
+        "open": "Aberto",
+        "closed": "Fechado"
+      },
+      "template": "Baixar modelo (CSV)",
+      "new": "Novo manifesto",
+      "newHint": "Escolha a escala e a direção. Consignatário, embarcador e free days aqui valem para as linhas do arquivo que vierem sem eles.",
+      "lineHint": "Em branco: o armador da escala.",
+      "defaultConsignee": "Consignatário padrão",
+      "defaultShipper": "Embarcador padrão",
+      "notes": "Observações",
+      "create": "Criar manifesto",
+      "empty": "Nenhum manifesto.",
+      "reference": "Manifesto",
+      "expectedAt": "Chegada prevista",
+      "total": "Total",
+      "arrived": "Recebidos",
+      "advised": "Aguardando",
+      "shortShipped": "Short-shipped",
+      "cancelled": "Cancelados",
+      "back": "Manifestos",
+      "createdBy": "Criado",
+      "closedBy": "Fechado",
+      "excel": "Exportar Excel",
+      "report": "Relatório de viagem (PDF)",
+      "close": "Fechar manifesto",
+      "reopen": "Reabrir",
+      "closeConfirm": "{n, plural, =0 {Todos os veículos foram recebidos. Fechar o manifesto?} =1 {1 veículo ainda não chegou e ficará como short-shipped. Fechar o manifesto?} other {# veículos ainda não chegaram e ficarão como short-shipped. Fechar o manifesto?}}",
+      "closeYes": "Fechar",
+      "vehiclesTitle": "{n, plural, =1 {# veículo no manifesto} other {# veículos no manifesto}}",
+      "pageOf": "Página {page} de {pages}",
+      "imports": "Arquivos recebidos",
+      "noImports": "Nenhum arquivo ainda.",
+      "importDry": "simulação: {total} linhas, {errors} com erro",
+      "importDone": "importado: {created} novos, {updated} alterados, {errors} com erro",
+      "importTitle": "Importar arquivo",
+      "importHint": "CSV ou Excel (.xlsx), com cabeçalho em português (layout A) ou inglês (layout B), em qualquer ordem. Primeiro o Docka simula cada linha; nada é gravado até você confirmar. Reenviar o arquivo corrige os veículos que ainda não chegaram.",
+      "file": "Arquivo do manifesto",
+      "simulate": "Simular",
+      "layout": "{format} · layout {layout} · {total} linhas",
+      "r": {
+        "create": "{n} novos",
+        "update": "{n} alterados",
+        "unchanged": "{n} sem mudança",
+        "error": "{n} com erro",
+        "createShort": "Novo",
+        "updateShort": "Alterar",
+        "unchangedShort": "Sem mudança",
+        "errorShort": "Erro"
+      },
+      "unknownColumns": "Colunas ignoradas: {cols}",
+      "notApplied": "Nada foi gravado: o arquivo tem linhas com erro.",
+      "onlyProblems": "Só linhas com erro, aviso ou alteração",
+      "line": "Linha",
+      "action": "Resultado",
+      "messages": "Mensagens",
+      "noProblems": "Nenhuma linha com problema.",
+      "changes": "Muda: {fields}",
+      "apply": "Importar {n} linhas",
+      "applyValid": "Importar só as {n} linhas válidas (ignorar {errors} com erro)",
+      "shortTitle": "{n, plural, =1 {Short-shipped: # veículo não chegou} other {Short-shipped: # veículos não chegaram}}",
+      "shortHint": "Aceite o recebimento tardio (o veículo volta a poder entrar no pátio) ou cancele o aviso em lote, com motivo.",
+      "selectAll": "Selecionar todos",
+      "lateReceipt": "Recebimento tardio",
+      "lateAction": "Aceitar recebimento tardio ({n})",
+      "cancelReason": "Motivo do cancelamento",
+      "cancelAction": "Cancelar em lote ({n})",
+      "toast": {
+        "created": "Manifesto {ref} criado.",
+        "imported": "Importado: {created} novos, {updated} alterados.",
+        "closed": "Manifesto fechado. Short-shipped: {n}.",
+        "reopened": "Manifesto reaberto.",
+        "late": "Recebimento tardio aceito para {n}.",
+        "cancelled": "{n} avisos cancelados."
+      },
+      "cols": {
+        "vin": "VIN",
+        "tempId": "Sem VIN",
+        "make": "Marca",
+        "model": "Modelo",
+        "color": "Cor",
+        "plate": "Placa",
+        "isUsed": "Usado",
+        "unitType": "Tipo",
+        "lengthM": "Comprimento",
+        "widthM": "Largura",
+        "heightM": "Altura",
+        "weightKg": "Peso",
+        "pol": "POL",
+        "via": "Via",
+        "pod": "POD",
+        "blBooking": "BL / booking",
+        "consigneeTaxId": "Consignatário",
+        "shipperTaxId": "Embarcador",
+        "consigneeId": "Consignatário",
+        "shipperId": "Embarcador",
+        "freeDays": "Free days",
+        "plannedLane": "Vaga planejada",
+        "keyTag": "Key tag",
+        "keyCount": "Chaves"
+      },
+      "errors": {
+        "notFound": "Manifesto não encontrado.",
+        "closed": "O manifesto está fechado. Reabra para importar.",
+        "notClosed": "O manifesto não está fechado.",
+        "ocr": "PDF e imagem precisam de leitura óptica (OCR), que o Docka ainda não faz. Envie o manifesto em Excel (.xlsx) ou CSV.",
+        "oldXls": "Formato .xls antigo: salve como .xlsx ou .csv e envie de novo.",
+        "format": "Use um arquivo .xlsx, .csv ou .txt.",
+        "badFile": "Não foi possível ler a planilha.",
+        "empty": "O arquivo não tem linhas.",
+        "noVinColumn": "Não achei a coluna do VIN no cabeçalho.",
+        "tooMany": "No máximo 5.000 veículos por arquivo.",
+        "unitType": "Tipo de unidade não reconhecido.",
+        "companyUnknown": "CNPJ não cadastrado.",
+        "duplicateInFile": "VIN repetido no arquivo.",
+        "laneUnknown": "Faixa não existe no pátio.",
+        "arrived": "O veículo já chegou: este dado não muda mais pelo manifesto.",
+        "noneSelected": "Selecione pelo menos um veículo.",
+        "notShort": "Algum veículo selecionado não está como short-shipped neste manifesto."
+      },
+      "warnings": {
+        "makeUnknown": "Fabricante não identificado pelo WMI; informe a marca.",
+        "laneBlocked": "A faixa planejada está bloqueada."
+      },
+      "newUnit": "Novo",
+      "plannedLane": "Vaga planejada",
+      "sheetVehicles": "Veículos",
+      "sheetSummary": "Resumo",
+      "item": "Item",
+      "value": "Valor",
+      "reportTitle": "Relatório de viagem",
+      "generatedAt": "Gerado em",
+      "page": "Página {p} de {total}",
+      "totals": "Totais",
+      "byMakePod": "Por marca e por destino",
+      "shortShippedList": "Short-shipped ({n})",
+      "vehiclesList": "Veículos ({n})"
     }
   }
 }

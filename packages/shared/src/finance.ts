@@ -188,7 +188,8 @@ export function parseBillingRow(raw: Record<string, unknown>): { row?: BillingRo
 }
 
 /** CSV simples com aspas: separador ";" (ou ","), primeira linha com os nomes das colunas. */
-export function parseCsv(text: string): Record<string, string>[] {
+/** CSV (vírgula ou ponto e vírgula, aspas) em linhas de células. */
+export function csvTable(text: string): string[][] {
   const clean = text.replace(/^﻿/, '');
   const first = clean.split(/\r?\n/, 1)[0] ?? '';
   const sep = (first.match(/;/g)?.length ?? 0) >= (first.match(/,/g)?.length ?? 0) ? ';' : ',';
@@ -220,6 +221,11 @@ export function parseCsv(text: string): Record<string, string>[] {
     cur.push(field);
     rows.push(cur);
   }
+  return rows;
+}
+
+export function parseCsv(text: string): Record<string, string>[] {
+  const rows = csvTable(text);
   const head = (rows.shift() ?? []).map((h) => h.trim().toLowerCase());
   return rows.filter((r) => r.some((c) => c.trim())).map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ''])));
 }
