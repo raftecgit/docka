@@ -18,6 +18,7 @@ import { apiRequest } from '@/lib/api';
 import { useLoader, useTr } from '@/components/registry/hooks';
 import { Drawer } from '@/features/sav/ui';
 import { Field, HoldTags, StatusBadge, Vin, useApiErrors } from './ui';
+import MafiSection from './MafiSection';
 
 const MOVABLE = ['expected', 'discharged', 'in_yard', 'held'];
 
@@ -158,6 +159,7 @@ export default function VehicleDetail({
               <dd>{v.noKey ? 0 : v.keyCount ?? '—'}</dd>
             </dl>
           </section>
+          <MafiSection v={v} canRamp={permissions.includes('roro.tally')} onChanged={(msg) => (void d.reload(), onChanged(msg))} />
           <section>
             <h3 className="section-title">{t('detail.holds')}</h3>
             {v.holdList.length === 0 && <p className="muted small">{t('detail.noHolds')}</p>}

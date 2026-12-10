@@ -79,7 +79,7 @@ export class RoroRepository {
   }
   private facilityOf(f: any): RoroFacility {
     const s = f.settings?.roro ?? {};
-    return { id: f.id, code: f.code, name: f.name, bumperGapM: Number(s.bumperGapM ?? DEFAULT_BUMPER_GAP_M), requireCheckDigit: s.requireCheckDigit !== false };
+    return { id: f.id, code: f.code, name: f.name, port: s.port ?? null, bumperGapM: Number(s.bumperGapM ?? DEFAULT_BUMPER_GAP_M), requireCheckDigit: s.requireCheckDigit !== false };
   }
   async facility(id: string): Promise<RoroFacility> {
     const f = (await this.db.query(`SELECT id, code, name, settings FROM facilities WHERE id = $1 AND facility_type = 'roro_terminal'`, [id])).rows[0];

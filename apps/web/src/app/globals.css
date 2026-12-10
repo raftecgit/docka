@@ -1176,6 +1176,14 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   .main-nav { flex-wrap: wrap; overflow: visible; padding: 4px 0; }
   .main-nav__item { padding: 8px 8px; }
 }
+/* celular (conferente na rampa): cabeçalho em duas linhas, menu rola na horizontal */
+@media (max-width: 640px) {
+  .app-header { flex-wrap: wrap; padding: 4px 12px; gap: 4px 10px; }
+  .app-header__left { flex: 1 1 100%; gap: 10px; }
+  .app-header__right { flex: 1 1 100%; justify-content: flex-end; gap: 10px; }
+  .main-nav { flex-wrap: nowrap; overflow-x: auto; padding: 0; }
+  .user-menu__sub { max-width: 160px; }
+}
 
 /* ---------- Gate: motorista com app ---------- */
 .gate-q__app { display: block; color: var(--accent); }
@@ -1646,3 +1654,53 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .roro-short__reason { min-width: 260px; flex: 1; }
 .text-bad { color: var(--bad); }
 .text-warn { color: var(--warn); }
+.roro-visits { display: grid; gap: 12px; }
+.roro-visit__ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 10px; }
+.roro-visit__op { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.roro-visit__op-head { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.roro-op__kpis { grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 12px 0; }
+.roro-op__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.roro-make { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin-bottom: 8px; }
+.roro-make .roro-bar { grid-column: 1 / -1; }
+.roro-exceptions { margin-bottom: 12px; }
+.roro-line--warn td { background: var(--warn-soft); }
+.roro-gang { margin-bottom: 6px; }
+.roro-tally { margin: 12px 0; display: grid; gap: 10px; }
+.roro-tally__setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.roro-tally__text { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.roro-tally__read { display: flex; gap: 8px; flex-wrap: wrap; }
+.roro-tally__input { flex: 1; min-width: 200px; font-size: 22px; padding: 12px; letter-spacing: 1px; }
+.roro-tally__go { min-height: 52px; font-size: 16px; }
+.roro-tally__video { width: 100%; max-height: 260px; background: #000; border-radius: 8px; object-fit: cover; }
+.roro-tally__result { border-radius: 10px; padding: 12px 14px; display: grid; gap: 4px; font-size: 15px; }
+.roro-tally__result--ok { background: var(--ok-soft); border: 2px solid var(--ok); }
+.roro-tally__result--warn { background: var(--warn-soft); border: 2px solid var(--warn); }
+.roro-tally__result--bad { background: var(--bad-soft); border: 2px solid var(--bad); }
+.roro-tally__msg { font-weight: 700; font-size: 18px; }
+.roro-tally__cands { display: grid; gap: 6px; }
+.roro-tally-screen { max-width: 760px; display: grid; gap: 10px; }
+.roro-tv { position: fixed; inset: 0; z-index: 60; background: #0d1b2a; color: #fff; padding: 32px 40px; display: grid; gap: 24px; align-content: start; }
+.roro-tv h2 { font-size: 34px; color: #fff; }
+.roro-tv__exit { position: absolute; top: 16px; right: 16px; }
+.roro-tv__grid, .roro-tv__gangs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.roro-tv__cell { background: rgba(255,255,255,.08); border-radius: 12px; padding: 18px 22px; }
+.roro-tv__label { font-size: 18px; opacity: .8; }
+.roro-tv__value { font-size: 64px; font-weight: 800; line-height: 1.1; }
+.roro-tv__bar { height: 14px; background: rgba(255,255,255,.15); }
+.roro-tv .muted { color: rgba(255,255,255,.7); }
+.roro-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.roro-chip { font: inherit; font-size: 12px; border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 2px 6px; cursor: grab; color: inherit; }
+.roro-chip--sel { border-color: var(--accent); background: var(--accent-soft); }
+.roro-chip--stowed { cursor: default; background: var(--grey-soft); }
+.roro-unstowed { margin-bottom: 10px; }
+.roro-deck__tabs { margin: 10px 0; }
+.roro-deck__holds { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.roro-deck__hold { border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--card); }
+.roro-deck__hold-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; }
+.roro-deck__lane { border: 1px dashed var(--line); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; min-height: 52px; }
+.roro-deck__lane--target { border-color: var(--accent); cursor: pointer; }
+.roro-deck__lane--nogo { background: repeating-linear-gradient(45deg, var(--grey-soft), var(--grey-soft) 6px, transparent 6px, transparent 12px); }
+.roro-deck__lane-head { display: flex; justify-content: space-between; gap: 6px; }
+.roro-deck__edit { margin-top: 10px; }
+.roro-lashing { display: grid; gap: 6px; margin-top: 6px; }
+@media (max-width: 720px) { .roro-op__kpis, .roro-manifest__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .roro-tv__value { font-size: 44px; } }

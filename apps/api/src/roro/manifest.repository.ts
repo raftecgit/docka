@@ -195,7 +195,7 @@ export class ManifestRepository {
     );
 
     const lines: ManifestLineResult[] = [];
-    const plans: { line: ManifestLineResult; input?: RoroVehicleInput; existing?: any; diff?: Partial<RoroVehicleUpdate>; laneId?: string | null; adopt?: boolean }[] = [];
+    const plans: { line: ManifestLineResult; input?: RoroVehicleInput; existing?: any; diff?: Partial<RoroVehicleUpdate>; laneId?: string | null; adopt?: boolean; scanCode?: string | null }[] = [];
     const seen = new Map<string, number>();
     for (const { line, row } of parsed.rows) {
       const res: ManifestLineResult = { line, vin: (row.vin ?? '').toUpperCase(), action: 'create', errors: [], warnings: [] };
@@ -243,7 +243,8 @@ export class ManifestRepository {
           if (l.status !== 'active') res.warnings.push({ field: 'plannedLane', code: 'roro.manifest.warnings.laneBlocked' });
         }
       }
-      const plan: (typeof plans)[number] = { line: res, input, laneId };
+      const scanCode = (row.scanCode ?? '').toUpperCase().replace(/\s/g, '') || null;
+      const plan: (typeof plans)[number] = { line: res, input, laneId, scanCode };
       const ex = input ? live.get(input.vin) : undefined;
       if (ex && input && !res.errors.length) {
         const mine = ex.manifest_id === m.id;
@@ -266,7 +267,8 @@ export class ManifestRepository {
           const locked = changed.filter((k) => !(VEHICLE_FIELDS_AFTER_ARRIVAL as readonly string[]).includes(k));
           if (arrived && locked.length) err(locked[0], 'roro.manifest.errors.arrived');
           else {
-            res.action = changed.length || adopt || (laneId && laneId !== ex.planned_lane_id) ? 'update' : 'unchanged';
+            const newCode = !!scanCode && !(ex.scan_codes ?? []).includes(scanCode);
+            res.action = changed.length || adopt || newCode || (laneId && laneId !== ex.planned_lane_id) ? 'update' : 'unchanged';
             res.changes = changed;
             plan.existing = ex;
             plan.diff = diff;
@@ -287,10 +289,14 @@ export class ManifestRepository {
         if (p.line.action === 'error' || p.line.action === 'unchanged' || !p.input) continue;
         if (p.line.action === 'create') {
           const vid = await this.roro.create(p.input, 'import', { manifest: m.reference });
-          await this.db.query(`UPDATE cargo_vehicles SET manifest_id = $2, planned_lane_id = $3 WHERE id = $1`, [vid, m.id, p.laneId]);
+          await this.db.query(`UPDATE cargo_vehicles SET manifest_id = $2, planned_lane_id = $3, scan_codes = CASE WHEN $4::text IS NULL THEN scan_codes ELSE ARRAY[$4::text] END WHERE id = $1`, [vid, m.id, p.laneId, p.scanCode]);
         } else {
           if (p.diff && Object.keys(p.diff).length) await this.roro.update(p.existing.id, p.diff, 'import');
-          await this.db.query(`UPDATE cargo_vehicles SET manifest_id = $2, planned_lane_id = COALESCE($3, planned_lane_id) WHERE id = $1`, [p.existing.id, m.id, p.laneId]);
+          await this.db.query(
+            `UPDATE cargo_vehicles SET manifest_id = $2, planned_lane_id = COALESCE($3, planned_lane_id),
+                    scan_codes = CASE WHEN $4::text IS NULL OR $4 = ANY (scan_codes) THEN scan_codes ELSE scan_codes || $4::text END WHERE id = $1`,
+            [p.existing.id, m.id, p.laneId, p.scanCode],
+          );
           if (p.adopt) await this.roro.event(p.existing.id, m.facility_id, 'updated', { manifest: m.reference }, null, null, 'import');
         }
       }

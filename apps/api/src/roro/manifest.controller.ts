@@ -47,8 +47,8 @@ export class ManifestController {
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="modelo-manifesto-roro.csv"');
     const ex = [
-      ['9BWAB45U1SP300101', 'N', '', 'Polo Track 1.0', 'Branco', '', 'N', 'CARRO', '4,07', '1,75', '1,50', '1120', 'BRSSZ', '', 'BEZEE', 'BK123-1', '', '62.001.110/0001-25', '7', 'EXP-A1-01', 'KT-0001'],
-      ['MAQ-2026-0100', 'S', 'Agrícola', 'Trator 7200', 'Verde', '', 'N', 'HIGH & HEAVY', '5,80', '2,60', '3,10', '9800', 'BRSSZ', '', 'DEBRV', 'BK123-2', '', '62.001.110/0001-25', '7', 'EXP-B1-02', ''],
+      ['9BWAB45U1SP300101', 'N', '', 'Polo Track 1.0', 'Branco', '', 'N', 'CARRO', '4,07', '1,75', '1,50', '1120', 'BRSSZ', '', 'BEZEE', 'BK123-1', '', '62.001.110/0001-25', '7', 'EXP-A1-01', 'KT-0001', '1234567'],
+      ['MAQ-2026-0100', 'S', 'Agrícola', 'Trator 7200', 'Verde', '', 'N', 'HIGH & HEAVY', '5,80', '2,60', '3,10', '9800', 'BRSSZ', '', 'DEBRV', 'BK123-2', '', '62.001.110/0001-25', '7', 'EXP-B1-02', '', ''],
     ];
     return '﻿' + [MANIFEST_TEMPLATE_HEADER, ...ex].map((r) => r.join(';')).join('\r\n') + '\r\n';
   }

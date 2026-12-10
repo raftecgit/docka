@@ -2298,3 +2298,57 @@ BEGIN
            (md5('ro-man-imp-imp')::uuid, t, md5('ro-man-imp')::uuid, 'GRME118N_manifest.csv', 'csv', 'B', false, 40, 40, now() - interval '9 days')
     ON CONFLICT (id) DO NOTHING;
 END $man$;
+
+-- Ro-Ro R2 (migração 032): porto do terminal, plano de convés dos navios, descarga da GRAND MERIDIAN
+DO $ramp$
+DECLARE t uuid := '11111111-1111-1111-1111-111111111111'; f uuid := 'f1111111-0000-0000-0000-000000000003';
+        vsl record; d int; h text; k int; op uuid := md5('ro-op-grme-dis')::uuid; exp_co uuid;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM facilities WHERE id = f) THEN RETURN; END IF;
+    UPDATE facilities SET settings = jsonb_set(settings, '{roro,port}', '"BRSSZ"') WHERE id = f AND settings->'roro'->>'port' IS NULL;
+    -- PIN VW (etiqueta de 7 dígitos) dos carros de exportação: o conferente pode ler a etiqueta em vez do VIN
+    UPDATE cargo_vehicles SET scan_codes = ARRAY['30' || lpad(g.n::text, 5, '0')]
+      FROM generate_series(1, 70) g(n) WHERE cargo_vehicles.id = md5('ro-veh-exp-' || g.n)::uuid AND cargo_vehicles.scan_codes = '{}';
+    -- plano de convés: 6 decks, porões H1–H3 (proa, meio, popa), 4 faixas por porão
+    FOR vsl IN SELECT id FROM vessels WHERE id IN ('fe000000-0000-0000-0000-000000000301', 'fe000000-0000-0000-0000-000000000302') LOOP
+        IF EXISTS (SELECT 1 FROM roro_vessel_decks WHERE vessel_id = vsl.id) THEN CONTINUE; END IF;
+        FOR d IN 1..6 LOOP
+            INSERT INTO roro_vessel_decks (id, tenant_id, vessel_id, deck_no, name, height_m, max_height_m)
+            VALUES (md5('ro-deck-' || vsl.id || '-' || d)::uuid, t, vsl.id, d, CASE d WHEN 1 THEN 'Deck pesado' WHEN 6 THEN 'Deck superior' END,
+                    2 + (d - 1) * 2.5, CASE WHEN d = 1 THEN 5.0 WHEN d IN (2, 3) THEN 2.6 ELSE 2.1 END);
+            FOREACH h IN ARRAY ARRAY['H1', 'H2', 'H3'] LOOP
+                FOR k IN 1..4 LOOP
+                    INSERT INTO roro_vessel_lanes (tenant_id, deck_id, hold, code, seq, length_m, ceu_capacity, max_weight_t, no_go)
+                    VALUES (t, md5('ro-deck-' || vsl.id || '-' || d)::uuid, h, d || '-' || h || '-' || lpad(k::text, 2, '0'), k, 60, CASE WHEN d = 1 THEN 24 ELSE 12 END,
+                            CASE WHEN d = 1 THEN 150 ELSE 22 END, d = 3 AND h = 'H2' AND k = 1);
+                END LOOP;
+            END LOOP;
+        END LOOP;
+    END LOOP;
+    -- descarga já feita da GRAND MERIDIAN 118N: duas gangues pela rampa de popa
+    IF NOT EXISTS (SELECT 1 FROM roro_ramp_ops WHERE id = op) THEN
+        INSERT INTO roro_ramp_ops (id, tenant_id, facility_id, vessel_visit_id, operation, ramp_mode, berth, gangs, status, started_at, closed_at)
+        SELECT op, t, f, '7e000000-0000-0000-0000-000000000302', 'discharge', 'stern', 'Berço 37',
+               '[{"code":"A","lead":"Marcos Silva","drivers":["João","Pedro","Luiz","Carla"]},{"code":"B","lead":"Ana Torres","drivers":["Rafael","Bruno","Tiago"]}]'::jsonb,
+               'closed', min(arrived_at) - interval '5 minutes', max(arrived_at) + interval '10 minutes'
+          FROM cargo_vehicles WHERE vessel_visit_id = '7e000000-0000-0000-0000-000000000302' AND flow = 'import';
+        INSERT INTO roro_tally (tenant_id, op_id, vehicle_id, gang, driver_name, read_mode, raw_read, tallied_at)
+        SELECT t, op, v.id, CASE WHEN row_number() OVER (ORDER BY v.vin) % 2 = 0 THEN 'B' ELSE 'A' END,
+               (ARRAY['João','Pedro','Luiz','Carla','Rafael','Bruno','Tiago'])[1 + (row_number() OVER (ORDER BY v.vin))::int % 7],
+               CASE WHEN row_number() OVER (ORDER BY v.vin) % 3 = 0 THEN 'tail' ELSE 'scan' END, right(v.vin, 6), v.arrived_at
+          FROM cargo_vehicles v WHERE v.vessel_visit_id = '7e000000-0000-0000-0000-000000000302' AND v.flow = 'import' AND v.status <> 'expected';
+        INSERT INTO roro_tally_exceptions (tenant_id, op_id, kind, read_value, gang, notes, status, created_at, reviewed_at, review_notes)
+        VALUES (t, op, 'extra_unit', 'LGXCE4CB9S0009999', 'B', 'Unidade a bordo sem aviso', 'rejected', now() - interval '3 days', now() - interval '3 days',
+                'Carga de outro porto: permaneceu a bordo');
+    END IF;
+    -- um MAFI de exportação (roll-trailer) com instruções de peação, para empilhar carga
+    SELECT id INTO exp_co FROM companies WHERE tenant_id = t AND cnpj = '62001110000125';
+    INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, temp_id, brand, model, unit_type, length_m, width_m, height_m, weight_t, ceu, flow, vessel_visit_id,
+                                pol_unlocode, pod_unlocode, bl_booking, owner_company_id, shipper_company_id, free_days, no_key, storage_unit_id, status, arrived_at,
+                                lashing_notes, manifest_id)
+    SELECT md5('ro-veh-mafi-1')::uuid, t, f, 'MAFI-ES-40001', true, 'MAFI', 'Roll-trailer 40''', 'mafi', 12.2, 2.6, 0.8, 9.5, round((12.2 * 2.6 / (4.125 * 1.55))::numeric, 2),
+           'export', '7e000000-0000-0000-0000-000000000301', 'BRSSZ', 'BEZEE', 'BKAUES031-HH', exp_co, exp_co, 7, true, md5('ro-EXP-B1-02')::uuid, 'in_yard', now() - interval '20 hours',
+           'Peação com 8 correntes de 10 t; calços nas 4 rodas; cargas até 40 t por nível', md5('ro-man-exp')::uuid
+     WHERE EXISTS (SELECT 1 FROM storage_units WHERE id = md5('ro-EXP-B1-02')::uuid)
+    ON CONFLICT DO NOTHING;
+END $ramp$;

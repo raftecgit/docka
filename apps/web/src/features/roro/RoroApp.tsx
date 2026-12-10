@@ -9,8 +9,10 @@ import { useLoader, useTr } from '@/components/registry/hooks';
 import VehiclesScreen from './VehiclesScreen';
 import YardScreen from './YardScreen';
 import ManifestsScreen from './ManifestsScreen';
+import RampScreen from './RampScreen';
+import TallyScreen from './TallyScreen';
 
-const SLUGS = { vehicles: 'veiculos', manifests: 'manifestos', yard: 'patio' } as const;
+const SLUGS = { vehicles: 'veiculos', manifests: 'manifestos', ramp: 'navio-e-rampa', tally: 'conferencia', yard: 'patio' } as const;
 type Tab = keyof typeof SLUGS;
 export interface RoroMe {
   permissions: string[];
@@ -37,7 +39,7 @@ export default function RoroApp({ slug, me }: { slug: string | null; me: RoroMe 
         <div className="sidebar__group">
           <div className="sidebar__title">{t('title')}</div>
           <ul>
-            {(Object.keys(SLUGS) as Tab[]).map((k) => (
+            {(Object.keys(SLUGS) as Tab[]).filter((k) => k !== 'tally' || me.permissions.includes('roro.tally')).map((k) => (
               <li key={k}>
                 <Link href={`/roro/${SLUGS[k]}`} className={`sidebar__link${k === active ? ' sidebar__link--current' : ''}`} aria-current={k === active ? 'page' : undefined}>
                   {t(`tabs.${k}`)}
@@ -70,6 +72,8 @@ export default function RoroApp({ slug, me }: { slug: string | null; me: RoroMe 
         {facilities.data?.length === 0 && <div className="card pad empty">{t('noFacility')}</div>}
         {facility && active === 'vehicles' && <VehiclesScreen key={facility.id} facility={facility} me={me} />}
         {facility && active === 'manifests' && <ManifestsScreen key={facility.id} facility={facility} me={me} />}
+        {facility && active === 'ramp' && <RampScreen key={facility.id} facility={facility} me={me} />}
+        {facility && active === 'tally' && <TallyScreen key={facility.id} facility={facility} />}
         {facility && active === 'yard' && <YardScreen key={facility.id} facility={facility} me={me} />}
       </section>
     </div>

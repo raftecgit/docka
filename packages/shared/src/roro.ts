@@ -279,6 +279,8 @@ export interface RoroFacility {
   id: string;
   code: string;
   name: string;
+  /** UN/LOCODE do porto do terminal (confere "wrong port" na descarga). */
+  port: string | null;
   bumperGapM: number;
   requireCheckDigit: boolean;
 }

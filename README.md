@@ -194,7 +194,46 @@ Operação de veículos por chassi (VIN), por fases. **R0 · Fundação** (migra
 - **Permissão:** `roro.manifest` (supervisor Ro-Ro, supervisor e admin); o conferente só consulta.
 - **Demonstração:** manifesto `AUES031S-E` aberto, com 16 veículos aguardando (bom para testar o fechamento), e `GRME118N-I` fechado.
 
-- **Próximas fases:** R2 navio e rampa, R3 chaves e ocorrências, R4 vistoria e avarias, R5 painel de bloqueios, R6 gate da cegonha, R7 serviços EPC/VPC/BMSB e R8 rastreamento e faturamento. A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
+**R2 · Navio e rampa** (migração `032_roro_rampa.sql`, menu Ro-Ro › Navio e rampa e › Conferência):
+
+- **Operação de rampa:** uma descarga e um embarque abertos por escala, com rampa de popa ou lateral, berço e gangues (código, encarregado e motoristas). Só fecha quando todas as exceções foram revisadas.
+- **Conferência (celular do conferente):**
+  - lê o código de barras/QR pela câmera, ou aceita o VIN inteiro, os últimos dígitos (cauda) ou o PIN do manifesto (coluna `PIN`);
+  - se a cauda bate em mais de um veículo, mostra os candidatos para escolher;
+  - a mesma unidade conta uma vez por operação, mesmo com duas leituras ao mesmo tempo;
+  - "Avaria na rampa" já cria o bloqueio de avaria.
+- **Descarga só verifica o manifesto.** Viram exceção, fora da contagem até o supervisor aceitar ou recusar:
+  - **porto errado** (POD ou VIA diferente do porto do terminal, `settings.roro.port`);
+  - **fora do manifesto** (VIN conhecido em outra escala, ou cauda sem correspondência);
+  - **unidade extra** (VIN desconhecido; ao aceitar, o aviso é criado no manifesto de importação).
+- **Embarque:**
+  - só sai quem está no pátio e sem bloqueio ativo (o motivo aparece na leitura);
+  - o veículo pode ser posicionado no convés já na leitura ou depois.
+- **Plano de convés:** grade por deck e porão.
+  - O supervisor monta o modelo do navio (decks com altura livre e faixas com comprimento, CEU e peso máximos) e pode interditar faixas.
+  - Posicionar recusa faixa interditada, veículo mais alto que o deck, CEU, comprimento (com a folga entre para-choques) e peso acima do limite.
+  - Sem faixa cadastrada, vale deck e porão por texto.
+  - Mostra a ocupação por porão e o centro de gravidade vertical aproximado.
+- **MAFI / roll-trailer:** até 4 níveis por trailer, um veículo por nível. Para MAFI, Static e High & Heavy há o plano de peação (texto e arquivo PDF ou imagem).
+- **Saídas:**
+  - plano de estiva em PDF e CSV;
+  - recibo de chaves da descarga e relatório da operação em PDF;
+  - modo TV com o andamento agregado (sem VIN nem nomes). O modo TV abre dentro do Docka, com login.
+- **Permissões:**
+  - `roro.tally`: conferir e posicionar (conferente Ro-Ro);
+  - `roro.ramp.supervise`: abrir e fechar operação, revisar exceções e montar o modelo do navio (supervisor Ro-Ro, supervisor e admin).
+- **Limites desta fase:**
+  - só online (sem modo offline);
+  - a câmera usa o leitor nativo do navegador (`BarcodeDetector`: Chrome ou Android, com HTTPS); nos outros, digite ou use um leitor que funcione como teclado;
+  - leitura feita não se desfaz (a exceção é o caminho para corrigir);
+  - não há RFID/UWB/GPS nem troca de BAPLIE/EDI com o navio.
+- **Demonstração:**
+  - descarga da GRAND MERIDIAN já fechada (40 conferidos, uma unidade extra recusada);
+  - os 70 VW da AUTO ESTRELA têm PIN de leitura (`3000001` a `3000070`);
+  - os dois navios têm 6 decks, porões H1–H3 e 144 faixas (a `3-H2-01` interditada);
+  - um MAFI com plano de peação.
+
+- **Próximas fases:** R3 chaves e ocorrências, R4 vistoria e avarias, R5 painel de bloqueios, R6 gate da cegonha, R7 serviços EPC/VPC/BMSB e R8 rastreamento e faturamento. A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
 
 ### Armador, operador logístico e TRA (menu Consultas)
 

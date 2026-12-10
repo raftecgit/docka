@@ -9,7 +9,7 @@ import { RORO_FLOWS, type RoroFlow, type RoroUnitType } from './roro';
 
 export const MANIFEST_FIELDS = [
   'vin', 'tempId', 'make', 'model', 'color', 'plate', 'isUsed', 'unitType', 'lengthM', 'widthM', 'heightM', 'weightKg',
-  'pol', 'via', 'pod', 'blBooking', 'consigneeTaxId', 'shipperTaxId', 'freeDays', 'plannedLane', 'keyTag',
+  'pol', 'via', 'pod', 'blBooking', 'consigneeTaxId', 'shipperTaxId', 'freeDays', 'plannedLane', 'keyTag', 'scanCode',
 ] as const;
 export type ManifestField = (typeof MANIFEST_FIELDS)[number];
 
@@ -44,6 +44,7 @@ export const MANIFEST_HEADERS: Record<ManifestField, { A: string[]; B: string[] 
   freeDays: { A: ['FREEDAYS', 'DIASLIVRES'], B: ['FREEDAYS', 'FREETIME'] },
   plannedLane: { A: ['VAGAPLANEJADA', 'VAGA', 'FAIXAPLANEJADA', 'FAIXA'], B: ['PLANNEDSLOT', 'SLOT', 'LANE', 'PLANNEDLANE'] },
   keyTag: { A: ['KEYTAG', 'ETIQUETADACHAVE', 'CHAVE'], B: ['KEYTAG', 'KEY'] },
+  scanCode: { A: ['PIN', 'PINVW', 'CODIGODEBARRAS', 'CODIGOLEITURA'], B: ['VWPIN', 'PIN', 'BARCODE', 'SCANCODE'] },
 };
 
 export type ManifestLayout = 'A' | 'B';
@@ -106,7 +107,7 @@ export function manifestRows(table: string[][], maxRows = 5000) {
 /** Modelo de arquivo (layout A) para baixar e preencher. */
 export const MANIFEST_TEMPLATE_HEADER = [
   'VIN', 'SEM_VIN', 'MARCA', 'MODELO', 'COR', 'PLACA', 'USADO', 'TIPO', 'COMPRIMENTO', 'LARGURA', 'ALTURA', 'PESO_KG',
-  'POL', 'VIA', 'POD', 'BL_BOOKING', 'CONSIGNATARIO_CNPJ', 'EMBARCADOR_CNPJ', 'FREE_DAYS', 'VAGA_PLANEJADA', 'KEY_TAG',
+  'POL', 'VIA', 'POD', 'BL_BOOKING', 'CONSIGNATARIO_CNPJ', 'EMBARCADOR_CNPJ', 'FREE_DAYS', 'VAGA_PLANEJADA', 'KEY_TAG', 'PIN',
 ];
 
 /* ------------------------------------------------------------------ */
