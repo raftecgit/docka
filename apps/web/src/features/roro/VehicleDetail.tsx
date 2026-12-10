@@ -9,6 +9,7 @@ import {
   type RoroEvent,
   type RoroFacility,
   type RoroHold,
+  type RoroTrouble,
   type RoroLane,
   type RoroVehicle,
   type RoroYardNode,
@@ -19,6 +20,9 @@ import { useLoader, useTr } from '@/components/registry/hooks';
 import { Drawer } from '@/features/sav/ui';
 import { Field, HoldTags, StatusBadge, Vin, useApiErrors } from './ui';
 import MafiSection from './MafiSection';
+import { TroubleForm } from './MoveScreen';
+import { HandoverForm, MissingForm, StoreKeyForm } from './KeysScreen';
+import { ResolveForm } from './TroublesScreen';
 
 const MOVABLE = ['expected', 'discharged', 'in_yard', 'held'];
 
@@ -52,7 +56,8 @@ export default function VehicleDetail({
   const locale = useLocale();
   const fmt = useFormatter();
   const d = useLoader<RoroVehicle>(() => apiRequest(locale, `/roro/vehicles/${id}`), [locale, id]);
-  const [panel, setPanel] = useState<null | 'move' | 'hold' | 'cancel' | { release: RoroHold }>(null);
+  const [panel, setPanel] = useState<null | 'move' | 'hold' | 'cancel' | 'keyStore' | 'keyHand' | 'keyMissing' | 'trouble' | { release: RoroHold } | { resolve: RoroTrouble }>(null);
+  const canKeys = permissions.includes('roro.keys');
   const v = d.data;
   const dt = (x: string | null) => (x ? fmt.dateTime(new Date(x), { dateStyle: 'short', timeStyle: 'short' }) : '—');
   const done = (msg: string) => (setPanel(null), void d.reload(), onChanged(msg));
@@ -100,7 +105,7 @@ export default function VehicleDetail({
           {panel === 'move' && <MovePanel v={v} facility={facility} onDone={done} onClose={() => setPanel(null)} />}
           {panel === 'hold' && <HoldPanel v={v} permissions={permissions} onDone={done} onClose={() => setPanel(null)} />}
           {panel === 'cancel' && <CancelPanel v={v} onDone={done} onClose={() => setPanel(null)} />}
-          {panel && typeof panel === 'object' && <ReleasePanel hold={panel.release} onDone={done} onClose={() => setPanel(null)} />}
+          {panel && typeof panel === 'object' && 'release' in panel && <ReleasePanel hold={panel.release} onDone={done} onClose={() => setPanel(null)} />}
           {v.status === 'cancelled' && <div className="alert alert-warn">{t('detail.cancelled', { when: dt(v.cancelledAt), reason: v.cancelReason ?? '' })}</div>}
 
           <section>
@@ -149,15 +154,99 @@ export default function VehicleDetail({
             <dl className="facts">
               <dt>{t('fields.position')}</dt>
               <dd className="mono">{v.position ?? (MOVABLE.includes(v.status) && v.status !== 'expected' ? t('detail.noPosition') : '—')}</dd>
+              {v.yardSlot != null && (
+                <>
+                  <dt>{t('move.slot')}</dt>
+                  <dd>{v.yardSlot}</dd>
+                </>
+              )}
+              {v.yardGps && (
+                <>
+                  <dt>GPS</dt>
+                  <dd>
+                    <a href={`https://www.google.com/maps?q=${v.yardGps.lat},${v.yardGps.lng}`} target="_blank" rel="noreferrer" className="mono small">
+                      {v.yardGps.lat}, {v.yardGps.lng}
+                    </a>
+                  </dd>
+                </>
+              )}
               <dt>{t('detail.arrivedAt')}</dt>
               <dd>{dt(v.arrivedAt)}</dd>
               <dt>{t('fields.keyTag')}</dt>
               <dd className="mono">{v.noKey ? t('fields.noKey') : v.keyTag ?? '—'}</dd>
-              <dt>{t('fields.keyLocation')}</dt>
-              <dd>{v.keyLocation ?? '—'}</dd>
+              <dt>{t('keys.where')}</dt>
+              <dd>
+                {v.noKey
+                  ? t('keys.places.none')
+                  : v.keyBox
+                    ? `${v.keyBox.code} · ${v.keySlot}`
+                    : v.keyHolder
+                      ? `${t('keys.withHolder', { holder: v.keyHolder, kind: v.keyHolderKind ? t(`keys.parties.${v.keyHolderKind}`) : '' })} · ${dt(v.keyOutAt)}`
+                      : v.keyLocation ?? t('keys.places.unknown')}
+              </dd>
               <dt>{t('fields.keyCount')}</dt>
               <dd>{v.noKey ? 0 : v.keyCount ?? '—'}</dd>
             </dl>
+            {open && canKeys && (
+              <div className="roro-actions">
+                <button type="button" className="btn btn-small" onClick={() => setPanel('keyStore')}>
+                  {v.keyHolder ? t('keys.return') : v.keyBox ? t('keys.moveKey') : v.noKey ? t('keys.found') : t('keys.store')}
+                </button>
+                {!v.noKey && !v.keyHolder && (
+                  <button type="button" className="btn btn-small" onClick={() => setPanel('keyHand')}>
+                    {t('keys.handover')}
+                  </button>
+                )}
+                {!v.noKey && (
+                  <button type="button" className="btn btn-small" onClick={() => setPanel('keyMissing')}>
+                    {t('keys.missing')}
+                  </button>
+                )}
+              </div>
+            )}
+            {panel === 'keyStore' && (
+              <StoreKeyForm facility={facility} vehicle={{ id: v.id, keyCount: v.keyCount, keyTag: v.keyTag, holder: v.keyHolder }} onDone={done} onCancel={() => setPanel(null)} />
+            )}
+            {panel === 'keyHand' && (
+              <HandoverForm
+                facility={facility}
+                vehicles={[{ id: v.id, vin: v.vin }]}
+                onDone={(r) => done(t('toast.keysHanded', { n: r.vehicles, number: r.number }))}
+                onCancel={() => setPanel(null)}
+              />
+            )}
+            {panel === 'keyMissing' && <MissingForm id={v.id} onDone={done} onCancel={() => setPanel(null)} />}
+          </section>
+          <section>
+            <h3 className="section-title">{t('trouble.title')}</h3>
+            {v.troubles.length === 0 && <p className="muted small">{t('trouble.none')}</p>}
+            <ul className="roro-holdlist">
+              {v.troubles.map((x) => (
+                <li key={x.id} className={x.resolvedAt ? 'roro-holdlist__item roro-holdlist__item--released' : 'roro-holdlist__item'}>
+                  <div>
+                    <b>{t(`trouble.kinds.${x.kind}`)}</b>
+                    {x.notes ? ` — ${x.notes}` : ''}
+                    <div className="muted small">
+                      {dt(x.reportedAt)}
+                      {x.reportedBy ? ` · ${x.reportedBy}` : ''}
+                      {x.resolvedAt && ` · ${t('trouble.resolvedLine', { when: dt(x.resolvedAt), resolution: x.resolution ?? '' })}`}
+                    </div>
+                  </div>
+                  {!x.resolvedAt && canEdit && (
+                    <button type="button" className="btn btn-small" onClick={() => setPanel({ resolve: x })}>
+                      {t('trouble.resolve')}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {open && canEdit && panel !== 'trouble' && (
+              <button type="button" className="btn btn-small" onClick={() => setPanel('trouble')}>
+                {t('trouble.add')}
+              </button>
+            )}
+            {panel === 'trouble' && <TroubleForm v={{ id: v.id, troubles: v.troubles.filter((x) => !x.resolvedAt).map((x) => x.kind) }} source="web" onDone={done} onCancel={() => setPanel(null)} />}
+            {panel && typeof panel === 'object' && 'resolve' in panel && <ResolveForm id={panel.resolve.id} kind={panel.resolve.kind} onDone={done} onCancel={() => setPanel(null)} />}
           </section>
           <MafiSection v={v} canRamp={permissions.includes('roro.tally')} onChanged={(msg) => (void d.reload(), onChanged(msg))} />
           <section>
@@ -209,18 +298,23 @@ function eventText(e: RoroEvent, t: T): string {
   const from = e.fromUnit?.split(' › ').pop() ?? '—';
   switch (e.type) {
     case 'parked':
-      return t('events.parked', { unit });
+      return t('events.parked', { unit }) + (x.slot != null ? ` · ${t('move.slotShort', { slot: x.slot })}` : '') + (x.driver ? ` · ${String(x.driver)}` : '');
     case 'moved':
-      return t('events.moved', { from, unit });
+      return t('events.moved', { from, unit }) + (x.slot != null ? ` · ${t('move.slotShort', { slot: x.slot })}` : '') + (x.driver ? ` · ${String(x.driver)}` : '');
     case 'held':
       return t('events.held', { type: t(`holdTypes.${x.holdType}`), reason: String(x.reason ?? '') });
     case 'released':
       return t('events.released', { type: t(`holdTypes.${x.holdType}`) });
     case 'cancelled':
       return t('events.cancelled', { reason: String(x.reason ?? '') });
-    case 'updated':
     case 'key':
-      return t(`events.${e.type}`, { fields: Object.keys(x.changes ?? {}).map((k) => (t.has(`fields.${k}`) ? t(`fields.${k}`) : k)).join(', ') });
+      if (x.action) return t(`keyEvents.${x.action}`, { box: `${x.box ?? ''} · ${x.slot ?? ''}`, from: String(x.from ?? '—'), to: String(x.to ?? '—'), receipt: String(x.receipt ?? '') });
+      return t('events.key', { fields: Object.keys(x.changes ?? {}).map((k) => (t.has(`fields.${k}`) ? t(`fields.${k}`) : k)).join(', ') });
+    case 'trouble':
+      if (!x.kind) return t('events.trouble');
+      return t(x.resolved ? 'troubleEvents.resolved' : 'troubleEvents.opened', { kind: t(`trouble.kinds.${x.kind}`), text: String((x.resolved ? x.resolution : x.notes) ?? '') });
+    case 'updated':
+      return t('events.updated', { fields: Object.keys(x.changes ?? {}).map((k) => (t.has(`fields.${k}`) ? t(`fields.${k}`) : k)).join(', ') });
     default:
       return t(`events.${e.type}`);
   }
@@ -233,9 +327,11 @@ function MovePanel({ v, facility, onDone, onClose }: { v: RoroVehicle; facility:
   const yard = useLoader<RoroYardNode[]>(() => apiRequest(locale, `/roro/yard?facilityId=${facility.id}`), [locale, facility.id]);
   const [laneId, setLaneId] = useState('');
   const [notes, setNotes] = useState('');
+  const [slot, setSlot] = useState('');
+  const [driver, setDriver] = useState('');
   const [busy, setBusy] = useState(false);
   const err = useApiErrors();
-  const lanes = flattenLanes(yard.data ?? []).filter((l) => l.status === 'active' && l.id !== v.laneId);
+  const lanes = flattenLanes(yard.data ?? []).filter((l) => l.status === 'active');
   // primeiro as faixas com o mesmo POD, depois as vazias, depois as demais
   const score = (l: RoroLane) => (v.pod && l.pods.includes(v.pod) ? 0 : l.vehicles === 0 ? 1 : 2);
   lanes.sort((a, b) => score(a) - score(b) || a.code.localeCompare(b.code));
@@ -243,9 +339,12 @@ function MovePanel({ v, facility, onDone, onClose }: { v: RoroVehicle; facility:
     setBusy(true);
     err.clear();
     try {
-      await apiRequest(locale, `/roro/vehicles/${v.id}/move`, { method: 'POST', body: { laneId, notes: notes || null } });
+      const r = await apiRequest<{ duplicateOf?: string[] }>(locale, `/roro/vehicles/${v.id}/move`, {
+        method: 'POST',
+        body: { laneId, notes: notes || null, slot: slot || null, driver: driver || null },
+      });
       const l = lanes.find((x) => x.id === laneId);
-      onDone(t(v.laneId ? 'toast.moved' : 'toast.parked', { lane: l?.code ?? '' }));
+      onDone(t(v.laneId ? 'toast.moved' : 'toast.parked', { lane: l?.code ?? '' }) + (r.duplicateOf?.length ? ` ${t('move.duplicate', { vins: r.duplicateOf.join(', ') })}` : ''));
     } catch (e) {
       err.take(e);
     } finally {
@@ -261,12 +360,19 @@ function MovePanel({ v, facility, onDone, onClose }: { v: RoroVehicle; facility:
             <option value="">{t('pick')}</option>
             {lanes.map((l) => (
               <option key={l.id} value={l.id}>
-                {l.code} · {t('move.free', { ceu: fmt.number(Math.max(0, (l.ceuCapacity ?? 0) - l.usedCeu), { maximumFractionDigits: 1 }), m: fmt.number(Math.max(0, (l.lengthM ?? 0) - l.usedM), { maximumFractionDigits: 1 }) })}
+                {l.code}
+                {l.id === v.laneId ? ` · ${t('move.current')}` : ''} · {t('move.free', { ceu: fmt.number(Math.max(0, (l.ceuCapacity ?? 0) - l.usedCeu), { maximumFractionDigits: 1 }), m: fmt.number(Math.max(0, (l.lengthM ?? 0) - l.usedM), { maximumFractionDigits: 1 }) })}
                 {l.pods.length ? ` · ${l.pods.join('/')}` : ''}
                 {l.covered ? ` · ${t('yard.covered')}` : ''}
               </option>
             ))}
           </select>
+        </Field>
+        <Field label={t('move.slot')} error={err.fields.slot} hint={t('move.slotHint')}>
+          <input className="input num" inputMode="numeric" maxLength={3} value={slot} onChange={(e) => setSlot(e.target.value.replace(/\D/g, ''))} />
+        </Field>
+        <Field label={t('move.driver')}>
+          <input className="input" maxLength={80} value={driver} onChange={(e) => setDriver(e.target.value)} />
         </Field>
         <Field label={t('move.notes')} wide>
           <input className="input" maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} />

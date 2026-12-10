@@ -187,6 +187,30 @@ export class ManifestController {
         short.map((v) => [v.vin, [v.brand, v.model].filter(Boolean).join(' '), v.bl_booking ?? '', v.pod_unlocode ?? '', v.late_receipt_at ? when(v.late_receipt_at) : '—']),
       );
     }
+    // ocorrências operacionais (R3): separadas das exceções de identidade do manifesto
+    const troubles = await this.tdb.run(ctx, async (db) =>
+      (
+        await db.query(
+          `SELECT v.vin, v.brand, v.model, t.kind, t.notes, t.reported_at, t.resolved_at, t.resolution FROM vehicle_troubles t JOIN cargo_vehicles v ON v.id = t.vehicle_id
+            WHERE v.manifest_id = $1 ORDER BY t.resolved_at IS NULL DESC, t.reported_at`,
+          [id],
+        )
+      ).rows,
+    );
+    if (troubles.length) {
+      pdf.heading(t('roro.trouble.reportHeading', { n: troubles.length }));
+      pdf.table(
+        [
+          { title: 'VIN', width: 0.22 },
+          { title: t('roro.col.vehicle'), width: 0.2 },
+          { title: t('roro.trouble.kind'), width: 0.15 },
+          { title: t('roro.trouble.notes'), width: 0.2 },
+          { title: t('roro.trouble.reportedAt'), width: 0.11 },
+          { title: t('roro.trouble.resolvedAt'), width: 0.12 },
+        ],
+        troubles.map((x) => [x.vin, [x.brand, x.model].filter(Boolean).join(' '), t(`roro.trouble.kinds.${x.kind}`), x.resolution ? `${x.notes ?? ''} → ${x.resolution}` : x.notes ?? '', when(x.reported_at), x.resolved_at ? when(x.resolved_at) : t('roro.trouble.open')]),
+      );
+    }
     pdf.heading(t('roro.manifest.vehiclesList', { n: rows.length }));
     pdf.table(
       [

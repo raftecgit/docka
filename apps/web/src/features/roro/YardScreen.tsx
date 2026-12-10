@@ -1,8 +1,9 @@
 'use client';
 
+import type React from 'react';
 import { useState } from 'react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { VEHICLE_HOLD_TYPES, YARD_KINDS, YARD_PARENT, holdPermission, type RoroFacility, type RoroLane, type RoroVehicleRow, type RoroYardNode, type YardKind } from '@docka/shared';
+import { VEHICLE_HOLD_TYPES, YARD_FLAGS, YARD_KINDS, YARD_PARENT, holdPermission, type RoroFacility, type RoroLane, type RoroVehicleRow, type RoroYardNode, type YardFlag, type YardKind, type YardSearchResult } from '@docka/shared';
 import { apiRequest } from '@/lib/api';
 import { useLoader, useToast, useTr } from '@/components/registry/hooks';
 import { Drawer } from '@/features/sav/ui';
@@ -36,6 +37,7 @@ export default function YardScreen({ facility, me }: { facility: RoroFacility; m
 
   return (
     <>
+      <YardSearch facility={facility} yard={yard.data ?? []} pods={pods} onOpen={setVehicleId} />
       <div className="ext-filters">
         {pods.length > 0 && (
           <div className="roro-legend" aria-label={t('yard.podLegend')}>
@@ -64,12 +66,13 @@ export default function YardScreen({ facility, me }: { facility: RoroFacility; m
               {zone.children.map((block) => (
                 <div key={block.id} className="roro-block">
                   <NodeHead n={block} small />
-                  <div className="roro-lanes">
+                  <div className="roro-lanes" style={gridOf(block.lanes)}>
                     {block.lanes.map((l) => (
                       <button
                         type="button"
                         key={l.id}
-                        className={`roro-lane${l.status !== 'active' ? ' roro-lane--off' : ''}`}
+                        className={`roro-lane${l.status !== 'active' ? ' roro-lane--off' : ''}${l.duplicates ? ' roro-lane--dup' : ''}`}
+                        style={cellOf(block.lanes, l)}
                         onClick={() => setLane(l)}
                         aria-label={t('yard.laneLabel', { code: l.code, n: l.vehicles })}
                       >
@@ -93,6 +96,8 @@ export default function YardScreen({ facility, me }: { facility: RoroFacility; m
                             </span>
                           ))}
                           {l.covered && <span className="tag">{t('yard.covered')}</span>}
+                          {l.troubles > 0 && <span className="roro-trouble">{t('yard.laneTroubles', { n: l.troubles })}</span>}
+                          {l.duplicates > 0 && <span className="badge badge--blocked">{t('yard.laneDuplicates', { n: l.duplicates })}</span>}
                           {l.status !== 'active' && <span className="badge badge--blocked">{t(`yard.statuses.${l.status}`)}</span>}
                         </div>
                       </button>
@@ -136,6 +141,180 @@ export default function YardScreen({ facility, me }: { facility: RoroFacility; m
         </div>
       )}
     </>
+  );
+}
+
+/** Mapa do bloco: faixas em filas × colunas quando todas têm os dois rótulos (R1..Rn, C1..Cn). */
+const labelSort = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
+function axes(lanes: RoroLane[]) {
+  if (!lanes.length || lanes.some((l) => !l.rowLabel || !l.colLabel)) return null;
+  const rows = [...new Set(lanes.map((l) => l.rowLabel!))].sort(labelSort);
+  const cols = [...new Set(lanes.map((l) => l.colLabel!))].sort(labelSort);
+  if (new Set(lanes.map((l) => `${l.rowLabel}|${l.colLabel}`)).size !== lanes.length) return null;
+  return { rows, cols };
+}
+function gridOf(lanes: RoroLane[]): React.CSSProperties | undefined {
+  const a = axes(lanes);
+  return a ? { display: 'grid', gridTemplateColumns: `repeat(${a.cols.length}, minmax(180px, 1fr))` } : undefined;
+}
+function cellOf(lanes: RoroLane[], l: RoroLane): React.CSSProperties | undefined {
+  const a = axes(lanes);
+  return a ? { gridRow: a.rows.indexOf(l.rowLabel!) + 1, gridColumn: a.cols.indexOf(l.colLabel!) + 1 } : undefined;
+}
+
+/** Localizar no pátio: VIN ou últimos dígitos, situação, destino e local; mostra posição, ocorrências e chave. */
+function YardSearch({ facility, yard, pods, onOpen }: { facility: RoroFacility; yard: RoroYardNode[]; pods: string[]; onOpen: (id: string) => void }) {
+  const t = useTranslations('roro');
+  const tr = useTr();
+  const locale = useLocale();
+  const [q, setQ] = useState('');
+  const [f, setF] = useState<{ q: string; flag: YardFlag | ''; pod: string; unitId: string; page: number }>({ q: '', flag: '', pod: '', unitId: '', page: 1 });
+  const qs = new URLSearchParams({ facilityId: facility.id, page: String(f.page) });
+  if (f.q) qs.set('q', f.q);
+  if (f.flag) qs.set('flag', f.flag);
+  if (f.pod) qs.set('pod', f.pod);
+  if (f.unitId) qs.set('unitId', f.unitId);
+  const res = useLoader<YardSearchResult>(() => apiRequest(locale, `/roro/yard/search?${qs.toString()}`), [locale, qs.toString()]);
+  const units = [...nodesOf(yard, 'park'), ...nodesOf(yard, 'zone'), ...nodesOf(yard, 'block')].sort((a, b) => a.label.localeCompare(b.label));
+  const showList = !!(f.q || f.flag || f.pod || f.unitId);
+  const pages = Math.max(1, Math.ceil((res.data?.total ?? 0) / 50));
+  return (
+    <section className="card pad roro-ysearch">
+      <div className="roro-ysearch__bar">
+        <form
+          className="inline-field"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setF((x) => ({ ...x, q: q.trim(), page: 1 }));
+          }}
+        >
+          <input className="input mono" placeholder={t('yard.searchPlaceholder')} aria-label={t('yard.searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value.toUpperCase())} />
+          <button type="submit" className="btn btn-primary">
+            {t('find.button')}
+          </button>
+        </form>
+        <label className="inline-field">
+          <span>{t('yard.where')}</span>
+          <select className="input" value={f.unitId} onChange={(e) => setF((x) => ({ ...x, unitId: e.target.value, page: 1 }))}>
+            <option value="">{t('yard.everywhere')}</option>
+            {units.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="inline-field">
+          <span>POD</span>
+          <select className="input" value={f.pod} onChange={(e) => setF((x) => ({ ...x, pod: e.target.value, page: 1 }))}>
+            <option value="">{t('yard.allPods')}</option>
+            {pods.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        </label>
+        {showList && (
+          <button type="button" className="btn" onClick={() => (setQ(''), setF({ q: '', flag: '', pod: '', unitId: '', page: 1 }))}>
+            {t('yard.clear')}
+          </button>
+        )}
+      </div>
+      <div className="roro-chips roro-flags" role="radiogroup" aria-label={t('yard.flagsLabel')}>
+        {YARD_FLAGS.map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="radio"
+            aria-checked={f.flag === k}
+            className={`roro-toggle roro-flag roro-flag--${k}${f.flag === k ? ' roro-toggle--on' : ''}`}
+            onClick={() => setF((x) => ({ ...x, flag: x.flag === k ? '' : k, page: 1 }))}
+          >
+            {t(`yard.flags.${k}`)} <b>{res.data?.counts[k] ?? '…'}</b>
+          </button>
+        ))}
+      </div>
+      {res.error && <div className="alert alert-error">{tr(res.error)}</div>}
+      {showList && res.data && (
+        <div className="table-wrap">
+          <table className="table table--compact">
+            <thead>
+              <tr>
+                <th>VIN</th>
+                <th>{t('col.vehicle')}</th>
+                <th>{t('fields.position')}</th>
+                <th>POD</th>
+                <th>{t('yard.situation')}</th>
+                <th>{t('keys.where')}</th>
+                <th>GPS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {res.data.rows.map((r) => (
+                <tr key={r.id} className="row-link" onClick={() => onOpen(r.id)}>
+                  <td>
+                    <button type="button" className="link-btn" onClick={() => onOpen(r.id)}>
+                      <Vin vin={r.vin} />
+                    </button>
+                  </td>
+                  <td>{[r.make, r.model, r.color].filter(Boolean).join(' · ')}</td>
+                  <td className="mono small">
+                    {r.position ?? t('find.noPosition')}
+                    {r.slot != null ? ` · ${t('move.slotShort', { slot: r.slot })}` : ''}
+                  </td>
+                  <td className="mono">{r.pod ?? '—'}</td>
+                  <td>
+                    <span className="roro-flagtags">
+                      {r.flags.filter((x) => x !== 'allocated').map((x) => (
+                        <span key={x} className={`roro-flagtag roro-flag--${x}`}>
+                          {t(`yard.flags.${x}`)}
+                        </span>
+                      ))}
+                      {r.troubles.map((k) => (
+                        <span key={k} className="roro-trouble">
+                          {t(`trouble.kinds.${k}`)}
+                        </span>
+                      ))}
+                      <HoldTags holds={r.holds} />
+                    </span>
+                    {r.duplicateOf.length > 0 && <div className="small">{t('yard.dupWith', { vins: r.duplicateOf.join(', ') })}</div>}
+                  </td>
+                  <td className="small">{r.key ?? '—'}</td>
+                  <td>
+                    {r.gps ? (
+                      <a href={`https://www.google.com/maps?q=${r.gps.lat},${r.gps.lng}`} target="_blank" rel="noreferrer" className="small" onClick={(e) => e.stopPropagation()}>
+                        {t('yard.map')}
+                      </a>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {res.data.rows.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="empty">
+                    {t('yard.searchEmpty')}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+          {pages > 1 && (
+            <div className="roro-actions">
+              <button type="button" className="btn btn-small" disabled={f.page <= 1} onClick={() => setF((x) => ({ ...x, page: x.page - 1 }))}>
+                ‹
+              </button>
+              <span className="small">{t('yard.page', { page: f.page, pages })}</span>
+              <button type="button" className="btn btn-small" disabled={f.page >= pages} onClick={() => setF((x) => ({ ...x, page: x.page + 1 }))}>
+                ›
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 

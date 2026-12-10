@@ -129,7 +129,10 @@ export class RoroController {
   @Post('vehicles/:id/move')
   move(@Ctx() ctx: RequestContext, @CurrentSession() s: Session, @Param('id', vid) id: string, @Body() body: unknown) {
     const m = parse(moveVehicleSchema, body);
-    return this.run(ctx, s, async (r) => (await r.move(id, m.laneId, m.notes), r.vehicle(id)));
+    return this.run(ctx, s, async (r) => {
+      const duplicateOf = await r.move(id, m.laneId, m.notes, { slot: m.slot, driver: m.driver, lat: m.lat, lng: m.lng });
+      return { ...(await r.vehicle(id)), duplicateOf };
+    });
   }
 
   @RequirePermission('roro.view')

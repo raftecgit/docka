@@ -207,7 +207,16 @@ test('embarque: PIN, bloqueio, fora do pátio e posição no convés com limites
   const ng = await t({ read: vin(4), laneId: lane['1-H1-02'] });
   assert.equal(ng.body.fields.laneId, 'roro.ramp.errors.noGo');
   assert.equal((await db.query(`SELECT status FROM cargo_vehicles WHERE id = $1`, [id[4]])).rows[0].status, 'in_yard');
-  for (const n of [4, 5, 6, 7]) assert.equal((await t({ read: vin(n), damaged: n === 7, damageNote: n === 7 ? 'Risco na porta' : null })).body.outcome, 'ok');
+  // R3: ocorrência aberta não impede o embarque, mas aparece na leitura e no painel
+  await post('clerk', `/roro/vehicles/${id[4]}/troubles`, { kind: 'wont_start', notes: 'Empurrado até a rampa' });
+  for (const n of [4, 5, 6, 7]) {
+    const r = await t({ read: vin(n), damaged: n === 7, damageNote: n === 7 ? 'Risco na porta' : null });
+    assert.equal(r.body.outcome, 'ok');
+    if (n === 4) assert.deepEqual(r.body.troubles, ['wont_start']);
+    else assert.equal(r.body.troubles, undefined);
+  }
+  const lb = (await call(`/roro/ramp/ops/${load}/board`, { cookie: ck.clerk })).body;
+  assert.deepEqual(lb.troubles.map((x: any) => [x.vin, x.kind]), [[vin(4), 'wont_start']]);
 
   const stow = (n: number, body: object) => post('clerk', `/roro/ramp/visits/${VISIT}/stow`, { vehicleId: id[n], ...body });
   const s4 = await stow(4, { laneId: lane['1-H1-01'] });

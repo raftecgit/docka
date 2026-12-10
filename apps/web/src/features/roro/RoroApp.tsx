@@ -11,8 +11,22 @@ import YardScreen from './YardScreen';
 import ManifestsScreen from './ManifestsScreen';
 import RampScreen from './RampScreen';
 import TallyScreen from './TallyScreen';
+import MoveScreen from './MoveScreen';
+import KeysScreen from './KeysScreen';
+import TroublesScreen from './TroublesScreen';
 
-const SLUGS = { vehicles: 'veiculos', manifests: 'manifestos', ramp: 'navio-e-rampa', tally: 'conferencia', yard: 'patio' } as const;
+const SLUGS = {
+  vehicles: 'veiculos',
+  manifests: 'manifestos',
+  ramp: 'navio-e-rampa',
+  tally: 'conferencia',
+  yard: 'patio',
+  move: 'movimentacao',
+  keys: 'chaves',
+  troubles: 'ocorrencias',
+} as const;
+/** Abas que dependem de uma permissão além de roro.view. */
+const NEEDS: Partial<Record<keyof typeof SLUGS, string>> = { tally: 'roro.tally', move: 'roro.edit' };
 type Tab = keyof typeof SLUGS;
 export interface RoroMe {
   permissions: string[];
@@ -39,7 +53,7 @@ export default function RoroApp({ slug, me }: { slug: string | null; me: RoroMe 
         <div className="sidebar__group">
           <div className="sidebar__title">{t('title')}</div>
           <ul>
-            {(Object.keys(SLUGS) as Tab[]).filter((k) => k !== 'tally' || me.permissions.includes('roro.tally')).map((k) => (
+            {(Object.keys(SLUGS) as Tab[]).filter((k) => !NEEDS[k] || me.permissions.includes(NEEDS[k]!)).map((k) => (
               <li key={k}>
                 <Link href={`/roro/${SLUGS[k]}`} className={`sidebar__link${k === active ? ' sidebar__link--current' : ''}`} aria-current={k === active ? 'page' : undefined}>
                   {t(`tabs.${k}`)}
@@ -75,6 +89,9 @@ export default function RoroApp({ slug, me }: { slug: string | null; me: RoroMe 
         {facility && active === 'ramp' && <RampScreen key={facility.id} facility={facility} me={me} />}
         {facility && active === 'tally' && <TallyScreen key={facility.id} facility={facility} />}
         {facility && active === 'yard' && <YardScreen key={facility.id} facility={facility} me={me} />}
+        {facility && active === 'move' && <MoveScreen key={facility.id} facility={facility} canEdit={me.permissions.includes('roro.edit')} />}
+        {facility && active === 'keys' && <KeysScreen key={facility.id} facility={facility} me={me} />}
+        {facility && active === 'troubles' && <TroublesScreen key={facility.id} facility={facility} me={me} />}
       </section>
     </div>
   );

@@ -155,9 +155,16 @@ export class RampRepository {
       )
     ).rows[0].n;
     const pending = (await this.db.query(`SELECT count(*)::int n FROM roro_tally_exceptions WHERE op_id = $1 AND status = 'pending'`, [id])).rows[0].n;
+    const troubles = await this.db.query(
+      `SELECT t.vehicle_id, v.vin, t.kind, t.notes FROM vehicle_troubles t JOIN cargo_vehicles v ON v.id = t.vehicle_id
+        WHERE v.vessel_visit_id = $1 AND v.flow IN ${FLOWS[o.operation as 'load']} AND v.status <> 'cancelled' AND t.resolved_at IS NULL
+        ORDER BY t.reported_at DESC LIMIT 50`,
+      [o.vessel_visit_id],
+    );
     return {
       op: this.opOf(o), vessel: o.vessel, visitRef: o.visit_ref, planned: c.planned, done: c.done, remaining: Math.max(0, c.planned - c.done), ratePerHour: c.ratePerHour,
-      lastHour: c.lastHour, damages, pendingExceptions: pending, byGang: byGang.rows.map((g) => ({ gang: g.gang, n: g.n, lastHour: g.last_hour })), byMake: byMake.rows,
+      lastHour: c.lastHour, damages, pendingExceptions: pending,
+      troubles: troubles.rows.map((x) => ({ vehicleId: x.vehicle_id, vin: x.vin, kind: x.kind, notes: x.notes })), byGang: byGang.rows.map((g) => ({ gang: g.gang, n: g.n, lastHour: g.last_hour })), byMake: byMake.rows,
       recent: await this.tallies(id, 15),
     };
   }
@@ -198,7 +205,10 @@ export class RampRepository {
     const base = async () => ({ ...(await this.counts(o)) });
     const result = async (outcome: TallyResult['outcome'], code: string, extra: Partial<TallyResult> = {}): Promise<TallyResult> => {
       const c = await base();
-      return { outcome, code, vehicle: null, done: c.done, remaining: Math.max(0, c.planned - c.done), ...extra };
+      const troubles = extra.vehicle
+        ? (await this.db.query(`SELECT kind FROM vehicle_troubles WHERE vehicle_id = $1 AND resolved_at IS NULL ORDER BY kind`, [extra.vehicle.id])).rows.map((x) => x.kind)
+        : [];
+      return { outcome, code, vehicle: null, done: c.done, remaining: Math.max(0, c.planned - c.done), ...extra, ...(troubles.length ? { troubles } : {}) };
     };
     const vehicleOf = (v: any) => ({ id: v.id, vin: v.vin, make: v.brand, model: v.model, color: v.color, pod: v.pod_unlocode, unitType: v.unit_type, keyTag: v.key_tag });
 

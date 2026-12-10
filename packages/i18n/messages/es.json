@@ -2214,7 +2214,8 @@
       "tally": "Ro-Ro: tarjar en la rampa y estibar",
       "ramp": {
         "supervise": "Ro-Ro: operaciones de rampa, excepciones y plano de cubierta"
-      }
+      },
+      "keys": "Ro-Ro: custodia de las llaves"
     }
   },
   "facilities": {
@@ -6838,14 +6839,20 @@
       "yard": "Patio",
       "manifests": "Manifiestos",
       "ramp": "Buque y rampa",
-      "tally": "Tarja"
+      "tally": "Tarja",
+      "move": "Movimiento",
+      "keys": "Llaves",
+      "troubles": "Incidencias"
     },
     "hints": {
       "vehicles": "Cada vehículo se controla por el VIN, con historial completo del aviso a la salida. Busque por el VIN completo o por los últimos dígitos.",
       "yard": "Parques, zonas, bloques y carriles. Cada carril tiene capacidad en CEU y en metros lineales; el sistema no deja estacionar más allá de ninguno de los dos.",
       "manifests": "Lista de vehículos de cada escala, importada de planilla con simulación línea a línea antes de grabar. Al cerrar, lo que no llegó queda como short-shipped.",
       "ramp": "Descarga (solo verifica el manifiesto) y embarque por la rampa, con cuadrillas, vehículos por hora, excepciones y plano de cubierta.",
-      "tally": "Para el celular del tarjador: lea el código o escriba los últimos dígitos del VIN. La misma unidad nunca cuenta dos veces."
+      "tally": "Para el celular del tarjador: lea el código o escriba los últimos dígitos del VIN. La misma unidad nunca cuenta dos veces.",
+      "move": "Para el celular del operador de patio: lea el vehículo, elija el carril y confirme. Cada movimiento queda como un registro nuevo en el historial.",
+      "keys": "Llaveros, dónde está cada llave y quién la tiene. La entrega genera un recibo para firmar.",
+      "troubles": "Vehículos que no se mueven normalmente: no arranca, pinchado, sin llave, dañado. Separadas de las excepciones del manifiesto."
     },
     "search": "VIN, últimos dígitos, BL/booking o placa",
     "new": "Nuevo vehículo",
@@ -7009,7 +7016,18 @@
       "lane": "Carril de destino",
       "free": "libre {ceu} CEU / {m} m",
       "notes": "Observación",
-      "confirm": "Confirmar"
+      "confirm": "Confirmar",
+      "tab": "Mover",
+      "slot": "Posición en el carril",
+      "slotHint": "Opcional: 1 = cabecera del carril.",
+      "slotShort": "posición {slot}",
+      "driver": "Conductor responsable",
+      "useGps": "Grabar la ubicación del celular (GPS)",
+      "gpsFailed": "No se pudo obtener la ubicación; el movimiento se grabó sin GPS.",
+      "gpsSaved": "con GPS",
+      "current": "carril actual",
+      "duplicate": "Atención: esta posición también está registrada para {vins}. Verifique en el patio.",
+      "notMovable": "Este vehículo no está en el patio (embarcado, entregado o cancelado)."
     },
     "hold": {
       "type": "Tipo",
@@ -7054,7 +7072,14 @@
       "held": "Bloqueo {type} aplicado.",
       "released": "Bloqueo {type} liberado.",
       "laneSaved": "Carril {lane} guardado.",
-      "unitAdded": "{code} registrado."
+      "unitAdded": "{code} registrado.",
+      "keyStored": "Llave guardada en {place}.",
+      "keysHanded": "{n, plural, =1 {# llave entregada} other {# llaves entregadas}} · recibo {number}.",
+      "keyMissing": "Llave marcada como extraviada.",
+      "boxAdded": "Llavero {code} creado.",
+      "boxSaved": "Llavero {code} guardado.",
+      "troubleAdded": "Incidencia registrada: {kind}.",
+      "troubleResolved": "Incidencia resuelta: {kind}."
     },
     "yard": {
       "add": "Nuevo parque, zona, bloque o carril",
@@ -7093,7 +7118,30 @@
       "row": "Fila",
       "col": "Columna",
       "create": "Registrar",
-      "laneHint": "Informe la capacidad en CEU, el largo en metros o ambos. Cada vehículo ocupa su propio largo más {gap} m de holgura entre parachoques."
+      "laneHint": "Informe la capacidad en CEU, el largo en metros o ambos. Cada vehículo ocupa su propio largo más {gap} m de holgura entre parachoques.",
+      "searchPlaceholder": "VIN, últimos dígitos, PIN o placa",
+      "where": "Lugar",
+      "everywhere": "Todo el patio",
+      "allPods": "Todos",
+      "clear": "Limpiar",
+      "flagsLabel": "Situación en el patio",
+      "flags": {
+        "allocated": "Ubicados",
+        "no_position": "Llegó sin posición",
+        "duplicate": "Celda duplicada",
+        "trouble": "Con incidencia",
+        "ready": "Listo para embarque"
+      },
+      "situation": "Situación",
+      "dupWith": "Misma posición que {vins}",
+      "map": "Ver en el mapa",
+      "searchEmpty": "Ningún vehículo con estos filtros.",
+      "page": "Página {page} de {pages}",
+      "laneTroubles": "{n, plural, =1 {# incidencia} other {# incidencias}}",
+      "laneDuplicates": "{n, plural, =1 {# posición duplicada} other {# posiciones duplicadas}}",
+      "errors": {
+        "gps": "Informe latitud y longitud juntas."
+      }
     },
     "errors": {
       "notRoroFacility": "Elija un terminal de vehículos.",
@@ -7314,7 +7362,8 @@
         "rate": "Vehículos/hora",
         "lastHour": "Última hora",
         "damages": "Averías en rampa",
-        "pending": "Excepciones pendientes"
+        "pending": "Excepciones pendientes",
+        "troubles": "Con incidencia"
       },
       "byGang": "Por cuadrilla",
       "byMake": "Por marca",
@@ -7484,6 +7533,140 @@
         "mafiLevel": "El nivel va de 1 a 4.",
         "mafiLevelTaken": "Este nivel ya está ocupado por {vin}.",
         "lashingType": "Trincaje solo para MAFI, carga estática o High & Heavy."
+      }
+    },
+    "find": {
+      "placeholder": "VIN, últimos dígitos, PIN o placa",
+      "button": "Buscar",
+      "none": "Ningún vehículo en la terminal con \"{read}\".",
+      "pick": "Más de un vehículo: elija.",
+      "noPosition": "Sin posición",
+      "other": "Otro vehículo"
+    },
+    "keys": {
+      "where": "Dónde está la llave",
+      "places": {
+        "all": "Todas",
+        "box": "En el llavero",
+        "out": "Fuera (con alguien)",
+        "unknown": "Sin registro de lugar",
+        "none": "Sin llave"
+      },
+      "parties": {
+        "driver": "Conductor de la terminal",
+        "workshop": "Taller / área técnica",
+        "carrier": "Camión portavehículos (transportista)",
+        "vessel": "Buque (tripulación)",
+        "other": "Otro"
+      },
+      "withHolder": "Con {holder} ({kind})",
+      "boxUse": "{used} de {slots} ganchos",
+      "addBox": "Nuevo llavero",
+      "noBoxes": "Ningún llavero registrado.",
+      "slots": "Ganchos",
+      "box": "Llavero",
+      "slot": "Gancho",
+      "slotHint": "En blanco: el próximo libre.",
+      "count": "Llaves",
+      "fromParty": "Recibida de",
+      "fromPartyHint": "Opcional: buque, portavehículos, conductor…",
+      "returnFrom": "Devolución: la llave está con {holder}.",
+      "store": "Guardar",
+      "return": "Devolver",
+      "moveKey": "Cambiar gancho",
+      "found": "Llave encontrada",
+      "storeTitle": "Guardar la llave",
+      "handover": "Entregar",
+      "handoverN": "{n, plural, =1 {Entregar # llave} other {Entregar # llaves}}",
+      "handoverConfirm": "Entregar y generar recibo",
+      "carrierHint": "Para el portavehículos, solo vale para vehículos sin bloqueo activo.",
+      "partyKind": "Entregada a",
+      "partyName": "Nombre de quien recibe",
+      "partyDoc": "Documento (CPF, CNPJ, CNH)",
+      "plate": "Placa del portavehículos",
+      "notes": "Observación",
+      "missing": "Extraviada",
+      "missingHint": "La llave sale del llavero y el vehículo queda con la incidencia \"Sin llave\" hasta que aparezca.",
+      "missingConfirm": "Marcar como extraviada",
+      "search": "VIN, últimos dígitos o etiqueta",
+      "select": "Seleccionar",
+      "selectVin": "Seleccionar {vin}",
+      "empty": "Ninguna llave con estos filtros.",
+      "receipts": "Recibos de entrega",
+      "noReceipts": "Ningún recibo emitido.",
+      "number": "Número",
+      "at": "Emitido el",
+      "vehiclesN": "Vehículos",
+      "keysTotal": "Llaves entregadas",
+      "issuedBy": "Emitido por",
+      "receiptPdf": "Recibo (PDF)",
+      "receiptTitle": "Recibo de entrega de llaves",
+      "receiptReady": "Recibo {number}: {n, plural, =1 {# llave entregada} other {# llaves entregadas}} a {party}.",
+      "from": "Salió de",
+      "deactivate": "Desactivar",
+      "activate": "Reactivar",
+      "errors": {
+        "noVehicles": "Elija al menos un vehículo.",
+        "slotsInUse": "El gancho {top} está ocupado: el llavero no puede ser menor.",
+        "boxNotEmpty": "Aún hay {n} llaves en este llavero.",
+        "boxInactive": "El llavero {box} está desactivado.",
+        "slotRange": "El gancho va de 1 a {max}.",
+        "slotTaken": "El gancho {slot} ya tiene la llave de {vin}.",
+        "boxFull": "El llavero {box} está lleno.",
+        "vehicleClosed": "{vin} ya salió de la terminal.",
+        "noKey": "{vin} está sin llave.",
+        "keyOut": "La llave de {vin} está con {holder}: devuélvala antes.",
+        "held": "{vin} tiene bloqueo activo: el portavehículos no puede llevar la llave."
+      }
+    },
+    "keyEvents": {
+      "stored": "Llave guardada en {box}",
+      "received": "Llave recibida de {from} y guardada en {box}",
+      "returned": "Llave devuelta por {from} y guardada en {box}",
+      "moved": "Llave cambió a {box}",
+      "handed_over": "Llave entregada a {to} (recibo {receipt})",
+      "missing": "Llave extraviada"
+    },
+    "troubleEvents": {
+      "opened": "Incidencia: {kind} {text}",
+      "resolved": "Incidencia resuelta: {kind} {text}"
+    },
+    "trouble": {
+      "title": "Incidencias",
+      "kinds": {
+        "wont_start": "No arranca",
+        "flat_tyre": "Neumático pinchado",
+        "no_key": "Sin llave",
+        "damaged": "Dañado",
+        "other": "Otros"
+      },
+      "statuses": {
+        "open": "Abiertas",
+        "resolved": "Resueltas",
+        "all": "Todas"
+      },
+      "status": "Situación",
+      "kind": "Tipo",
+      "allKinds": "Todos los tipos",
+      "notes": "Observación",
+      "add": "Registrar incidencia",
+      "save": "Registrar",
+      "resolve": "Resolver",
+      "resolution": "Qué se hizo",
+      "reportedAt": "Registrada el",
+      "resolvedAt": "Resuelta el",
+      "resolvedLine": "resuelta {when}: {resolution}",
+      "open": "Abierta",
+      "openList": "Incidencia abierta: {kinds}",
+      "none": "Ninguna incidencia.",
+      "empty": "Ninguna incidencia con estos filtros.",
+      "tallyWarn": "Incidencia abierta: {kinds}",
+      "opHeading": "{n, plural, =1 {# vehículo con incidencia} other {# vehículos con incidencia}}",
+      "reportHeading": "{n, plural, =1 {Incidencia operativa (#)} other {Incidencias operativas (#)}}",
+      "errors": {
+        "exists": "Ya hay una incidencia abierta de este tipo.",
+        "notFound": "Incidencia no encontrada.",
+        "resolved": "Esta incidencia ya fue resuelta."
       }
     }
   }

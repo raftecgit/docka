@@ -201,6 +201,8 @@ export interface RampBoard {
   lastHour: number;
   damages: number;
   pendingExceptions: number;
+  /** R3: ocorrências abertas dos veículos desta operação (não liga, pneu furado…) */
+  troubles: { vehicleId: string; vin: string; kind: string; notes: string | null }[];
   byGang: { gang: string; n: number; lastHour: number }[];
   byMake: { make: string; n: number; planned: number }[];
   recent: TallyRow[];
@@ -226,6 +228,8 @@ export interface TallyResult {
   exception?: { id: string; kind: TallyException };
   holds?: VehicleHoldType[];
   stowed?: string | null;
+  /** R3: ocorrências abertas do veículo lido (aviso; não impede a conferência) */
+  troubles?: string[];
   done: number;
   remaining: number;
 }

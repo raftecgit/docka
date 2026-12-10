@@ -2214,7 +2214,8 @@
       "tally": "Ro-Ro: tally at the ramp and stow",
       "ramp": {
         "supervise": "Ro-Ro: ramp operations, exceptions and deck plans"
-      }
+      },
+      "keys": "Ro-Ro: key custody"
     }
   },
   "facilities": {
@@ -6838,14 +6839,20 @@
       "yard": "Yard",
       "manifests": "Manifests",
       "ramp": "Vessel and ramp",
-      "tally": "Tally"
+      "tally": "Tally",
+      "move": "Yard moves",
+      "keys": "Keys",
+      "troubles": "Troubles"
     },
     "hints": {
       "vehicles": "Each vehicle is tracked by its VIN, with the full history from advice to departure. Search by the full VIN or its last digits.",
       "yard": "Parks, zones, blocks and lanes. Each lane has a capacity in CEU and in linear metres; the system won't park beyond either one.",
       "manifests": "Each call's vehicle list, imported from a spreadsheet with a line-by-line dry run before saving. On closing, whatever didn't arrive is marked short-shipped.",
       "ramp": "Discharge (verify-only against the manifest) and loading over the ramp, with gangs, vehicles per hour, exceptions and the deck plan.",
-      "tally": "For the clerk's phone: scan the code or type the last digits of the VIN. The same unit never counts twice."
+      "tally": "For the clerk's phone: scan the code or type the last digits of the VIN. The same unit never counts twice.",
+      "move": "For the yard driver's phone: scan the vehicle, pick the lane and confirm. Every move becomes a new record in the history.",
+      "keys": "Key cabinets, where each key is and who has it. Handing keys over produces a receipt to sign.",
+      "troubles": "Vehicles that can't be driven normally: won't start, flat tyre, no key, damaged. Kept apart from manifest exceptions."
     },
     "search": "VIN, last digits, BL/booking or plate",
     "new": "New vehicle",
@@ -7009,7 +7016,18 @@
       "lane": "Target lane",
       "free": "{ceu} CEU / {m} m free",
       "notes": "Note",
-      "confirm": "Confirm"
+      "confirm": "Confirm",
+      "tab": "Move",
+      "slot": "Position in lane",
+      "slotHint": "Optional: 1 = head of the lane.",
+      "slotShort": "position {slot}",
+      "driver": "Driver",
+      "useGps": "Save the phone's location (GPS)",
+      "gpsFailed": "Couldn't get the location; the move was saved without GPS.",
+      "gpsSaved": "with GPS",
+      "current": "current lane",
+      "duplicate": "Heads up: this position is also recorded for {vins}. Check in the yard.",
+      "notMovable": "This vehicle isn't in the yard (loaded, delivered or cancelled)."
     },
     "hold": {
       "type": "Type",
@@ -7054,7 +7072,14 @@
       "held": "{type} hold applied.",
       "released": "{type} hold released.",
       "laneSaved": "Lane {lane} saved.",
-      "unitAdded": "{code} added."
+      "unitAdded": "{code} added.",
+      "keyStored": "Key stored in {place}.",
+      "keysHanded": "{n, plural, =1 {# key handed over} other {# keys handed over}} · receipt {number}.",
+      "keyMissing": "Key marked as missing.",
+      "boxAdded": "Key cabinet {code} created.",
+      "boxSaved": "Key cabinet {code} saved.",
+      "troubleAdded": "Trouble recorded: {kind}.",
+      "troubleResolved": "Trouble resolved: {kind}."
     },
     "yard": {
       "add": "New park, zone, block or lane",
@@ -7093,7 +7118,30 @@
       "row": "Row",
       "col": "Column",
       "create": "Add",
-      "laneHint": "Enter the capacity in CEU, the length in metres or both. Each vehicle takes its own length plus {gap} m of bumper gap."
+      "laneHint": "Enter the capacity in CEU, the length in metres or both. Each vehicle takes its own length plus {gap} m of bumper gap.",
+      "searchPlaceholder": "VIN, last digits, PIN or plate",
+      "where": "Area",
+      "everywhere": "Whole yard",
+      "allPods": "All",
+      "clear": "Clear",
+      "flagsLabel": "Yard status",
+      "flags": {
+        "allocated": "Allocated",
+        "no_position": "Arrived, no position",
+        "duplicate": "Double-claimed",
+        "trouble": "With trouble",
+        "ready": "Ready to load"
+      },
+      "situation": "Status",
+      "dupWith": "Same position as {vins}",
+      "map": "Show on map",
+      "searchEmpty": "No vehicles match these filters.",
+      "page": "Page {page} of {pages}",
+      "laneTroubles": "{n, plural, =1 {# trouble} other {# troubles}}",
+      "laneDuplicates": "{n, plural, =1 {# double-claimed} other {# double-claimed}}",
+      "errors": {
+        "gps": "Send latitude and longitude together."
+      }
     },
     "errors": {
       "notRoroFacility": "Choose a vehicle terminal.",
@@ -7314,7 +7362,8 @@
         "rate": "Vehicles/hour",
         "lastHour": "Last hour",
         "damages": "Ramp damages",
-        "pending": "Pending exceptions"
+        "pending": "Pending exceptions",
+        "troubles": "With trouble"
       },
       "byGang": "By gang",
       "byMake": "By make",
@@ -7484,6 +7533,140 @@
         "mafiLevel": "Level goes from 1 to 4.",
         "mafiLevelTaken": "This level is already taken by {vin}.",
         "lashingType": "Lashing only for MAFI, static cargo or High & Heavy."
+      }
+    },
+    "find": {
+      "placeholder": "VIN, last digits, PIN or plate",
+      "button": "Search",
+      "none": "No vehicle at the terminal matches \"{read}\".",
+      "pick": "More than one vehicle: pick one.",
+      "noPosition": "No position",
+      "other": "Another vehicle"
+    },
+    "keys": {
+      "where": "Key location",
+      "places": {
+        "all": "All",
+        "box": "In a cabinet",
+        "out": "Out (with someone)",
+        "unknown": "No location recorded",
+        "none": "No key"
+      },
+      "parties": {
+        "driver": "Terminal driver",
+        "workshop": "Workshop / technical area",
+        "carrier": "Car carrier (haulier)",
+        "vessel": "Vessel (crew)",
+        "other": "Other"
+      },
+      "withHolder": "With {holder} ({kind})",
+      "boxUse": "{used} of {slots} hooks",
+      "addBox": "New key cabinet",
+      "noBoxes": "No key cabinets yet.",
+      "slots": "Hooks",
+      "box": "Key cabinet",
+      "slot": "Hook",
+      "slotHint": "Blank: the next free one.",
+      "count": "Keys",
+      "fromParty": "Received from",
+      "fromPartyHint": "Optional: vessel, car carrier, driver…",
+      "returnFrom": "Return: the key is with {holder}.",
+      "store": "Store",
+      "return": "Return",
+      "moveKey": "Change hook",
+      "found": "Key found",
+      "storeTitle": "Store the key",
+      "handover": "Hand over",
+      "handoverN": "{n, plural, =1 {Hand over # key} other {Hand over # keys}}",
+      "handoverConfirm": "Hand over and issue receipt",
+      "carrierHint": "For a car carrier, only vehicles with no active hold.",
+      "partyKind": "Handed to",
+      "partyName": "Recipient name",
+      "partyDoc": "ID (CPF, CNPJ, licence)",
+      "plate": "Car carrier plate",
+      "notes": "Notes",
+      "missing": "Missing",
+      "missingHint": "The key leaves the cabinet and the vehicle gets a \"No key\" trouble until it turns up.",
+      "missingConfirm": "Mark as missing",
+      "search": "VIN, last digits or tag",
+      "select": "Select",
+      "selectVin": "Select {vin}",
+      "empty": "No keys match these filters.",
+      "receipts": "Handover receipts",
+      "noReceipts": "No receipts issued.",
+      "number": "Number",
+      "at": "Issued at",
+      "vehiclesN": "Vehicles",
+      "keysTotal": "Keys handed over",
+      "issuedBy": "Issued by",
+      "receiptPdf": "Receipt (PDF)",
+      "receiptTitle": "Key handover receipt",
+      "receiptReady": "Receipt {number}: {n, plural, =1 {# key handed} other {# keys handed}} to {party}.",
+      "from": "Taken from",
+      "deactivate": "Deactivate",
+      "activate": "Reactivate",
+      "errors": {
+        "noVehicles": "Pick at least one vehicle.",
+        "slotsInUse": "Hook {top} is in use: the cabinet can't get smaller.",
+        "boxNotEmpty": "There are still {n} keys in this cabinet.",
+        "boxInactive": "Key cabinet {box} is deactivated.",
+        "slotRange": "Hooks go from 1 to {max}.",
+        "slotTaken": "Hook {slot} already holds the key of {vin}.",
+        "boxFull": "Key cabinet {box} is full.",
+        "vehicleClosed": "{vin} has already left the terminal.",
+        "noKey": "{vin} has no key.",
+        "keyOut": "The key of {vin} is with {holder}: return it first.",
+        "held": "{vin} has an active hold: the car carrier can't take the key."
+      }
+    },
+    "keyEvents": {
+      "stored": "Key stored in {box}",
+      "received": "Key received from {from} and stored in {box}",
+      "returned": "Key returned by {from} and stored in {box}",
+      "moved": "Key moved to {box}",
+      "handed_over": "Key handed to {to} (receipt {receipt})",
+      "missing": "Key missing"
+    },
+    "troubleEvents": {
+      "opened": "Trouble: {kind} {text}",
+      "resolved": "Trouble resolved: {kind} {text}"
+    },
+    "trouble": {
+      "title": "Troubles",
+      "kinds": {
+        "wont_start": "Won't start",
+        "flat_tyre": "Flat tyre",
+        "no_key": "No key",
+        "damaged": "Damaged",
+        "other": "Other"
+      },
+      "statuses": {
+        "open": "Open",
+        "resolved": "Resolved",
+        "all": "All"
+      },
+      "status": "Status",
+      "kind": "Type",
+      "allKinds": "All types",
+      "notes": "Notes",
+      "add": "Record trouble",
+      "save": "Record",
+      "resolve": "Resolve",
+      "resolution": "What was done",
+      "reportedAt": "Recorded at",
+      "resolvedAt": "Resolved at",
+      "resolvedLine": "resolved {when}: {resolution}",
+      "open": "Open",
+      "openList": "Open trouble: {kinds}",
+      "none": "No troubles.",
+      "empty": "No troubles match these filters.",
+      "tallyWarn": "Open trouble: {kinds}",
+      "opHeading": "{n, plural, =1 {# vehicle with a trouble} other {# vehicles with troubles}}",
+      "reportHeading": "{n, plural, =1 {Operational trouble (#)} other {Operational troubles (#)}}",
+      "errors": {
+        "exists": "There's already an open trouble of this type.",
+        "notFound": "Trouble not found.",
+        "resolved": "This trouble is already resolved."
       }
     }
   }

@@ -2352,3 +2352,53 @@ BEGIN
      WHERE EXISTS (SELECT 1 FROM storage_units WHERE id = md5('ro-EXP-B1-02')::uuid)
     ON CONFLICT DO NOTHING;
 END $ramp$;
+
+-- Ro-Ro R3 (migração 033): claviculários, posição na faixa, GPS, ocorrências e uma chave fora (oficina)
+DO $yard$
+DECLARE t uuid := '11111111-1111-1111-1111-111111111111'; f uuid := 'f1111111-0000-0000-0000-000000000003';
+        b1 uuid := md5('ro-kb-1')::uuid; b2 uuid := md5('ro-kb-2')::uuid; rc uuid := md5('ro-kr-demo-1')::uuid;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM facilities WHERE id = f) OR EXISTS (SELECT 1 FROM roro_key_boxes WHERE facility_id = f) THEN RETURN; END IF;
+    INSERT INTO roro_key_boxes (id, tenant_id, facility_id, code, name, slots) VALUES
+     (b1, t, f, 'CLAV-1', 'Claviculário exportação · portaria 2', 120),
+     (b2, t, f, 'CLAV-2', 'Claviculário importação · garagem', 60),
+     (md5('ro-kb-3')::uuid, t, f, 'CLAV-3', 'Reserva', 40);
+    -- chaves no claviculário: exportação (gancho = número do carro) e importação
+    UPDATE cargo_vehicles v SET key_box_id = b1, key_slot = g.n, key_location = 'CLAV-1 · ' || g.n
+      FROM generate_series(1, 54) g(n) WHERE v.id = md5('ro-veh-exp-' || g.n)::uuid AND v.status = 'in_yard' AND v.key_box_id IS NULL;
+    UPDATE cargo_vehicles v SET key_box_id = b2, key_slot = g.n, key_location = 'CLAV-2 · ' || g.n
+      FROM generate_series(1, 40) g(n) WHERE v.id = md5('ro-veh-imp-' || g.n)::uuid AND v.status IN ('in_yard','discharged','held') AND v.key_box_id IS NULL
+       AND g.n NOT IN (3, 38);
+    -- posição na faixa (ordem de chegada) e GPS da alocação, perto do berço 37 em Santos
+    UPDATE cargo_vehicles v SET yard_slot = x.pos, yard_lat = -23.928 - x.pos * 0.00004 - (x.lane_n % 7) * 0.0002, yard_lng = -46.322 + (x.lane_n % 11) * 0.0003
+      FROM (SELECT c.id, row_number() OVER (PARTITION BY c.storage_unit_id ORDER BY c.arrived_at, c.vin)::int AS pos, dense_rank() OVER (ORDER BY c.storage_unit_id)::int AS lane_n
+              FROM cargo_vehicles c WHERE c.facility_id = f AND c.storage_unit_id IS NOT NULL AND c.status IN ('in_yard','held','discharged')) x
+     WHERE v.id = x.id;
+    -- célula disputada: dois registros na mesma posição da faixa EXP-A1-02
+    UPDATE cargo_vehicles SET yard_slot = 1 WHERE id = md5('ro-veh-exp-8')::uuid;
+    INSERT INTO vehicle_events (tenant_id, facility_id, vehicle_id, event_type, occurred_at, source, storage_unit_id, from_unit_id, data)
+    SELECT t, f, id, 'moved', now() - interval '2 hours', 'mobile', storage_unit_id, storage_unit_id, '{"slot":1,"fromSlot":2,"driver":"Pedro"}'::jsonb
+      FROM cargo_vehicles WHERE id = md5('ro-veh-exp-8')::uuid;
+    -- ocorrências
+    INSERT INTO vehicle_troubles (tenant_id, facility_id, vehicle_id, kind, notes, source, reported_at, resolved_at, resolution) VALUES
+     (t, f, md5('ro-veh-exp-10')::uuid, 'wont_start', 'Bateria descarregada; precisa de carga antes do embarque', 'mobile', now() - interval '5 hours', NULL, NULL),
+     (t, f, md5('ro-veh-exp-20')::uuid, 'flat_tyre', 'Pneu traseiro esquerdo', 'mobile', now() - interval '3 hours', NULL, NULL),
+     (t, f, md5('ro-veh-imp-5')::uuid, 'damaged', 'Para-choque dianteiro solto', 'web', now() - interval '2 days', NULL, NULL),
+     (t, f, md5('ro-veh-imp-12')::uuid, 'wont_start', 'Não ligava na descarga', 'mobile', now() - interval '3 days', now() - interval '2 days', 'Bateria recarregada na área técnica'),
+     (t, f, md5('ro-veh-imp-38')::uuid, 'no_key', 'Chave não veio com o veículo na descarga', 'mobile', now() - interval '3 days', NULL, NULL);
+    INSERT INTO vehicle_events (tenant_id, facility_id, vehicle_id, event_type, occurred_at, source, data)
+    SELECT t, f, vehicle_id, 'trouble', reported_at, source, jsonb_build_object('kind', kind, 'notes', notes) FROM vehicle_troubles WHERE facility_id = f;
+    INSERT INTO vehicle_events (tenant_id, facility_id, vehicle_id, event_type, occurred_at, source, data)
+    SELECT t, f, vehicle_id, 'trouble', resolved_at, 'web', jsonb_build_object('kind', kind, 'resolved', true, 'resolution', resolution) FROM vehicle_troubles WHERE facility_id = f AND resolved_at IS NOT NULL;
+    UPDATE cargo_vehicles SET key_location = NULL WHERE id = md5('ro-veh-imp-38')::uuid;
+    -- chave com a oficina (recibo de demonstração)
+    INSERT INTO roro_key_receipts (id, tenant_id, facility_id, number, party_kind, party_name, party_doc, notes, created_by, created_at)
+    VALUES (rc, t, f, 'CH-DEMO-0001', 'workshop', 'Auto Elétrica Porto', '12.345.678/0001-90', 'Revisão da central multimídia', 'eeeeeeee-0000-0000-0000-000000000030', now() - interval '6 hours');
+    INSERT INTO roro_key_receipt_items (receipt_id, tenant_id, vehicle_id, key_count, key_tag, from_place)
+    VALUES (rc, t, md5('ro-veh-imp-3')::uuid, 2, 'KT-I003', 'CLAV-2 · 3');
+    UPDATE cargo_vehicles SET key_holder = 'Auto Elétrica Porto', key_holder_kind = 'workshop', key_out_at = now() - interval '6 hours', key_location = 'Auto Elétrica Porto'
+     WHERE id = md5('ro-veh-imp-3')::uuid;
+    INSERT INTO vehicle_events (tenant_id, facility_id, vehicle_id, event_type, occurred_at, user_id, source, data)
+    VALUES (t, f, md5('ro-veh-imp-3')::uuid, 'key', now() - interval '6 hours', 'eeeeeeee-0000-0000-0000-000000000030', 'web',
+            '{"action":"handed_over","from":"CLAV-2 · 3","to":"Auto Elétrica Porto","kind":"workshop","receipt":"CH-DEMO-0001","count":2}'::jsonb);
+END $yard$;

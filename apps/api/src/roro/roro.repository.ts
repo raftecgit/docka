@@ -15,6 +15,7 @@ import {
   type RoroHold,
   type RoroLane,
   type RoroSummary,
+  type RoroTrouble,
   type RoroUnitType,
   type RoroVehicle,
   type RoroVehicleInput,
@@ -39,7 +40,7 @@ const TENANT = `NULLIF(current_setting('app.tenant_id', true), '')::uuid`;
 const USER = `NULLIF(current_setting('app.user_id', true), '')::uuid`;
 
 /** Veículos que ocupam a faixa. */
-const ON_LANE = `('in_yard','held','discharged')`;
+export const ON_LANE = `('in_yard','held','discharged')`;
 /** Comprimento usado na faixa quando o veículo não tem medida: padrão do tipo. */
 const LEN = `COALESCE(v.length_m, CASE v.unit_type ${Object.entries(UNIT_DEFAULTS)
   .map(([k, d]) => `WHEN '${k}' THEN ${d.lengthM}`)
@@ -48,9 +49,14 @@ const CEU = `COALESCE(v.ceu, CASE v.unit_type ${Object.entries(UNIT_DEFAULTS)
   .map(([k, d]) => `WHEN '${k}' THEN ${d.ceu}`)
   .join(' ')} END)`;
 /** Caminho da posição: Parque › Zona › Bloco › Faixa. */
-const PATH = (alias: string) => `(SELECT concat_ws(' › ', p3.code, p2.code, p1.code, ${alias}.code)
+export const PATH = (alias: string) => `(SELECT concat_ws(' › ', p3.code, p2.code, p1.code, ${alias}.code)
        FROM (SELECT 1) one LEFT JOIN storage_units p1 ON p1.id = ${alias}.parent_id LEFT JOIN storage_units p2 ON p2.id = p1.parent_id
        LEFT JOIN storage_units p3 ON p3.id = p2.parent_id)`;
+
+export const troubleOf = (t: any): RoroTrouble => ({
+  id: t.id, kind: t.kind, notes: t.notes, reportedAt: iso(t.reported_at)!, reportedBy: t.reported_name ?? null,
+  resolvedAt: iso(t.resolved_at), resolvedBy: t.resolved_name ?? null, resolution: t.resolution,
+});
 
 export interface ListQuery {
   facilityId: string;
@@ -137,13 +143,13 @@ export class RoroRepository {
     };
   }
 
-  private rowSelect = `v.id, v.vin, v.temp_id, v.brand, v.model, v.color, v.unit_type, ${CEU} AS ceu_eff, v.flow, v.status, v.pod_unlocode, v.bl_booking,
+  readonly rowSelect = `v.id, v.vin, v.temp_id, v.brand, v.model, v.color, v.unit_type, ${CEU} AS ceu_eff, v.flow, v.status, v.pod_unlocode, v.bl_booking,
         v.arrived_at, v.storage_unit_id, vs.name || COALESCE(' · ' || COALESCE(vv.voyage_in, vv.voyage_out), '') AS vessel,
         CASE WHEN su.id IS NOT NULL THEN ${PATH('su')} END AS position,
         ARRAY(SELECT h.hold_type FROM vehicle_holds h WHERE h.vehicle_id = v.id AND h.released_at IS NULL ORDER BY h.hold_type) AS holds`;
-  private rowJoins = `LEFT JOIN vessel_visits vv ON vv.id = v.vessel_visit_id LEFT JOIN vessels vs ON vs.id = vv.vessel_id
+  readonly rowJoins = `LEFT JOIN vessel_visits vv ON vv.id = v.vessel_visit_id LEFT JOIN vessels vs ON vs.id = vv.vessel_id
        LEFT JOIN storage_units su ON su.id = v.storage_unit_id`;
-  private row(r: any): RoroVehicleRow {
+  row(r: any): RoroVehicleRow {
     return {
       id: r.id, vin: r.vin, tempId: r.temp_id, make: r.brand, model: r.model, color: r.color, unitType: r.unit_type, ceu: Number(r.ceu_eff),
       flow: r.flow, status: r.status, vessel: r.vessel, pod: r.pod_unlocode, blBooking: r.bl_booking, position: r.position, holds: r.holds ?? [],
@@ -186,11 +192,12 @@ export class RoroRepository {
       await this.db.query(
         `SELECT ${this.rowSelect}, v.facility_id, v.wmi, v.plate, v.is_used, v.length_m, v.width_m, v.height_m, v.weight_t, v.vessel_visit_id,
                 v.pol_unlocode, v.via_unlocode, v.free_days, v.key_tag, v.key_location, v.key_count, v.no_key, v.cancelled_at, v.cancel_reason,
+                v.yard_slot, v.yard_lat, v.yard_lng, v.key_box_id, kb.code AS key_box_code, v.key_slot, v.key_holder, v.key_holder_kind, v.key_out_at,
                 v.consignee_company_id, COALESCE(cc.trade_name, cc.legal_name) AS consignee, v.shipper_company_id, COALESCE(sc.trade_name, sc.legal_name) AS shipper,
                 v.shipping_line_id, COALESCE(lc.trade_name, lc.legal_name) AS line
            FROM cargo_vehicles v ${this.rowJoins}
            LEFT JOIN companies cc ON cc.id = v.consignee_company_id LEFT JOIN companies sc ON sc.id = v.shipper_company_id
-           LEFT JOIN companies lc ON lc.id = v.shipping_line_id
+           LEFT JOIN companies lc ON lc.id = v.shipping_line_id LEFT JOIN roro_key_boxes kb ON kb.id = v.key_box_id
           WHERE v.id = $1`,
         [id],
       )
@@ -200,6 +207,12 @@ export class RoroRepository {
       `SELECT h.*, ua.name AS applied_name, ur.name AS released_name FROM vehicle_holds h
          LEFT JOIN users ua ON ua.id = h.applied_by LEFT JOIN users ur ON ur.id = h.released_by
         WHERE h.vehicle_id = $1 ORDER BY h.released_at IS NULL DESC, h.applied_at DESC`,
+      [id],
+    );
+    const troubles = await this.db.query(
+      `SELECT t.*, ur.name AS reported_name, us.name AS resolved_name FROM vehicle_troubles t
+         LEFT JOIN users ur ON ur.id = t.reported_by LEFT JOIN users us ON us.id = t.resolved_by
+        WHERE t.vehicle_id = $1 ORDER BY t.resolved_at IS NULL DESC, t.reported_at DESC`,
       [id],
     );
     const events = await this.db.query(
@@ -232,6 +245,14 @@ export class RoroRepository {
       keyCount: r.key_count,
       noKey: r.no_key,
       laneId: r.storage_unit_id,
+      yardSlot: r.yard_slot,
+      yardGps: r.yard_lat != null ? { lat: Number(r.yard_lat), lng: Number(r.yard_lng) } : null,
+      keyBox: r.key_box_id ? { id: r.key_box_id, code: r.key_box_code } : null,
+      keySlot: r.key_slot,
+      keyHolder: r.key_holder,
+      keyHolderKind: r.key_holder_kind,
+      keyOutAt: iso(r.key_out_at),
+      troubles: troubles.rows.map((t) => troubleOf(t)),
       cancelledAt: iso(r.cancelled_at),
       cancelReason: r.cancel_reason,
       checkDigitOk: r.temp_id ? null : isVinCheckDigitValid(r.vin),
@@ -368,10 +389,12 @@ export class RoroRepository {
     return { ceu: Number(r.ceu), len: Number(r.len), n: r.n };
   }
 
-  async move(id: string, laneId: string, notes: string | null) {
+  async move(id: string, laneId: string, notes: string | null, x: { slot?: number | null; driver?: string | null; lat?: number | null; lng?: number | null } = {}): Promise<string[]> {
     const v = await this.lock(id);
     if (!['expected', 'discharged', 'in_yard', 'held'].includes(v.status)) throw conflict('roro.errors.cannotMove');
-    if (v.storage_unit_id === laneId) throw invalid('laneId', 'roro.errors.sameLane');
+    const slot = x.slot ?? null;
+    // na mesma faixa só vale como troca de posição
+    if (v.storage_unit_id === laneId && (slot == null || slot === v.yard_slot)) throw invalid('laneId', 'roro.errors.sameLane');
     if (v.status === 'expected' && v.short_shipped_at && !v.late_receipt_at) throw conflict('roro.errors.shortShipped');
     const lane = (await this.db.query(`SELECT * FROM storage_units WHERE id = $1 AND facility_id = $2 AND unit_type = 'vehicle_lane' FOR UPDATE`, [laneId, v.facility_id])).rows[0];
     if (!lane) throw invalid('laneId', 'catalog.invalidRef');
@@ -390,11 +413,22 @@ export class RoroRepository {
     const first = v.status === 'expected';
     await this.db.query(
       `UPDATE cargo_vehicles SET storage_unit_id = $2, status = CASE WHEN status IN ('expected','discharged') THEN 'in_yard' ELSE status END,
-              arrived_at = COALESCE(arrived_at, now()) WHERE id = $1`,
-      [id, laneId],
+              arrived_at = COALESCE(arrived_at, now()), yard_slot = $3, yard_lat = $4, yard_lng = $5 WHERE id = $1`,
+      [id, laneId, slot, x.lat ?? null, x.lng ?? null],
     );
     if (first) await this.event(id, v.facility_id, 'received', { via: 'yard' });
-    await this.event(id, v.facility_id, v.storage_unit_id ? 'moved' : 'parked', notes ? { notes } : {}, laneId, v.storage_unit_id);
+    const data: Record<string, unknown> = {};
+    if (notes) data.notes = notes;
+    if (slot != null) data.slot = slot;
+    if (v.yard_slot != null) data.fromSlot = v.yard_slot;
+    if (x.driver) data.driver = x.driver;
+    if (x.lat != null) data.gps = { lat: x.lat, lng: x.lng };
+    await this.event(id, v.facility_id, v.storage_unit_id ? 'moved' : 'parked', data, laneId, v.storage_unit_id);
+    // célula disputada: outro registro na mesma posição da faixa (sinaliza, não impede: o pátio manda)
+    if (slot == null) return [];
+    return (
+      await this.db.query(`SELECT vin FROM cargo_vehicles WHERE storage_unit_id = $1 AND yard_slot = $2 AND id <> $3 AND status IN ${ON_LANE} ORDER BY vin`, [laneId, slot, id])
+    ).rows.map((r) => r.vin);
   }
 
   // ------------------------------------------------------------------ bloqueios
@@ -441,7 +475,10 @@ export class RoroRepository {
     );
     const gap = (await this.facility(facilityId)).bumperGapM;
     const use = await this.db.query(
-      `SELECT v.storage_unit_id AS id, sum(${CEU}) AS ceu, sum(${LEN}) AS len, count(*)::int AS n, array_agg(DISTINCT v.pod_unlocode) FILTER (WHERE v.pod_unlocode IS NOT NULL) AS pods
+      `SELECT v.storage_unit_id AS id, sum(${CEU}) AS ceu, sum(${LEN}) AS len, count(*)::int AS n, array_agg(DISTINCT v.pod_unlocode) FILTER (WHERE v.pod_unlocode IS NOT NULL) AS pods,
+                count(*) FILTER (WHERE EXISTS (SELECT 1 FROM vehicle_troubles t WHERE t.vehicle_id = v.id AND t.resolved_at IS NULL))::int AS troubles,
+                count(*) FILTER (WHERE v.yard_slot IS NOT NULL AND EXISTS (SELECT 1 FROM cargo_vehicles o WHERE o.storage_unit_id = v.storage_unit_id
+                                 AND o.yard_slot = v.yard_slot AND o.id <> v.id AND o.status IN ${ON_LANE}))::int AS dups
          FROM cargo_vehicles v WHERE v.facility_id = $1 AND v.status IN ${ON_LANE} AND v.storage_unit_id IS NOT NULL GROUP BY 1`,
       [facilityId],
     );
@@ -457,7 +494,7 @@ export class RoroRepository {
           lane: {
             id: r.id, code: r.code, name: r.name, path: '', rowLabel: r.row_label, colLabel: r.col_label, ceuCapacity: num(r.ceu_capacity), lengthM: num(r.lane_length_m),
             usedCeu: x ? Math.round(Number(x.ceu) * 10) / 10 : 0, usedM: x ? Math.round((Number(x.len) + x.n * gap) * 10) / 10 : 0, vehicles: x?.n ?? 0,
-            covered: r.covered, status: r.status, pods: x?.pods ?? [],
+            covered: r.covered, status: r.status, pods: x?.pods ?? [], troubles: x?.troubles ?? 0, duplicates: x?.dups ?? 0,
           },
         });
       } else

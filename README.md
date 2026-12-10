@@ -233,7 +233,36 @@ Operação de veículos por chassi (VIN), por fases. **R0 · Fundação** (migra
   - os dois navios têm 6 decks, porões H1–H3 e 144 faixas (a `3-H2-01` interditada);
   - um MAFI com plano de peação.
 
-- **Próximas fases:** R3 chaves e ocorrências, R4 vistoria e avarias, R5 painel de bloqueios, R6 gate da cegonha, R7 serviços EPC/VPC/BMSB e R8 rastreamento e faturamento. A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
+**R3 · Pátio, chaves e ocorrências** (migração `033_roro_patio_chaves.sql`; menu Ro-Ro › Pátio, Movimentação, Chaves e Ocorrências):
+
+- **Localizar no pátio** (topo da tela Pátio):
+  - busca por VIN, últimos dígitos, PIN ou placa, filtrando por parque, zona ou bloco e por POD;
+  - contagem por situação: *alocados*, *chegou sem posição*, *célula duplicada*, *com ocorrência* e *pronto para embarque* (exportação no pátio, com escala, sem bloqueio, sem ocorrência e sem posição disputada);
+  - cada linha mostra posição, ocorrências, bloqueios, onde está a chave e o link do GPS da última alocação.
+- **Mapa:** as faixas de cada bloco aparecem em filas × colunas (pelos rótulos R1…Rn e C1…Cn), com ocorrências e posições duplicadas destacadas.
+- **Movimentação (celular do operador de pátio):**
+  - lê o veículo (câmera, VIN, últimos dígitos, PIN ou placa), escolhe a faixa e, se quiser, a posição na faixa;
+  - grava o motorista e, com permissão do celular, a localização (GPS);
+  - cada movimentação é um evento novo no histórico, com a posição anterior;
+  - dois registros na mesma posição viram **célula duplicada**: o sistema avisa e destaca, mas não impede (o pátio real manda).
+- **Chaves:**
+  - claviculários com ganchos numerados (o supervisor cria e ajusta; não diminui abaixo do gancho ocupado nem desativa com chaves dentro);
+  - guardar (sem gancho informado, vai para o próximo livre), devolver, trocar de gancho, marcar como extraviada;
+  - entrega em lote (motorista, oficina, cegonha, navio ou outro) com **recibo em PDF** para assinatura. A cegonha só leva a chave de veículo sem bloqueio;
+  - cada passo vira evento no histórico do veículo; o recibo emitido não muda.
+- **Ocorrências:** não liga, pneu furado, sem chave, avariado e outros.
+  - Uma aberta de cada tipo por veículo; resolver exige dizer o que foi feito.
+  - Chave extraviada abre "sem chave" sozinha; guardar a chave fecha.
+  - Ficam separadas das exceções do manifesto. Aparecem na busca do pátio, no painel da operação de rampa, como aviso na conferência (sem bloquear) e no relatório de viagem do manifesto.
+- **Permissões:** `roro.keys` (custódia das chaves: conferente Ro-Ro, supervisores e admin). Movimentar e registrar ocorrência usam `roro.edit`; claviculários, `roro.yard`.
+- **Limites desta fase:** GPS só pelo navegador do celular (HTTPS); sem RFID, UWB ou leitores fixos de pátio; sem assinatura eletrônica no recibo (é impresso para assinar).
+- **Demonstração:**
+  - claviculários CLAV-1 (exportação), CLAV-2 (importação) e CLAV-3 (reserva);
+  - uma célula duplicada na faixa EXP-A1-02;
+  - ocorrências abertas (não liga, pneu furado, avariado, sem chave) e uma resolvida;
+  - a chave de um BYD está com a oficina (recibo `CH-DEMO-0001`).
+
+- **Próximas fases:** R4 vistoria e avarias, R5 painel de bloqueios, R6 gate da cegonha, R7 serviços EPC/VPC/BMSB e R8 rastreamento e faturamento. A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
 
 ### Armador, operador logístico e TRA (menu Consultas)
 

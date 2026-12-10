@@ -213,6 +213,7 @@ export default function TallyPanel({ opId, op, visit, onCounted }: { opId: strin
           )}
           {res.holds?.length ? <div>{t('ramp.holdsActive', { holds: res.holds.map((h) => t(`holdTypes.${h}`)).join(', ') })}</div> : null}
           {res.stowed && <div>{t('ramp.stowedAt', { lane: res.stowed })}</div>}
+          {res.troubles?.length ? <div className="roro-trouble-warn">{t('trouble.tallyWarn', { kinds: res.troubles.map((k) => t(`trouble.kinds.${k}`)).join(', ') })}</div> : null}
           {res.outcome === 'ambiguous' && (
             <div className="roro-tally__cands">
               {res.candidates?.map((c) => (

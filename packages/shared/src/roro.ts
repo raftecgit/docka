@@ -222,7 +222,19 @@ export type RoroVehicleUpdate = z.infer<typeof roroVehicleUpdateSchema>;
 export const VEHICLE_FIELDS_AFTER_ARRIVAL = ['plate', 'color', 'keyTag', 'keyLocation', 'keyCount', 'noKey', 'freeDays'] as const;
 
 export const cancelVehicleSchema = z.object({ reason: z.string().trim().min(3, 'validation.required').max(300, 'validation.tooLong') });
-export const moveVehicleSchema = z.object({ laneId: z.string().uuid('validation.required'), notes: optText(300) });
+/** Movimentação no pátio: posição na faixa, motorista e GPS do celular são opcionais e vão para o histórico. */
+export const moveVehicleSchema = z
+  .object({
+    laneId: z.string().uuid('validation.required'),
+    notes: optText(300),
+    slot: optInt(1, 999),
+    driver: optText(80),
+    lat: optNum(-90, 90),
+    lng: optNum(-180, 180),
+  })
+  .superRefine((v, ctx) => {
+    if ((v.lat == null) !== (v.lng == null)) ctx.addIssue({ code: 'custom', path: ['lat'], message: 'roro.yard.errors.gps' });
+  });
 export const holdApplySchema = z.object({
   holdType: z.enum(VEHICLE_HOLD_TYPES, { errorMap: () => ({ message: 'validation.required' }) }),
   reason: z.string().trim().min(3, 'validation.required').max(300, 'validation.tooLong'),
@@ -346,11 +358,30 @@ export interface RoroVehicle extends RoroVehicleRow {
   keyCount: number | null;
   noKey: boolean;
   laneId: string | null;
+  /** R3: posição na faixa, GPS da última alocação, chave e ocorrências. */
+  yardSlot: number | null;
+  yardGps: { lat: number; lng: number } | null;
+  keyBox: { id: string; code: string } | null;
+  keySlot: number | null;
+  keyHolder: string | null;
+  keyHolderKind: string | null;
+  keyOutAt: string | null;
+  troubles: RoroTrouble[];
   cancelledAt: string | null;
   cancelReason: string | null;
   checkDigitOk: boolean | null;
   holdList: RoroHold[];
   events: RoroEvent[];
+}
+export interface RoroTrouble {
+  id: string;
+  kind: 'wont_start' | 'flat_tyre' | 'no_key' | 'damaged' | 'other';
+  notes: string | null;
+  reportedAt: string;
+  reportedBy: string | null;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+  resolution: string | null;
 }
 export interface RoroLane {
   id: string;
@@ -367,6 +398,9 @@ export interface RoroLane {
   covered: boolean;
   status: string;
   pods: string[];
+  /** veículos com ocorrência aberta e posições disputadas por dois registros */
+  troubles: number;
+  duplicates: number;
 }
 export interface RoroYardNode {
   id: string;

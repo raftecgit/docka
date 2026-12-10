@@ -35,3 +35,4 @@ export * from './finance';
 export * from './roro';
 export * from './roro-manifest';
 export * from './roro-ramp';
+export * from './roro-yard';

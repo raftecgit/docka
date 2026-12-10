@@ -295,11 +295,12 @@ function OpView({ opId, visit, me, onBack, onToast, onDeck }: { opId: string; vi
                 ['lastHour', x.lastHour],
                 ['damages', x.damages],
                 ['pending', x.pendingExceptions],
+                ['troubles', x.troubles.length],
               ] as const
             ).map(([k, v]) => (
               <div key={k} className="card kpi">
                 <div className="muted small">{t(`ramp.kpi.${k}`)}</div>
-                <div className={`kpi__value${(k === 'pending' || k === 'damages') && v ? ' kpi__value--warn' : ''}`}>{v == null ? '—' : fmt.number(v)}</div>
+                <div className={`kpi__value${(k === 'pending' || k === 'damages' || k === 'troubles') && v ? ' kpi__value--warn' : ''}`}>{v == null ? '—' : fmt.number(v)}</div>
               </div>
             ))}
           </div>
@@ -348,6 +349,19 @@ function OpView({ opId, visit, me, onBack, onToast, onDeck }: { opId: string; vi
               ))}
             </div>
           </div>
+          {x.troubles.length > 0 && (
+            <div className="card pad roro-troubles-box">
+              <h3 className="ext-h3">{t('trouble.opHeading', { n: x.troubles.length })}</h3>
+              <ul className="roro-trouble-list">
+                {x.troubles.map((tb) => (
+                  <li key={`${tb.vehicleId}-${tb.kind}`}>
+                    <Vin vin={tb.vin} /> · <b>{t(`trouble.kinds.${tb.kind}`)}</b>
+                    {tb.notes ? <span className="muted"> · {tb.notes}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <Exceptions list={ex.data ?? []} opId={opId} open={!!open} sup={sup} operation={x.op.operation} onDone={(msg) => (onToast(msg), reload())} />
           <h3 className="section-title">{t('ramp.recent')}</h3>
           <div className="card table-wrap">
