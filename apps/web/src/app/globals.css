@@ -1881,3 +1881,12 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .roro-support { margin-bottom: 24px; }
 .roro-support .ext-filters h2 { margin: 0; }
 .roro-form { display: grid; gap: 12px; }
+
+/* Ro-Ro R8: apuração */
+.roro-closure { white-space: nowrap; }
+.roro-closure--closed { background: #e3eefc; color: #1d4f91; }
+.roro-closure--billed { background: #e3f4ea; color: #1f5f3a; }
+.roro-closure--cancelled { background: #fde7e5; color: #8a1c13; }
+.roro-docs { display: grid; gap: 6px; }
+.roro-docs__row { display: flex; gap: 8px; align-items: center; }
+.roro-docs__row > span { flex: 1; }

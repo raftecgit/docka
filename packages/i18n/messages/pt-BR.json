@@ -1683,7 +1683,8 @@
     "offline": "Sem conexão. As alterações serão enviadas quando o sinal voltar.",
     "sessionExpired": "Sua sessão expirou. Entre novamente.",
     "validation": "Revise os campos destacados.",
-    "notFound": "Registro não encontrado."
+    "notFound": "Registro não encontrado.",
+    "invalidToken": "Chave de acesso inválida, vencida ou revogada."
   },
   "companies": {
     "title": "Empresas",
@@ -2250,7 +2251,8 @@
       "services": "Ro-Ro: abrir e acompanhar ordens de serviço EPC/VPC, lavagem e BMSB",
       "execute": "Ro-Ro: executar as etapas das ordens de serviço",
       "phyto": "Ro-Ro: liberação fitossanitária do BMSB",
-      "assets": "Ro-Ro: inventário de apoio e habilitações da equipe"
+      "assets": "Ro-Ro: inventário de apoio e habilitações da equipe",
+      "billing": "Ro-Ro: apurar e fechar as quantidades para o faturamento"
     }
   },
   "facilities": {
@@ -6892,7 +6894,9 @@
       "carriers": "Cegonhas",
       "services": "Serviços",
       "bmsb": "BMSB",
-      "support": "Apoio e equipe"
+      "support": "Apoio e equipe",
+      "track": "Rastreamento",
+      "billing": "Apuração"
     },
     "hints": {
       "vehicles": "Cada veículo é controlado pelo VIN, com histórico completo do aviso à saída. Busque pelo VIN inteiro ou pelos últimos dígitos.",
@@ -6909,7 +6913,9 @@
       "carriers": "Cegonhas agendadas no SAV: confira cada VIN, colha a assinatura do motorista e imprima o Transit Pass.",
       "services": "Ordens de serviço EPC/VPC e lavagem por VIN, abertas pelo terminal em nome do cliente e executadas na sequência.",
       "bmsb": "Exportação para Austrália e Nova Zelândia: tratamento, liberação fitossanitária e prazo até o embarque.",
-      "support": "Boosters, ferramentas e consumíveis do pátio; habilitações da equipe com validade."
+      "support": "Boosters, ferramentas e consumíveis do pátio; habilitações da equipe com validade.",
+      "track": "Cada chassi do aviso à saída: situação, posição, bloqueios, vistoria, cegonha, serviços e apuração.",
+      "billing": "Quantidades por lote para o faturamento: handling, vehicle-days além dos free days e serviços executados. Tarifa e nota ficam no billing."
     },
     "search": "VIN, últimos dígitos, BL/booking ou placa",
     "new": "Novo veículo",
@@ -8400,6 +8406,118 @@
         "consumable": "Consumível não se retira nem devolve: registre a saída.",
         "noStock": "Saldo insuficiente: há {qty} {unit}.",
         "validBeforeIssue": "A validade não pode ser antes da emissão."
+      }
+    },
+    "track": {
+      "placeholder": "VIN (ou últimos dígitos), BL/booking ou escala",
+      "hint": "Inclui veículos que já saíram do terminal.",
+      "voyage": "Navio / rota",
+      "status": "Situação",
+      "inspection": "Vistoria / PDI",
+      "carrier": "Cegonha",
+      "services": "Serviços",
+      "billing": "Apuração",
+      "empty": "Nenhum veículo encontrado.",
+      "errors": {
+        "short": "Digite pelo menos 3 caracteres."
+      }
+    },
+    "billing": {
+      "docs": {
+        "summary": "RESUMO TERMINAL DE VEÍCULOS",
+        "chassis": "DESCRITIVO CHASSIS",
+        "extra": "DESCRITIVO CHASSIS EXTRAORDINÁRIO"
+      },
+      "kinds": {
+        "handling_discharge": "Handling de descarga",
+        "handling_load": "Handling de embarque",
+        "storage": "Vehicle-days excedentes (armazenagem)",
+        "service": "Serviço",
+        "pdi": "PDI aprovado"
+      },
+      "units": {
+        "unit": "unidade",
+        "day": "vehicle-day"
+      },
+      "item": "Item",
+      "qty": "Qtd.",
+      "unit": "Unidade",
+      "vehicleDays": "Vehicle-days no terminal (total)",
+      "short": {
+        "discharge": "Desc.",
+        "load": "Emb."
+      },
+      "arrived": "Chegada",
+      "departed": "Saída",
+      "days": "Dias",
+      "freeDays": "Free days",
+      "excess": "Excedente",
+      "period": "Período",
+      "reference": "Referência",
+      "closure": "Fechamento",
+      "statuses": {
+        "closed": "Fechado · aguarda o billing",
+        "billed": "Faturado",
+        "cancelled": "Cancelado"
+      },
+      "payer": "Sacado",
+      "asOf": "Apurado até",
+      "unitsLabel": "Chassis no fechamento",
+      "docNote": "Somente quantidades apuradas pelo terminal; tarifas, impostos e valores são aplicados pelo sistema de billing.",
+      "excessN": "{n, plural, =1 {# vehicle-day excedente} other {# vehicle-days excedentes}}",
+      "nothingPending": "nada a apurar",
+      "views": {
+        "lots": "Lotes a fechar",
+        "closures": "Fechamentos"
+      },
+      "search": "BL/booking, sacado, CNPJ ou nº",
+      "onlyPending": "Só com pendência",
+      "rule": "Vehicle-days em dias corridos, contando o dia da chegada e o da saída (ou a data da apuração). Veículo ainda no pátio pode ser apurado de novo depois: entra só o que passou.",
+      "vehicles": "Veículos",
+      "pending": "A fechar",
+      "noBl": "sem BL/booking",
+      "noPayer": "sem sacado",
+      "noPayerHint": "Informe o importador ou o exportador dos veículos antes de fechar.",
+      "vehiclesOf": "{n} ({yard} no pátio)",
+      "freeDaysN": "{n} free days",
+      "unitsPending": "{n, plural, =1 {# chassi com pendência} other {# chassis com pendência}}",
+      "emptyLots": "Nenhum lote com quantidades a fechar.",
+      "quantities": "Quantidades",
+      "unitsN": "{n} chassis",
+      "emptyClosures": "Nenhum fechamento.",
+      "toast": {
+        "closed": "Fechamento {number} criado.",
+        "billed": "Fechamento marcado como faturado.",
+        "cancelled": "Fechamento cancelado: as quantidades voltaram a ficar pendentes."
+      },
+      "asOfLine": "Pendências até {date}",
+      "stay": "Estadia",
+      "toClose": "Entra no fechamento",
+      "inYard": "no pátio",
+      "daysLine": "{days} d · {free} livres · {excess} excedentes",
+      "billedBefore": "{n} já fechados antes",
+      "confirmText": "{n, plural, =1 {Fechar # chassi até {date}? As quantidades vão para o billing e não entram de novo em outro fechamento.} other {Fechar # chassis até {date}? As quantidades vão para o billing e não entram de novo em outro fechamento.}}",
+      "confirmClose": "Confirmar o fechamento",
+      "close": "Fechar apuração até {date}",
+      "closedBy": "fechado por {name} em {date}",
+      "billedLine": "faturado {ref} em {date} ({via})",
+      "via": {
+        "api": "pela API",
+        "manual": "marcado na tela"
+      },
+      "fileWritten": "Arquivo entregue na pasta do billing em {date}.",
+      "fileMissing": "O arquivo não foi gravado na pasta do billing; ele continua disponível pela API.",
+      "markBilled": "Marcar como faturado",
+      "cancel": "Cancelar fechamento",
+      "billingRef": "Nº no billing (nota ou fatura)",
+      "cancelHint": "As quantidades voltam a ficar pendentes para um novo fechamento.",
+      "errors": {
+        "notFound": "Fechamento não encontrado.",
+        "lotNotFound": "Lote não encontrado.",
+        "nothing": "Nada a fechar neste lote até esta data.",
+        "billed": "Já faturado no billing ({ref}): não pode mudar.",
+        "cancelled": "Fechamento cancelado.",
+        "future": "A apuração vai no máximo até hoje."
       }
     }
   }

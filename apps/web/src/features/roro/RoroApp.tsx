@@ -21,6 +21,8 @@ import CarriersScreen from './CarriersScreen';
 import ServicesScreen from './ServicesScreen';
 import BmsbScreen from './BmsbScreen';
 import SupportScreen from './SupportScreen';
+import TrackScreen from './TrackScreen';
+import BillingScreen from './BillingScreen';
 
 const SLUGS = {
   vehicles: 'veiculos',
@@ -36,11 +38,13 @@ const SLUGS = {
   services: 'servicos',
   bmsb: 'bmsb',
   support: 'apoio',
+  track: 'rastreamento',
+  billing: 'apuracao',
   inspections: 'vistorias',
   cases: 'avarias',
 } as const;
 /** Abas que dependem de uma permissão além de roro.view. */
-const NEEDS: Partial<Record<keyof typeof SLUGS, string>> = { tally: 'roro.tally', move: 'roro.edit' };
+const NEEDS: Partial<Record<keyof typeof SLUGS, string>> = { tally: 'roro.tally', move: 'roro.edit', billing: 'roro.billing' };
 type Tab = keyof typeof SLUGS;
 export interface RoroMe {
   permissions: string[];
@@ -108,6 +112,8 @@ export default function RoroApp({ slug, me }: { slug: string | null; me: RoroMe 
         {facility && active === 'troubles' && <TroublesScreen key={facility.id} facility={facility} me={me} />}
         {facility && active === 'inspections' && <InspectionsScreen key={facility.id} facility={facility} me={me} />}
         {facility && active === 'cases' && <DamageCasesScreen key={facility.id} facility={facility} me={me} />}
+        {facility && active === 'track' && <TrackScreen key={facility.id} facility={facility} me={me} />}
+        {facility && active === 'billing' && <BillingScreen key={facility.id} facility={facility} me={me} />}
         {facility && active === 'services' && <ServicesScreen key={facility.id} facility={facility} me={me} />}
         {facility && active === 'bmsb' && <BmsbScreen key={facility.id} facility={facility} me={me} />}
         {facility && active === 'support' && <SupportScreen key={facility.id} facility={facility} me={me} />}

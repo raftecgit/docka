@@ -335,7 +335,24 @@ Operação de veículos por chassi (VIN), por fases. **R0 · Fundação** (migra
 - **Permissões:** `roro.services` (abrir, autorizar, cancelar, dispensar), `roro.execute` (executar etapas, retirar e devolver booster), `roro.phyto` (liberação fitossanitária), `roro.assets` (inventário e habilitações). Perfis novos: "Operador de pátio / VPC" e "Fiscal fitossanitário".
 - **Dados de demonstração:** `vpc@docka.dev` (operador de pátio / VPC) e `fitossanitario@docka.dev` (fiscal); seis exportações para Melbourne e Auckland com o BMSB em situações diferentes (prazos refeitos a cada carga do seed), duas ordens EPC, duas lavagens (uma esperando o cliente), inventário com item abaixo do mínimo e habilitações vencida e vencendo.
 
-- **Próximas fases:** R8 rastreamento e faturamento. A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
+**R8 · Rastreamento e apuração para o faturamento** (migração `037_roro_faturamento.sql`; menu Ro-Ro › Rastreamento e Apuração):
+
+- **Track VIN:** busca por VIN (ou os últimos dígitos), BL/booking ou escala, inclusive veículos que já saíram. Mostra navio e rota, situação e posição, bloqueios, a última vistoria/PDI, a cegonha, os serviços e em que fechamento o chassi entrou; abre a ficha com a linha do tempo. Por enquanto só para a equipe interna (o portal externo segue congelado).
+- **Apuração por lote** (fluxo + BL/booking + escala + sacado, que é o importador na importação e o exportador na exportação). O Docka apura só quantidades: handling de descarga e de embarque (pelos eventos), vehicle-days excedentes aos free days, serviços executados (cada etapa EPC/VPC, lavagem, BMSB) e PDI aprovado. Tarifa, impostos e a nota ficam no billing.
+- **Vehicle-days:** dias corridos, contando o dia da chegada e o da saída (ou a data da apuração). O excedente começa no dia seguinte ao último free day. Veículo ainda no pátio pode ser apurado de novo depois: entra só o que passou desde o último fechamento.
+- **Fechamento:** grava cada quantidade ligada ao chassi e à origem; o mesmo handling, serviço ou PDI não entra em dois fechamentos. Cancelar (antes de faturado) devolve as quantidades. Documentos com os nomes do Fatura Fácil: RESUMO TERMINAL DE VEÍCULOS, DESCRITIVO CHASSIS e DESCRITIVO CHASSIS EXTRAORDINÁRIO, em PDF e planilha.
+- **Entrega ao billing:**
+  - **Arquivo:** cada fechamento grava `<numero>.json` em `<EDI_DIR>/<cliente>/billing/saida` (ao lado da pasta de entrada que o billing já usa).
+  - **API:** `GET /api/billing-api/roro/closures` (fechamentos prontos; `?status=all` e `?since=` opcionais), `GET /api/billing-api/roro/closures/<id>` e `POST /api/billing-api/roro/closures/<id>/ack` com `{"billingRef": "NF-…"}`. Repetir a mesma confirmação não muda nada; fechamento faturado não pode ser cancelado.
+  - **Chave de acesso** (cabeçalho `Authorization: Bearer <chave>`), criada no servidor e mostrada uma única vez; o banco guarda só o hash:
+    ```
+    docker compose -f deploy/docker-compose.yml run --rm setup node deploy/token-billing.mjs criar "Billing" --cliente "<nome do cliente>" --dias 365
+    docker compose -f deploy/docker-compose.yml run --rm setup node deploy/token-billing.mjs listar
+    docker compose -f deploy/docker-compose.yml run --rm setup node deploy/token-billing.mjs revogar <id>
+    ```
+  - A equipe também pode marcar o fechamento como faturado na tela, com o número da nota.
+- **Permissão:** `roro.billing` (administrador, supervisor e supervisor Ro-Ro).
+- **Dados de demonstração:** lote GRME117-BL7, com 6 BYD descarregados há 16 dias e 10 free days; 3 já retirados (as datas são refeitas a cada carga do seed enquanto o lote não for fechado). A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
 
 ### Armador, operador logístico e TRA (menu Consultas)
 

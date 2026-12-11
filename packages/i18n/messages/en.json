@@ -1683,7 +1683,8 @@
     "offline": "You're offline. Changes will be sent when you're back online.",
     "sessionExpired": "Your session expired. Please sign in again.",
     "validation": "Please check the highlighted fields.",
-    "notFound": "Record not found."
+    "notFound": "Record not found.",
+    "invalidToken": "Invalid, expired or revoked access key."
   },
   "companies": {
     "title": "Companies",
@@ -2250,7 +2251,8 @@
       "services": "Ro-Ro: open and follow EPC/VPC, wash and BMSB service orders",
       "execute": "Ro-Ro: carry out service order steps",
       "phyto": "Ro-Ro: BMSB phytosanitary clearance",
-      "assets": "Ro-Ro: support inventory and crew certifications"
+      "assets": "Ro-Ro: support inventory and crew certifications",
+      "billing": "Ro-Ro: compute and close billing quantities"
     }
   },
   "facilities": {
@@ -6892,7 +6894,9 @@
       "carriers": "Car carriers",
       "services": "Services",
       "bmsb": "BMSB",
-      "support": "Support and crew"
+      "support": "Support and crew",
+      "track": "Track VIN",
+      "billing": "Billing quantities"
     },
     "hints": {
       "vehicles": "Each vehicle is tracked by its VIN, with the full history from advice to departure. Search by the full VIN or its last digits.",
@@ -6909,7 +6913,9 @@
       "carriers": "Car carriers booked in the SAV: check each VIN, take the driver's signature and print the Transit Pass.",
       "services": "EPC/VPC and wash service orders per VIN, opened by the terminal on the customer's behalf and carried out in sequence.",
       "bmsb": "Exports to Australia and New Zealand: treatment, phytosanitary clearance and the deadline to loading.",
-      "support": "Yard boosters, tools and consumables; crew certifications with expiry."
+      "support": "Yard boosters, tools and consumables; crew certifications with expiry.",
+      "track": "Each chassis from advice to departure: status, position, holds, inspection, car carrier, services and billing.",
+      "billing": "Quantities per lot for billing: handling, vehicle-days beyond free days and services performed. Rates and invoices stay in the billing system."
     },
     "search": "VIN, last digits, BL/booking or plate",
     "new": "New vehicle",
@@ -8400,6 +8406,118 @@
         "consumable": "Consumables aren't checked out: record a stock out.",
         "noStock": "Not enough stock: {qty} {unit} left.",
         "validBeforeIssue": "Expiry can't be before the issue date."
+      }
+    },
+    "track": {
+      "placeholder": "VIN (or last digits), BL/booking or visit",
+      "hint": "Includes vehicles that have left the terminal.",
+      "voyage": "Vessel / route",
+      "status": "Status",
+      "inspection": "Survey / PDI",
+      "carrier": "Car carrier",
+      "services": "Services",
+      "billing": "Billing",
+      "empty": "No vehicle found.",
+      "errors": {
+        "short": "Type at least 3 characters."
+      }
+    },
+    "billing": {
+      "docs": {
+        "summary": "VEHICLE TERMINAL SUMMARY",
+        "chassis": "CHASSIS DETAIL",
+        "extra": "EXTRAORDINARY CHASSIS DETAIL"
+      },
+      "kinds": {
+        "handling_discharge": "Discharge handling",
+        "handling_load": "Loading handling",
+        "storage": "Excess vehicle-days (storage)",
+        "service": "Service",
+        "pdi": "Approved PDI"
+      },
+      "units": {
+        "unit": "unit",
+        "day": "vehicle-day"
+      },
+      "item": "Item",
+      "qty": "Qty",
+      "unit": "Unit",
+      "vehicleDays": "Vehicle-days at the terminal (total)",
+      "short": {
+        "discharge": "Disch.",
+        "load": "Load"
+      },
+      "arrived": "Arrived",
+      "departed": "Left",
+      "days": "Days",
+      "freeDays": "Free days",
+      "excess": "Excess",
+      "period": "Period",
+      "reference": "Reference",
+      "closure": "Closure",
+      "statuses": {
+        "closed": "Closed · awaiting billing",
+        "billed": "Billed",
+        "cancelled": "Cancelled"
+      },
+      "payer": "Payer",
+      "asOf": "Computed up to",
+      "unitsLabel": "Chassis in the closure",
+      "docNote": "Quantities computed by the terminal only; rates, taxes and amounts are applied by the billing system.",
+      "excessN": "{n, plural, =1 {# excess vehicle-day} other {# excess vehicle-days}}",
+      "nothingPending": "nothing to bill",
+      "views": {
+        "lots": "Lots to close",
+        "closures": "Closures"
+      },
+      "search": "BL/booking, payer, tax ID or no.",
+      "onlyPending": "Pending only",
+      "rule": "Vehicle-days in calendar days, counting the arrival day and the departure day (or the computation date). A vehicle still in the yard can be closed again later: only the new days go in.",
+      "vehicles": "Vehicles",
+      "pending": "To close",
+      "noBl": "no BL/booking",
+      "noPayer": "no payer",
+      "noPayerHint": "Set the vehicles' importer or exporter before closing.",
+      "vehiclesOf": "{n} ({yard} in the yard)",
+      "freeDaysN": "{n} free days",
+      "unitsPending": "{n, plural, =1 {# chassis pending} other {# chassis pending}}",
+      "emptyLots": "No lots with quantities to close.",
+      "quantities": "Quantities",
+      "unitsN": "{n} chassis",
+      "emptyClosures": "No closures.",
+      "toast": {
+        "closed": "Closure {number} created.",
+        "billed": "Closure marked as billed.",
+        "cancelled": "Closure cancelled: the quantities are pending again."
+      },
+      "asOfLine": "Pending up to {date}",
+      "stay": "Stay",
+      "toClose": "Goes into the closure",
+      "inYard": "in the yard",
+      "daysLine": "{days} d · {free} free · {excess} excess",
+      "billedBefore": "{n} already closed before",
+      "confirmText": "{n, plural, =1 {Close # chassis up to {date}? The quantities go to billing and won't go into another closure.} other {Close # chassis up to {date}? The quantities go to billing and won't go into another closure.}}",
+      "confirmClose": "Confirm the closure",
+      "close": "Close quantities up to {date}",
+      "closedBy": "closed by {name} on {date}",
+      "billedLine": "billed {ref} on {date} ({via})",
+      "via": {
+        "api": "via API",
+        "manual": "marked on screen"
+      },
+      "fileWritten": "File delivered to the billing folder on {date}.",
+      "fileMissing": "The file wasn't written to the billing folder; it's still available through the API.",
+      "markBilled": "Mark as billed",
+      "cancel": "Cancel closure",
+      "billingRef": "Billing reference (invoice no.)",
+      "cancelHint": "The quantities become pending again for a new closure.",
+      "errors": {
+        "notFound": "Closure not found.",
+        "lotNotFound": "Lot not found.",
+        "nothing": "Nothing to close in this lot up to this date.",
+        "billed": "Already billed ({ref}): it can't change.",
+        "cancelled": "Closure cancelled.",
+        "future": "Quantities can be computed up to today at most."
       }
     }
   }

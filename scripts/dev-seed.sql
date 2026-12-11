@@ -2638,3 +2638,41 @@ BEGIN
      (t, f, 'Rogério Nunes', NULL, NULL, 'fumigation', 'MAPA-FUM-118', current_date - 400, current_date + 330),
      (t, f, 'Lívia Castro', NULL, 'eeeeeeee-0000-0000-0000-000000000032', 'pdi_surveyor', 'PDI-AIAG-77', current_date - 150, current_date + 580);
 END $servicos$;
+
+-- Ro-Ro R8 (migração 037): um lote de importação antigo para a apuração de quantidades
+--   GRME117-BL7 (escala GRME117N): 6 BYD descarregados há 16 dias, 10 free days; 3 já retirados há 3 dias (o seed refaz as datas a cada carga)
+DO $faturamento$
+DECLARE t uuid := '11111111-1111-1111-1111-111111111111'; f uuid := 'f1111111-0000-0000-0000-000000000003'; base record; k int; vid uuid;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM facilities WHERE id = f) THEN RETURN; END IF;
+    SELECT vessel_visit_id, consignee_company_id, owner_company_id, shipping_line_id, storage_unit_id INTO base FROM cargo_vehicles WHERE id = md5('ro-veh-imp-1')::uuid;
+    IF base IS NULL THEN RETURN; END IF;
+    IF EXISTS (SELECT 1 FROM roro_charge_items i JOIN cargo_vehicles v ON v.id = i.vehicle_id WHERE v.bl_booking = 'GRME117-BL7' AND i.active) THEN RETURN; END IF;
+    -- escala anterior do GRAND MERIDIAN (o lote não pode entrar na escala atual, que a rampa confere)
+    INSERT INTO vessel_visits (id, tenant_id, facility_id, vessel_id, visit_ref, classification, shipping_line_id, voyage_in, voyage_out, phase, eta, etd, ata, atd)
+    SELECT '7e000000-0000-0000-0000-000000000303', t, f, vessel_id, 'GRME117N', 'deepsea', shipping_line_id, '117N', '117S', 'departed',
+           now() - interval '17 days', now() - interval '16 days', now() - interval '17 days', now() - interval '16 days'
+      FROM vessel_visits WHERE id = base.vessel_visit_id
+    ON CONFLICT (id) DO UPDATE SET eta = EXCLUDED.eta, etd = EXCLUDED.etd, ata = EXCLUDED.ata, atd = EXCLUDED.atd;
+    base.vessel_visit_id := '7e000000-0000-0000-0000-000000000303';
+    FOR k IN 1..6 LOOP
+        vid := md5('ro-veh-bill-' || k)::uuid;
+        INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, brand, model, color, unit_type, length_m, width_m, height_m, weight_t, ceu, flow,
+                                    vessel_visit_id, pol_unlocode, pod_unlocode, bl_booking, owner_company_id, consignee_company_id, shipping_line_id, free_days,
+                                    key_tag, key_count, storage_unit_id, status, customs_released, arrived_at, departed_at, created_at)
+        VALUES (vid, t, f, pg_temp.vin_fix('LGXCE4CB0SG' || lpad((700100 + k)::text, 6, '0')), 'BYD', 'Song Plus DM-i', (ARRAY['Branco','Cinza','Preto'])[1 + k % 3], 'car',
+                4.78, 1.89, 1.68, 1.9, round((4.78 * 1.89 / (4.125 * 1.55))::numeric, 2), 'import', base.vessel_visit_id, 'CNSHA', 'BRSSZ', 'GRME117-BL7',
+                base.owner_company_id, base.consignee_company_id, base.shipping_line_id, 10, 'KT-B7' || k, 2, CASE WHEN k > 3 THEN base.storage_unit_id END,
+                CASE WHEN k > 3 THEN 'in_yard' ELSE 'delivered' END, true, now() - interval '16 days', CASE WHEN k <= 3 THEN now() - interval '3 days' END, now() - interval '20 days')
+        ON CONFLICT (id) DO UPDATE SET arrived_at = EXCLUDED.arrived_at, departed_at = EXCLUDED.departed_at, status = EXCLUDED.status, storage_unit_id = EXCLUDED.storage_unit_id,
+                                       vessel_visit_id = EXCLUDED.vessel_visit_id;
+        IF NOT EXISTS (SELECT 1 FROM vehicle_events WHERE vehicle_id = vid AND event_type = 'discharged') THEN
+            INSERT INTO vehicle_events (tenant_id, facility_id, vehicle_id, event_type, occurred_at, source, data)
+            VALUES (t, f, vid, 'discharged', now() - interval '16 days', 'system', '{"note":"seed R8"}');
+            IF k <= 3 THEN
+                INSERT INTO vehicle_events (tenant_id, facility_id, vehicle_id, event_type, occurred_at, source, data)
+                VALUES (t, f, vid, 'delivered', now() - interval '3 days', 'gate', '{"note":"seed R8"}');
+            END IF;
+        END IF;
+    END LOOP;
+END $faturamento$;

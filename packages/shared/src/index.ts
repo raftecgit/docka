@@ -40,3 +40,4 @@ export * from './roro-survey';
 export * from './roro-holds';
 export * from './roro-gate';
 export * from './roro-services';
+export * from './roro-billing';
