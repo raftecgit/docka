@@ -75,7 +75,7 @@
     "myNotifications": "Notificaciones",
     "requests": "Solicitudes",
     "finance": "Finanzas",
-    "sav": "SAV",
+    "sav": "Agendamiento",
     "external": "Consultas",
     "roro": "Ro-Ro"
   },
@@ -678,7 +678,7 @@
         "pciMissing": "{unit}: sin solicitud de averbación PCI.",
         "pciOk": "{unit}: PCI averbada ({number}).",
         "pciPending": "{unit}: averbación PCI {number} esperando a la terminal. El turno queda pendiente.",
-        "noSteps": "Esta operación del SAV no exige pasos antes del turno."
+        "noSteps": "Esta operación no exige pasos antes del turno."
       },
       "roro": {
         "vinNotFound": "VIN {vin} no está registrado en esta terminal",
@@ -2207,11 +2207,11 @@
       "manage": "Finanzas: base del billing y tabla de almacenaje"
     },
     "sav": {
-      "registration": "SAV: registro electrónico del transportista",
-      "nf": "SAV: facturas de exportación y cabotaje",
-      "booking": "SAV: booking de carga suelta",
-      "averbacao": "SAV: solicitar averbación",
-      "release": "SAV: liberación documental (terminal)"
+      "registration": "Agendamiento: registro electrónico del transportista",
+      "nf": "Agendamiento: facturas de exportación y cabotaje",
+      "booking": "Agendamiento: booking de carga suelta",
+      "averbacao": "Agendamiento: solicitar averbación",
+      "release": "Agendamiento: liberación documental (terminal)"
     },
     "partner": {
       "portal": "Consultas del portal externo (importador, exportador, despachante, naviera, Aduana…)",
@@ -3555,7 +3555,7 @@
       "edi": "EDI",
       "api": "API",
       "manual": "Manual",
-      "portal": "Portal (SAV)"
+      "portal": "Portal (agendamiento)"
     },
     "state": {
       "complete": "Completo",
@@ -5770,7 +5770,7 @@
     }
   },
   "sav": {
-    "title": "SAV",
+    "title": "Agendamiento",
     "yes": "Sí",
     "screens": {
       "operations": "Las 26 operaciones",
@@ -5865,8 +5865,8 @@
       "wagonEmpty": "Vagón vacío"
     },
     "pick": {
-      "label": "Operación del SAV",
-      "none": "— sin operación del SAV —",
+      "label": "Operación de agendamiento",
+      "none": "— sin operación de agendamiento —",
       "key": "Clave",
       "before": "Antes de agendar",
       "nothing": "nada, solo el turno",
@@ -5900,7 +5900,7 @@
     "regStatus": {
       "pending": "No liberado para agendar",
       "released": "Liberado para agendar",
-      "scheduled": "SAV agendado",
+      "scheduled": "Agendado",
       "in_gate": "Camión entre gates",
       "done": "Concluido",
       "cancelled": "Cancelado"
@@ -6177,7 +6177,7 @@
       }
     },
     "errors": {
-      "wrongBase": "La operación del SAV no coincide con el tipo de operación elegido.",
+      "wrongBase": "La operación de agendamiento no coincide con el tipo de operación elegido.",
       "docType": "Tipo de documento no aceptado en esta operación.",
       "cfop": "El CFOP tiene 4 dígitos.",
       "twoContainers": "Máximo 2 contenedores por registro.",
@@ -6225,7 +6225,7 @@
       "cargo": "Monitoreo de carga",
       "brokerStock": "Stock del despachante",
       "trucks": "Monitoreo de camiones",
-      "appointments": "Citas (SAV)",
+      "appointments": "Citas",
       "discharge": "Informe de descarga",
       "containers": "Informe de contenedores",
       "performance": "Panel de desempeño",
@@ -6910,7 +6910,7 @@
       "inspections": "Checklist por fabricante y momento, daños en el formato área · tipo · gravedad con fotos, firmas e informe en PDF.",
       "cases": "Casos de daño: del registro en la inspección a la reparación, piezas y liberación del vehículo.",
       "holds": "Quién está bloqueado, por qué y desde cuándo. Aplique y libere en lote: cada bloqueo solo con el permiso de su tipo, todo en el historial del vehículo.",
-      "carriers": "Madrinas reservadas en el SAV: verifique cada VIN, recoja la firma del conductor e imprima el Transit Pass.",
+      "carriers": "Madrinas reservadas: verifique cada VIN, recoja la firma del conductor e imprima el Transit Pass.",
       "services": "Órdenes de servicio EPC/VPC y lavado por VIN, abiertas por la terminal en nombre del cliente y ejecutadas en secuencia.",
       "bmsb": "Exportación a Australia y Nueva Zelanda: tratamiento, liberación fitosanitaria y plazo hasta el embarque.",
       "support": "Boosters, herramientas y consumibles del patio; habilitaciones del equipo con vigencia.",

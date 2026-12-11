@@ -75,7 +75,7 @@
     "myNotifications": "Notifications",
     "requests": "Requests",
     "finance": "Billing",
-    "sav": "SAV",
+    "sav": "Scheduling",
     "external": "Queries",
     "roro": "Ro-Ro"
   },
@@ -678,7 +678,7 @@
         "pciMissing": "{unit}: no PCI endorsement request.",
         "pciOk": "{unit}: PCI endorsed ({number}).",
         "pciPending": "{unit}: PCI endorsement {number} awaiting the terminal. The appointment stays pending.",
-        "noSteps": "This SAV operation needs no steps before scheduling."
+        "noSteps": "This operation needs no steps before scheduling."
       },
       "roro": {
         "vinNotFound": "VIN {vin} isn't registered at this terminal",
@@ -2207,11 +2207,11 @@
       "manage": "Billing: billing base and storage tariff"
     },
     "sav": {
-      "registration": "SAV: carrier electronic registration",
-      "nf": "SAV: export and cabotage invoices",
-      "booking": "SAV: breakbulk booking",
-      "averbacao": "SAV: request endorsement",
-      "release": "SAV: document release (terminal)"
+      "registration": "Scheduling: carrier electronic registration",
+      "nf": "Scheduling: export and cabotage invoices",
+      "booking": "Scheduling: breakbulk booking",
+      "averbacao": "Scheduling: request endorsement",
+      "release": "Scheduling: document release (terminal)"
     },
     "partner": {
       "portal": "External portal queries (importer, exporter, broker, shipping line, Customs…)",
@@ -3555,7 +3555,7 @@
       "edi": "EDI",
       "api": "API",
       "manual": "Manual",
-      "portal": "Portal (SAV)"
+      "portal": "Portal (scheduling)"
     },
     "state": {
       "complete": "Complete",
@@ -5770,7 +5770,7 @@
     }
   },
   "sav": {
-    "title": "SAV",
+    "title": "Scheduling",
     "yes": "Yes",
     "screens": {
       "operations": "The 26 operations",
@@ -5865,8 +5865,8 @@
       "wagonEmpty": "Empty wagon"
     },
     "pick": {
-      "label": "SAV operation",
-      "none": "— no SAV operation —",
+      "label": "Scheduling operation",
+      "none": "— no scheduling operation —",
       "key": "Key",
       "before": "Before scheduling",
       "nothing": "nothing, just the appointment",
@@ -5900,7 +5900,7 @@
     "regStatus": {
       "pending": "Not released for scheduling",
       "released": "Released for scheduling",
-      "scheduled": "SAV scheduled",
+      "scheduled": "Scheduled",
       "in_gate": "Truck between gates",
       "done": "Done",
       "cancelled": "Cancelled"
@@ -6177,7 +6177,7 @@
       }
     },
     "errors": {
-      "wrongBase": "The SAV operation doesn't match the chosen operation type.",
+      "wrongBase": "The scheduling operation doesn't match the chosen operation type.",
       "docType": "Document type not accepted for this operation.",
       "cfop": "CFOP has 4 digits.",
       "twoContainers": "At most 2 containers per registration.",
@@ -6225,7 +6225,7 @@
       "cargo": "Cargo monitoring",
       "brokerStock": "Broker stock",
       "trucks": "Truck monitoring",
-      "appointments": "Appointments (SAV)",
+      "appointments": "Appointments",
       "discharge": "Discharge report",
       "containers": "Container report",
       "performance": "Performance panel",
@@ -6910,7 +6910,7 @@
       "inspections": "Checklist per manufacturer and moment, damages as area · type · severity with photos, signatures and a PDF report.",
       "cases": "Damage cases: from the inspection record to repair, parts and vehicle release.",
       "holds": "Who is held, why and since when. Apply and release in bulk: each hold only with its type's permission, all in the vehicle history.",
-      "carriers": "Car carriers booked in the SAV: check each VIN, take the driver's signature and print the Transit Pass.",
+      "carriers": "Booked car carriers: check each VIN, take the driver's signature and print the Transit Pass.",
       "services": "EPC/VPC and wash service orders per VIN, opened by the terminal on the customer's behalf and carried out in sequence.",
       "bmsb": "Exports to Australia and New Zealand: treatment, phytosanitary clearance and the deadline to loading.",
       "support": "Yard boosters, tools and consumables; crew certifications with expiry.",

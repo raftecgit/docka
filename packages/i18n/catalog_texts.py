@@ -1337,7 +1337,7 @@ B = {
 "vesselExport.source.edi":       ("EDI", "EDI", "EDI"),
 "vesselExport.source.api":       ("API", "API", "API"),
 "vesselExport.source.manual":    ("Manual", "Manual", "Manual"),
-"vesselExport.source.portal":    ("Portal (SAV)", "Portal (SAV)", "Portal (SAV)"),
+"vesselExport.source.portal":    ("Portal (agendamento)", "Portal (agendamiento)", "Portal (scheduling)"),
 "vesselExport.state.complete":   ("Completo", "Completo", "Complete"),
 "vesselExport.state.partial":    ("Parcial", "Parcial", "Partial"),
 "vesselExport.state.none":       ("Sem entrada", "Sin ingreso", "Nothing in"),
@@ -3401,7 +3401,7 @@ EXT = {
 "external.screens.cargo":      ("Monitoramento de carga", "Monitoreo de carga", "Cargo monitoring"),
 "external.screens.brokerStock":("Estoque do despachante", "Stock del despachante", "Broker stock"),
 "external.screens.trucks":     ("Monitoramento de carreta", "Monitoreo de camiones", "Truck monitoring"),
-"external.screens.appointments": ("Agendamentos (SAV)", "Citas (SAV)", "Appointments (SAV)"),
+"external.screens.appointments": ("Agendamentos", "Citas", "Appointments"),
 "external.screens.discharge":  ("Relatório de descarga", "Informe de descarga", "Discharge report"),
 "external.screens.containers": ("Relatório de contêiner", "Informe de contenedores", "Container report"),
 "external.screens.performance":("Painel de performance", "Panel de desempeño", "Performance panel"),
@@ -3722,8 +3722,8 @@ EXT = {
 
 # ---------------- SAV completo (fase 2) ----------------
 SAV = {
-"nav.sav":                 ("SAV", "SAV", "SAV"),
-"sav.title":               ("SAV", "SAV", "SAV"),
+"nav.sav":                 ("Agendamento", "Agendamiento", "Scheduling"),
+"sav.title":               ("Agendamento", "Agendamiento", "Scheduling"),
 "sav.yes":                 ("Sim", "Sí", "Yes"),
 "sav.screens.operations":  ("As 26 operações", "Las 26 operaciones", "The 26 operations"),
 "sav.screens.registrations": ("Registro eletrônico", "Registro electrónico", "Electronic registration"),
@@ -3804,8 +3804,8 @@ SAV = {
 "sav.route.truckEmpty":    ("Caminhão vazio", "Camión vacío", "Empty truck"),
 "sav.route.truckFull":     ("Caminhão cheio", "Camión lleno", "Loaded truck"),
 "sav.route.wagonEmpty":    ("Vagão vazio", "Vagón vacío", "Empty wagon"),
-"sav.pick.label":   ("Operação do SAV", "Operación del SAV", "SAV operation"),
-"sav.pick.none":    ("— sem operação do SAV —", "— sin operación del SAV —", "— no SAV operation —"),
+"sav.pick.label":   ("Operação de agendamento", "Operación de agendamiento", "Scheduling operation"),
+"sav.pick.none":    ("— sem operação de agendamento —", "— sin operación de agendamiento —", "— no scheduling operation —"),
 "sav.pick.key":     ("Chave", "Clave", "Key"),
 "sav.pick.before":  ("Antes de agendar", "Antes de agendar", "Before scheduling"),
 "sav.pick.nothing": ("nada, só o agendamento", "nada, solo el turno", "nothing, just the appointment"),
@@ -3833,7 +3833,7 @@ SAV = {
 "sav.flags.ag":   ("Agendamento", "Turno", "Appointment"),
 "sav.regStatus.pending":   ("Não liberado para agendamento", "No liberado para agendar", "Not released for scheduling"),
 "sav.regStatus.released":  ("Liberado para agendamento", "Liberado para agendar", "Released for scheduling"),
-"sav.regStatus.scheduled": ("SAV agendado", "SAV agendado", "SAV scheduled"),
+"sav.regStatus.scheduled": ("Agendado", "Agendado", "Scheduled"),
 "sav.regStatus.in_gate":   ("Caminhão entre gates", "Camión entre gates", "Truck between gates"),
 "sav.regStatus.done":      ("Concluído", "Concluido", "Done"),
 "sav.regStatus.cancelled": ("Cancelado", "Cancelado", "Cancelled"),
@@ -4092,10 +4092,10 @@ SAV = {
 "appointments.checks.sav.pciMissing":   ("{unit}: sem solicitação de averbação PCI.", "{unit}: sin solicitud de averbación PCI.", "{unit}: no PCI endorsement request."),
 "appointments.checks.sav.pciOk":        ("{unit}: PCI averbada ({number}).", "{unit}: PCI averbada ({number}).", "{unit}: PCI endorsed ({number})."),
 "appointments.checks.sav.pciPending":   ("{unit}: averbação PCI {number} aguardando o terminal. O agendamento fica pendente.", "{unit}: averbación PCI {number} esperando a la terminal. El turno queda pendiente.", "{unit}: PCI endorsement {number} awaiting the terminal. The appointment stays pending."),
-"appointments.checks.sav.noSteps":      ("Esta operação do SAV não pede passos antes do agendamento.", "Esta operación del SAV no exige pasos antes del turno.", "This SAV operation needs no steps before scheduling."),
+"appointments.checks.sav.noSteps":      ("Esta operação não pede passos antes do agendamento.", "Esta operación no exige pasos antes del turno.", "This operation needs no steps before scheduling."),
 
 # erros
-"sav.errors.wrongBase":    ("A operação do SAV não combina com o tipo de operação escolhido.", "La operación del SAV no coincide con el tipo de operación elegido.", "The SAV operation doesn't match the chosen operation type."),
+"sav.errors.wrongBase":    ("A operação de agendamento não combina com o tipo de operação escolhido.", "La operación de agendamiento no coincide con el tipo de operación elegido.", "The scheduling operation doesn't match the chosen operation type."),
 "sav.errors.docType":      ("Tipo de documento não aceito nesta operação.", "Tipo de documento no aceptado en esta operación.", "Document type not accepted for this operation."),
 "sav.errors.cfop":         ("CFOP tem 4 dígitos.", "El CFOP tiene 4 dígitos.", "CFOP has 4 digits."),
 "sav.errors.twoContainers":("No máximo 2 contêineres por registro.", "Máximo 2 contenedores por registro.", "At most 2 containers per registration."),
@@ -4127,11 +4127,11 @@ SAV = {
 # permissões
 "validation.invalid": ("Valor inválido.", "Valor inválido.", "Invalid value."),
 "validation.cnpj": ("CNPJ ou CPF inválido.", "CNPJ o CPF inválido.", "Invalid CNPJ or CPF."),
-"permissions.sav.registration": ("SAV: registro eletrônico da transportadora", "SAV: registro electrónico del transportista", "SAV: carrier electronic registration"),
-"permissions.sav.nf":           ("SAV: notas fiscais de exportação e cabotagem", "SAV: facturas de exportación y cabotaje", "SAV: export and cabotage invoices"),
-"permissions.sav.booking":      ("SAV: booking de carga solta", "SAV: booking de carga suelta", "SAV: breakbulk booking"),
-"permissions.sav.averbacao":    ("SAV: solicitar averbação", "SAV: solicitar averbación", "SAV: request endorsement"),
-"permissions.sav.release":      ("SAV: liberação documental (terminal)", "SAV: liberación documental (terminal)", "SAV: document release (terminal)"),
+"permissions.sav.registration": ("Agendamento: registro eletrônico da transportadora", "Agendamiento: registro electrónico del transportista", "Scheduling: carrier electronic registration"),
+"permissions.sav.nf":           ("Agendamento: notas fiscais de exportação e cabotagem", "Agendamiento: facturas de exportación y cabotaje", "Scheduling: export and cabotage invoices"),
+"permissions.sav.booking":      ("Agendamento: booking de carga solta", "Agendamiento: booking de carga suelta", "Scheduling: breakbulk booking"),
+"permissions.sav.averbacao":    ("Agendamento: solicitar averbação", "Agendamiento: solicitar averbación", "Scheduling: request endorsement"),
+"permissions.sav.release":      ("Agendamento: liberação documental (terminal)", "Agendamiento: liberación documental (terminal)", "Scheduling: document release (terminal)"),
 }
 
 
@@ -5957,7 +5957,7 @@ R6 = {
 "gate.checks.roro.ok": ("{n, plural, =1 {# veículo conferido e entregue} other {# veículos conferidos e entregues}}", "{n, plural, =1 {# vehículo verificado y entregado} other {# vehículos verificados y entregados}}", "{n, plural, =1 {# vehicle checked and handed over} other {# vehicles checked and handed over}}"),
 "permissions.roro.gate": ("Ro-Ro: mesa da cegonha (conferência e handover)", "Ro-Ro: mesa de la madrina (verificación y entrega)", "Ro-Ro: car-carrier desk (check and handover)"),
 "roro.tabs.carriers": ("Cegonhas", "Madrinas", "Car carriers"),
-"roro.hints.carriers": ("Cegonhas agendadas no SAV: confira cada VIN, colha a assinatura do motorista e imprima o Transit Pass.", "Madrinas reservadas en el SAV: verifique cada VIN, recoja la firma del conductor e imprima el Transit Pass.", "Car carriers booked in the SAV: check each VIN, take the driver's signature and print the Transit Pass."),
+"roro.hints.carriers": ("Cegonhas agendadas: confira cada VIN, colha a assinatura do motorista e imprima o Transit Pass.", "Madrinas reservadas: verifique cada VIN, recoja la firma del conductor e imprima el Transit Pass.", "Booked car carriers: check each VIN, take the driver's signature and print the Transit Pass."),
 "roro.events.on_carrier": ("Carregado na cegonha", "Cargado en la madrina", "Loaded on the car carrier"),
 "roro.carrierEvents.loaded": ("Carregado na cegonha {plate} · {ref}", "Cargado en la madrina {plate} · {ref}", "Loaded on car carrier {plate} · {ref}"),
 "roro.carrierEvents.delivered": ("Saiu do terminal na cegonha {plate} · {ref}", "Salió de la terminal en la madrina {plate} · {ref}", "Left the terminal on car carrier {plate} · {ref}"),

@@ -12,7 +12,7 @@ const NAV: { key: string; href: string | null; match?: string; perms: string[]; 
   { key: 'external', href: '/consultas', match: '/consultas', perms: ['partner.portal'] },
   { key: 'requests', href: '/solicitacoes', match: '/solicitacoes', perms: ['requests.create', 'requests.handle'] },
   { key: 'finance', href: '/financeiro', match: '/financeiro', perms: ['finance.portal', 'finance.manage'] },
-  { key: 'sav', href: '/sav', match: '/sav', perms: ['sav.registration', 'sav.nf', 'sav.booking', 'sav.averbacao', 'sav.release'] },
+  { key: 'sav', href: '/agendamento', match: '/agendamento/', perms: ['sav.registration', 'sav.nf', 'sav.booking', 'sav.averbacao', 'sav.release'] },
   { key: 'dashboard', href: '/painel', match: '/painel', perms: ['dashboard.view'] },
   { key: 'slots', href: '/janelas/gate', match: '/janelas', perms: ['slots.view', 'vessels.view'], alt: [{ perm: 'slots.view', href: '/janelas/gate' }, { perm: 'vessels.view', href: '/janelas/navios' }] },
   { key: 'vessels', href: '/navios', match: '/navios', perms: ['bookings.view'] },

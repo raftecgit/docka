@@ -39,7 +39,7 @@ export default function SavApp({ slug, me }: { slug: string | null; me: SavMe })
   const carrier = me.roleCode?.startsWith('carrier') ?? false;
 
   useEffect(() => {
-    if (!current) router.replace(`/sav/${(screens.find((s) => s.key !== 'operations') ?? screens[0]).slug}`);
+    if (!current) router.replace(`/agendamento/${(screens.find((s) => s.key !== 'operations') ?? screens[0]).slug}`);
   }, [current, screens, router]);
 
   return (
@@ -50,7 +50,7 @@ export default function SavApp({ slug, me }: { slug: string | null; me: SavMe })
           <ul>
             {screens.map((s) => (
               <li key={s.key}>
-                <Link href={`/sav/${s.slug}`} className={s.key === current?.key ? 'sidebar__link sidebar__link--current' : 'sidebar__link'} aria-current={s.key === current?.key ? 'page' : undefined}>
+                <Link href={`/agendamento/${s.slug}`} className={s.key === current?.key ? 'sidebar__link sidebar__link--current' : 'sidebar__link'} aria-current={s.key === current?.key ? 'page' : undefined}>
                   {t(`screens.${s.key}`)}
                 </Link>
               </li>
