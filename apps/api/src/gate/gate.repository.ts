@@ -13,6 +13,7 @@ import {
   type GateVisit,
 } from '@docka/shared';
 import { AppError } from '../common/errors';
+import { roroGateOut, roroGateOutChecks } from '../roro/carrier-gate';
 import { AppointmentsRepository } from '../appointments/appointments.repository';
 
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
@@ -296,6 +297,9 @@ export class GateRepository {
       destination = await this.destination(v, items);
     }
 
+    // terminal de veículos: a cegonha só sai com os VINs conferidos e o handover assinado
+    if (stage === 'out') await roroGateOutChecks(this.db, v as { facility_id: string; appointment_id: string; op_code: string }, add);
+
     if (stage === 'out' && v.op_direction !== 'in') {
       // carga bloqueada não sai
       const boxes = items.map((i) => i.containerNumber).filter((x): x is string => Boolean(x));
@@ -506,6 +510,7 @@ export class GateRepository {
       await this.appts.notify(visit.appointmentId, 'gate_in', { destino: visit.destination ?? '—' });
     } else {
       await this.db.query(`UPDATE truck_visits SET status = 'completed', gate_out_at = now(), gate_out_lane_id = $2 WHERE id = $1`, [visit.visitId, lane.id]);
+      await roroGateOut(this.db, v as { facility_id: string; appointment_id: string; op_code: string; reference: string; vehicle_plate: string | null });
       await this.db.query(`UPDATE appointments SET status = 'completed', completed_at = now() WHERE id = $1`, [visit.appointmentId]);
     }
     return eirs;

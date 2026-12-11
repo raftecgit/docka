@@ -52,6 +52,7 @@ import { RampController } from './roro/ramp.controller';
 import { YardController } from './roro/yard.controller';
 import { SurveyController } from './roro/survey.controller';
 import { HoldsController } from './roro/holds.controller';
+import { CarrierController } from './roro/carrier.controller';
 import { BillingImporter } from './finance/billing-import';
 import { DriverAuthService } from './driver/driver-auth.service';
 
@@ -65,7 +66,7 @@ class HealthController {
 }
 
 @Module({
-  controllers: [HealthController, AuthController, CompaniesController, DriversController, VehiclesController, LogsController, UsersController, RolesController, FacilitiesController, CatalogController, SecurityPolicyController, VisitsController, SlotsController, AppointmentsController, GateController, DashboardController, VesselExportController, BookingsController, IntegrationsController, WarehouseController, VehicleYardController, LiquidBulkController, DryBulkController, RailController, PortalController, PortalUsersController, ReportsController, NotificationsController, DriverController, LayoutController, NcmController, ExternalController, CustomsDocsController, SavDocsController, SavReleaseController, RequestsController, FinanceController, PartnerOpsController, ManifestController, RampController, YardController, SurveyController, HoldsController, RoroController],
+  controllers: [HealthController, AuthController, CompaniesController, DriversController, VehiclesController, LogsController, UsersController, RolesController, FacilitiesController, CatalogController, SecurityPolicyController, VisitsController, SlotsController, AppointmentsController, GateController, DashboardController, VesselExportController, BookingsController, IntegrationsController, WarehouseController, VehicleYardController, LiquidBulkController, DryBulkController, RailController, PortalController, PortalUsersController, ReportsController, NotificationsController, DriverController, LayoutController, NcmController, ExternalController, CustomsDocsController, SavDocsController, SavReleaseController, RequestsController, FinanceController, PartnerOpsController, ManifestController, RampController, YardController, SurveyController, HoldsController, CarrierController, RoroController],
   providers: [
     I18nService,
     TenantDb,

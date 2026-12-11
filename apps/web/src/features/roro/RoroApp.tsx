@@ -17,10 +17,12 @@ import TroublesScreen from './TroublesScreen';
 import InspectionsScreen from './InspectionsScreen';
 import DamageCasesScreen from './DamageCasesScreen';
 import HoldsScreen from './HoldsScreen';
+import CarriersScreen from './CarriersScreen';
 
 const SLUGS = {
   vehicles: 'veiculos',
   holds: 'bloqueios',
+  carriers: 'cegonhas',
   manifests: 'manifestos',
   ramp: 'navio-e-rampa',
   tally: 'conferencia',
@@ -100,6 +102,7 @@ export default function RoroApp({ slug, me }: { slug: string | null; me: RoroMe 
         {facility && active === 'troubles' && <TroublesScreen key={facility.id} facility={facility} me={me} />}
         {facility && active === 'inspections' && <InspectionsScreen key={facility.id} facility={facility} me={me} />}
         {facility && active === 'cases' && <DamageCasesScreen key={facility.id} facility={facility} me={me} />}
+        {facility && active === 'carriers' && <CarriersScreen key={facility.id} facility={facility} me={me} />}
         {facility && active === 'holds' && <HoldsScreen key={facility.id} facility={facility} me={me} />}
       </section>
     </div>

@@ -312,7 +312,16 @@ function eventText(e: RoroEvent, t: T): string {
     case 'key':
       if (x.action) return t(`keyEvents.${x.action}`, { box: `${x.box ?? ''} · ${x.slot ?? ''}`, from: String(x.from ?? '—'), to: String(x.to ?? '—'), receipt: String(x.receipt ?? '') });
       return t('events.key', { fields: Object.keys(x.changes ?? {}).map((k) => (t.has(`fields.${k}`) ? t(`fields.${k}`) : k)).join(', ') });
+    case 'on_carrier':
+      return t('carrierEvents.loaded', { ref: String(x.appointment ?? ''), plate: String(x.plate ?? '—') }) + (x.note ? ` · ${String(x.note)}` : '');
+    case 'delivered':
+      if (!x.appointment) return t('events.delivered');
+      return t('carrierEvents.delivered', { ref: String(x.appointment), plate: String(x.plate ?? '—') });
+    case 'received':
+      if (!x.appointment) return t('events.received');
+      return t('carrierEvents.received', { ref: String(x.appointment), plate: String(x.plate ?? '—') }) + (x.note ? ` · ${String(x.note)}` : '');
     case 'inspected':
+      if (!x.number && x.result) return t('carrierEvents.checked', { moment: t(`survey.moments.${x.moment}`), result: t(`carrier.results.${x.result}`), ref: String(x.appointment ?? '') });
       if (!x.number) return t('events.inspected');
       return t(`surveyEvents.${x.status ?? 'submitted'}`, { number: String(x.number), moment: t(`survey.moments.${x.moment}`), n: Number(x.damages ?? 0), notes: String(x.notes ?? '') });
     case 'repair':

@@ -1,4 +1,5 @@
 import { savChecks } from '../sav/sav-checks';
+import { roroCarrierChecks, roroGate } from '../roro/carrier-checks';
 import { HttpStatus } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import type { PoolClient } from 'pg';
@@ -43,7 +44,9 @@ const BASE = `
             FROM appointment_items i WHERE i.appointment_id = a.id) AS docs,
          (SELECT array_agg(DISTINCT h.hold_type) FROM appointment_items i
             JOIN cargo_holds h ON h.active AND h.facility_id = a.facility_id AND h.container_number = i.container_number
-           WHERE i.appointment_id = a.id) AS holds
+           WHERE i.appointment_id = a.id) AS holds,
+         ARRAY(SELECT cv.vin FROM carrier_load_items cl JOIN cargo_vehicles cv ON cv.id = cl.cargo_vehicle_id
+                WHERE cl.appointment_id = a.id ORDER BY cl.seq, cv.vin) AS roro_vins
     FROM appointments a
     JOIN time_slots s ON s.id = a.slot_id
     JOIN operation_types o ON o.id = s.operation_type_id
@@ -85,6 +88,8 @@ type Ctx = {
   itemVisits: (string | null)[];
   /** Registro eletrônico usado por item (operações do SAV que pedem). */
   registrations: (string | null)[];
+  /** Ro-Ro: os veículos da cegonha, na ordem da lista. */
+  roroVehicles: string[];
 };
 
 export class AppointmentsRepository {
@@ -181,6 +186,7 @@ export class AppointmentsRepository {
       carriers: carriers.rows,
       vessels: vessels.rows,
       ownCompanyId: scope,
+      roro: await roroGate(this.db, facilityId, null),
     };
   }
 
@@ -222,6 +228,11 @@ export class AppointmentsRepository {
     const op = opR.rows[0];
     const rule = unitRule(op.code, op.cargo_kind);
 
+    // Ro-Ro: a carga é a lista de VINs; a descrição do item sai dela
+    if (d.vins?.length && rule.itemKind === 'vehicle' && d.items[0] && !d.items[0].description) {
+      d.items[0].description = `${d.vins.length} ${d.vins.length === 1 ? 'veículo' : 'veículos'} Ro-Ro`;
+      d.items[0].packages = d.vins.length;
+    }
     // preenchimento da carga conforme o tipo de operação
     const fields: Record<string, string> = {};
     if (d.items.length > rule.maxItems) fields.items = 'appointments.errors.tooManyItems';
@@ -467,6 +478,8 @@ export class AppointmentsRepository {
     // SAV: chave da operação e passos anteriores (NF, booking, registro eletrônico, averbação)
     const sav = await savChecks(this.db, d, op.code, add, ignoreId);
     if (sav.pending) pending = true;
+    // Ro-Ro: cada VIN da cegonha no terminal, no fluxo certo, sem bloqueio e fora de outro agendamento
+    const roroVehicles = rule.itemKind === 'vehicle' ? await roroCarrierChecks(this.db, d.facilityId, op.code, d.vins ?? [], add, ignoreId) : [];
 
     const blocking = checks.some((c) => c.level === 'error');
     return {
@@ -475,6 +488,7 @@ export class AppointmentsRepository {
       slot,
       itemVisits,
       registrations: sav.registrations,
+      roroVehicles,
       result: {
         checks,
         blocking,
@@ -586,6 +600,7 @@ export class AppointmentsRepository {
       isPriority: r.is_priority,
       notes: r.notes,
       savOperation: r.sav_operation ?? null,
+      vins: r.roro_vins ?? [],
       items: items.map((i) => ({
         containerNumber: i.containerNumber, isoType: i.isoType, bookingNumber: i.bookingNumber, blNumber: i.blNumber,
         customsDocType: (i.customsDocType as any) ?? null, customsDocNumber: i.customsDocNumber, isReefer: i.isReefer, isDangerous: i.isDangerous,
@@ -630,6 +645,27 @@ export class AppointmentsRepository {
       createdByName: r.created_by_name,
       rescheduleCount: r.reschedule_count,
       canChange: opts.canChange && upcoming,
+      roro: await this.roro(id),
+    };
+  }
+
+  /** Ro-Ro: VINs da cegonha com a conferência do gate e o handover. */
+  private async roro(id: string): Promise<AppointmentDetail['roro']> {
+    const r = await this.db.query(
+      `SELECT v.id, v.vin, v.brand, v.model, v.color, v.status AS vstatus, c.status, c.gate_check, c.gate_note,
+              ARRAY(SELECT h.hold_type FROM vehicle_holds h WHERE h.vehicle_id = v.id AND h.released_at IS NULL ORDER BY 1) AS holds
+         FROM carrier_load_items c JOIN cargo_vehicles v ON v.id = c.cargo_vehicle_id WHERE c.appointment_id = $1 ORDER BY c.seq, v.vin`,
+      [id],
+    );
+    if (!r.rowCount) return null;
+    const h = (await this.db.query(`SELECT signer_name, done_at FROM roro_handovers WHERE appointment_id = $1`, [id])).rows[0];
+    return {
+      vehicles: r.rows.map((x) => ({
+        id: x.id, vin: x.vin, make: x.brand, model: x.model, color: x.color, vehicleStatus: x.vstatus, itemStatus: x.status, gateCheck: x.gate_check,
+        gateNote: x.gate_note, holds: x.holds,
+      })),
+      handoverAt: iso(h?.done_at),
+      handoverSigner: h?.signer_name ?? null,
     };
   }
 
@@ -661,6 +697,13 @@ export class AppointmentsRepository {
         [id, d.operationTypeId, ctx.result.rule.itemKind, it.containerNumber, it.isoType, it.bookingNumber, it.blNumber, it.customsDocType,
           it.customsDocNumber, it.isReefer, it.isDangerous, it.imoClass, it.unNumber, it.description, it.packages, it.grossWeightKg,
           ctx.itemVisits[i], ctx.result.lineId, it.sealNumber, it.vgmKg, ctx.registrations[i] ?? null],
+      );
+    }
+    // Ro-Ro: os VINs da cegonha (descarga = entrega de exportação; carga = retirada de importação)
+    for (const [i, vid] of ctx.roroVehicles.entries()) {
+      await this.db.query(
+        `INSERT INTO carrier_load_items (tenant_id, appointment_id, cargo_vehicle_id, direction, status, seq) VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, $1, $2, $3, 'pending', $4)`,
+        [id, vid, ctx.op.code === 'VEHICLE_OUT' ? 'load' : 'unload', i + 1],
       );
     }
     // o registro eletrônico usado fica "SAV agendado"

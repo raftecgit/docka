@@ -2459,3 +2459,66 @@ BEGIN
     VALUES (md5('ro-insp-pdi-1')::uuid, t, f, md5('ro-veh-exp-1')::uuid, 'VI-DEMO-0101', 'pdi', tpl, 'Checklist padrão', items,
             '{"exterior":"ok","glass":"ok","keys":2}'::jsonb, 'draft', u, now() - interval '20 minutes');
 END $survey$;
+
+-- Ro-Ro R6 (migração 035): gate do terminal de veículos, janelas de cegonha no SAV e duas cegonhas da Rodolog Sul
+--   cegonha@docka.dev: usuário da Rodolog Sul que agenda as cegonhas no STS03
+DO $cegonha$
+DECLARE t uuid := '11111111-1111-1111-1111-111111111111'; f uuid := 'f1111111-0000-0000-0000-000000000003';
+        rod uuid; drv uuid := 'd0000000-0000-0000-0000-000000000022'; cav uuid := 'e0000000-0000-0000-0000-000000000021';
+        s_out uuid; s_in uuid; a uuid; n int; day text;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM facilities WHERE id = f) THEN RETURN; END IF;
+    SELECT id INTO rod FROM companies WHERE tenant_id = t AND company_type = 'trucking' AND cnpj = '45120378000167';
+    INSERT INTO facility_areas (id, tenant_id, facility_id, code, name, area_type, lanes, status) VALUES
+     (md5('sts03-gate-in')::uuid,  t, f, 'GATE-V-IN',  'Gate de veículos · entrada', 'gate_in',  2, 'available'),
+     (md5('sts03-gate-out')::uuid, t, f, 'GATE-V-OUT', 'Gate de veículos · saída',   'gate_out', 2, 'available')
+    ON CONFLICT (id) DO NOTHING;
+    INSERT INTO slot_templates (id, tenant_id, facility_id, operation_type_id, weekdays, start_time, end_time, slot_minutes, capacity, priority_reserved, valid_from)
+    SELECT md5('sts03-slot-' || o.code)::uuid, t, f, o.id, '{0,1,2,3,4,5,6}', '06:00', '22:00', 60, 4, 0, current_date - 30
+      FROM operation_types o WHERE o.tenant_id = t AND o.code IN ('VEHICLE_IN', 'VEHICLE_OUT')
+    ON CONFLICT (id) DO NOTHING;
+    PERFORM sync_time_slots(f, current_date, current_date + 30);
+    -- a Rodolog Sul agenda as cegonhas no terminal de veículos com um usuário próprio (cegonha@docka.dev)
+    IF rod IS NULL THEN RETURN; END IF;
+    INSERT INTO users (id, tenant_id, company_id, user_type, name, email, status, locale, password_hash, password_changed_at)
+    VALUES ('eeeeeeee-0000-0000-0000-000000000040', t, rod, 'carrier', 'Marcos Lima (Rodolog Sul · cegonhas)', 'cegonha@docka.dev', 'active', 'pt-BR',
+            '$argon2id$v=19$m=65536,t=3,p=4$Tb66EHlwNwTp461NIFScWw$b4/UAfCIjur7+ZgHO+Q3PjVypGEANxM3VNArKP55YIQ', now())
+    ON CONFLICT (id) DO UPDATE SET company_id = EXCLUDED.company_id, status = 'active', failed_attempts = 0, locked_until = NULL;
+    INSERT INTO user_roles (user_id, role_id, facility_id)
+    SELECT 'eeeeeeee-0000-0000-0000-000000000040', r.id, f FROM roles r WHERE r.tenant_id IS NULL AND r.code = 'carrier_admin'
+       AND NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = 'eeeeeeee-0000-0000-0000-000000000040' AND ur.role_id = r.id);
+    -- três BYD desembaraçados (DI registrada) para a retirada
+    UPDATE cargo_vehicles SET customs_released = true, customs_doc_number = '26/0042' || lpad(g::text, 3, '0')
+      FROM generate_series(20, 22) g WHERE id = md5('ro-veh-imp-' || g)::uuid AND NOT customs_released;
+    UPDATE vehicle_holds h SET released_at = now() - interval '1 day', release_doc_type = 'DI', release_doc_number = '26/0042' || lpad(g::text, 3, '0'),
+           release_notes = 'Desembaraço registrado'
+      FROM generate_series(20, 22) g WHERE h.vehicle_id = md5('ro-veh-imp-' || g)::uuid AND h.hold_type = 'customs' AND h.released_at IS NULL;
+
+    -- cegonhas do dia (o seed roda todo dia: a de ontem que não veio vira no-show e entra uma nova)
+    UPDATE appointments SET status = 'no_show', no_show_at = now()
+     WHERE facility_id = f AND reference LIKE 'AG-RR%' AND status IN ('confirmed', 'requested') AND slot_id IN (SELECT id FROM time_slots WHERE upper(period) < now());
+    IF EXISTS (SELECT 1 FROM appointments x JOIN time_slots s ON s.id = x.slot_id WHERE x.facility_id = f AND x.reference LIKE 'AG-RR%' AND upper(s.period) >= now()) THEN RETURN; END IF;
+    day := to_char(now() AT TIME ZONE 'America/Sao_Paulo', 'MMDD');
+    SELECT s.id INTO s_out FROM time_slots s JOIN operation_types o ON o.id = s.operation_type_id
+     WHERE s.facility_id = f AND o.code = 'VEHICLE_OUT' AND lower(s.period) >= now() + interval '30 minutes' ORDER BY lower(s.period) LIMIT 1;
+    SELECT s.id INTO s_in FROM time_slots s JOIN operation_types o ON o.id = s.operation_type_id
+     WHERE s.facility_id = f AND o.code = 'VEHICLE_IN' AND lower(s.period) >= now() + interval '2 hours' ORDER BY lower(s.period) LIMIT 1;
+    IF s_out IS NULL OR s_in IS NULL OR rod IS NULL THEN RETURN; END IF;
+    -- retirada de importação: 3 BYD
+    a := md5('ro-cegonha-out-' || day)::uuid;
+    INSERT INTO appointments (id, tenant_id, facility_id, slot_id, reference, company_id, driver_id, vehicle_id, status, qr_token, qr_sent_at, created_via, created_by)
+    VALUES (a, t, f, s_out, 'AG-RR' || day || 'S', rod, drv, cav, 'confirmed', encode(digest('rr-out-' || day, 'sha256'), 'hex'), now(), 'operator', 'eeeeeeee-0000-0000-0000-000000000030');
+    INSERT INTO appointment_items (tenant_id, appointment_id, operation_type_id, item_kind, cargo_description, packages)
+    SELECT t, a, o.id, 'vehicle', '3 veículos Ro-Ro', 3 FROM operation_types o WHERE o.tenant_id = t AND o.code = 'VEHICLE_OUT';
+    INSERT INTO carrier_load_items (tenant_id, appointment_id, cargo_vehicle_id, direction, status, seq)
+    SELECT t, a, md5('ro-veh-imp-' || g)::uuid, 'load', 'pending', g - 19 FROM generate_series(20, 22) g;
+    -- entrega de exportação: 4 VW esperados
+    a := md5('ro-cegonha-in-' || day)::uuid;
+    INSERT INTO appointments (id, tenant_id, facility_id, slot_id, reference, company_id, driver_id, vehicle_id, status, qr_token, qr_sent_at, created_via, created_by)
+    VALUES (a, t, f, s_in, 'AG-RR' || day || 'E', rod, drv, cav, 'confirmed', encode(digest('rr-in-' || day, 'sha256'), 'hex'), now(), 'operator', 'eeeeeeee-0000-0000-0000-000000000030');
+    INSERT INTO appointment_items (tenant_id, appointment_id, operation_type_id, item_kind, cargo_description, packages)
+    SELECT t, a, o.id, 'vehicle', '4 veículos Ro-Ro', 4 FROM operation_types o WHERE o.tenant_id = t AND o.code = 'VEHICLE_IN';
+    INSERT INTO carrier_load_items (tenant_id, appointment_id, cargo_vehicle_id, direction, status, seq)
+    SELECT t, a, md5('ro-veh-exp-' || g)::uuid, 'unload', 'pending', g - 59
+      FROM generate_series(60, 63) g WHERE EXISTS (SELECT 1 FROM cargo_vehicles WHERE id = md5('ro-veh-exp-' || g)::uuid AND status = 'expected');
+END $cegonha$;

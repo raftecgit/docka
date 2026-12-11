@@ -264,6 +264,24 @@ export default function AppointmentPanel({
             </li>
           ))}
         </ul>
+        {a.roro && (
+          <>
+            <h4 className="appt-vins__title">
+              {t('detail.vins', { n: a.roro.vehicles.length })}
+              {a.roro.handoverAt && <span className="muted small"> · {t('detail.handover', { name: a.roro.handoverSigner ?? '', date: d(a.roro.handoverAt) })}</span>}
+            </h4>
+            <ul className="appt-items appt-vins">
+              {a.roro.vehicles.map((v) => (
+                <li key={v.id}>
+                  <span className="mono strong">{v.vin}</span>
+                  <span className="muted"> · {[v.make, v.model, v.color].filter(Boolean).join(' ')}</span>
+                  {v.holds.length > 0 && <span className="tag tag--prio"> {t('detail.vinHeld', { holds: v.holds.map((h) => tAll(`roro.holdTypes.${h}`)).join(', ') })}</span>}
+                  <div className="muted small">{t(`detail.vinStatus.${v.itemStatus}`)}{v.gateNote ? ` · ${v.gateNote}` : ''}</div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <section className="appt-panel__section">

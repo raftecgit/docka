@@ -105,7 +105,7 @@ export type RoroFlow = (typeof RORO_FLOWS)[number];
 
 export const VEHICLE_EVENT_TYPES = [
   'advised', 'updated', 'cancelled', 'received', 'discharged', 'parked', 'moved', 'inspected', 'held', 'released', 'delivered', 'loaded', 'trouble', 'key',
-  'short_shipped', 'late_receipt', 'repair',
+  'short_shipped', 'late_receipt', 'repair', 'on_carrier',
 ] as const;
 export type VehicleEventType = (typeof VEHICLE_EVENT_TYPES)[number];
 

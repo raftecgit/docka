@@ -79,6 +79,10 @@ export default function AppointmentForm({
   const op = options.operationTypes.find((o) => o.id === operationTypeId);
   const rule = useMemo(() => (op ? unitRule(op.code, op.cargoKind) : null), [op]);
   const askVessel = rule?.vessel === 'export' || rule?.vessel === 'empty_pickup';
+  // terminal de veículos: a cegonha leva a lista de VINs
+  const roroVins = Boolean(options.roro && rule?.itemKind === 'vehicle');
+  const [vinsText, setVinsText] = useState('');
+  const vins = roroVins ? vinsText.split(/[\s,;]+/).map((v) => v.trim().toUpperCase()).filter(Boolean) : [];
 
   // ao trocar de operação, a carga e a janela recomeçam
   useEffect(() => {
@@ -86,6 +90,7 @@ export default function AppointmentForm({
     setSlot(null);
     setVessel('');
     setFields({});
+    setVinsText('');
   }, [operationTypeId]);
 
   useEffect(() => {
@@ -111,10 +116,11 @@ export default function AppointmentForm({
     notes: notes || null,
     savOperation: savCode || null,
     items: items.map((it) => ({ ...it, customsDocType: it.customsDocType || (sav?.docTypes?.length === 1 ? sav.docTypes[0] : null) || null })),
+    vins,
   });
 
   // conferência ao vivo (com uma pequena espera depois de digitar)
-  const filled = Boolean(operationTypeId && companyId && items.some((it) => it.containerNumber || it.bookingNumber || it.description));
+  const filled = Boolean(operationTypeId && companyId && (vins.length || items.some((it) => it.containerNumber || it.bookingNumber || it.description)));
   const draftKey = JSON.stringify(draft());
   useEffect(() => {
     if (!filled) {
@@ -270,7 +276,23 @@ export default function AppointmentForm({
         {rule && (
           <section className="appt-form__section">
             <h3 className="section-title">{t('form.cargo')}</h3>
-            {items.map((it, i) => (
+            {roroVins && (
+              <label className="field field--wide appt-vins">
+                <span>
+                  {t('form.vins', { max: options.roro!.maxVins })}
+                  {req}
+                </span>
+                <textarea
+                  className={`${cls('vins')} mono`}
+                  rows={4}
+                  value={vinsText}
+                  placeholder={t('form.vinsPlaceholder')}
+                  onChange={(e) => setVinsText(e.target.value.toUpperCase())}
+                />
+                {err('vins') || <small className="muted">{t('form.vinsHint', { n: vins.length })}</small>}
+              </label>
+            )}
+            {!roroVins && items.map((it, i) => (
               <div key={i} className="form-grid form-grid--flush form-grid--3 appt-item">
                 {rule.container !== 'none' && (
                   <label className="field">

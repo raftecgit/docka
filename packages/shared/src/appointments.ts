@@ -124,6 +124,8 @@ export const appointmentDraftSchema = z.object({
   savOperation: z.string().regex(/^[DP]\d{2}$/).optional().nullable().or(z.literal('')).transform((v) => v || null),
   items: z.array(appointmentItemSchema).min(1, 'appointments.errors.noItems').max(4),
   notes: opt(500),
+  /** Ro-Ro (veículos num terminal de veículos): os VINs que a cegonha entrega ou retira. */
+  vins: z.array(z.string().trim().max(40)).max(40, 'appointments.errors.tooManyVins').default([]),
 });
 export type AppointmentDraft = z.infer<typeof appointmentDraftSchema>;
 export const appointmentCreateSchema = appointmentDraftSchema.extend({
@@ -259,6 +261,25 @@ export type AppointmentDetail = AppointmentListItem & {
   createdByName: string | null;
   rescheduleCount: number;
   canChange: boolean;
+  /** Ro-Ro: os VINs da cegonha, a conferência no gate e o handover. */
+  roro: AppointmentRoro | null;
+};
+export type AppointmentRoroVehicle = {
+  id: string;
+  vin: string;
+  make: string | null;
+  model: string | null;
+  color: string | null;
+  vehicleStatus: string;
+  itemStatus: 'pending' | 'done' | 'damaged' | 'refused';
+  gateCheck: 'ok' | 'damage' | null;
+  gateNote: string | null;
+  holds: string[];
+};
+export type AppointmentRoro = {
+  vehicles: AppointmentRoroVehicle[];
+  handoverAt: string | null;
+  handoverSigner: string | null;
 };
 
 export type ResourceOption = { id: string; label: string; status?: string | null; note?: string | null };
@@ -270,4 +291,6 @@ export type AppointmentFormOptions = {
   vessels: { id: string; label: string; phase: string }[];
   /** Preenchido quando o usuário é de uma transportadora (só agenda para ela). */
   ownCompanyId: string | null;
+  /** Terminal de veículos: as operações de veículos pedem a lista de VINs (até maxVins por cegonha). */
+  roro: { maxVins: number } | null;
 };

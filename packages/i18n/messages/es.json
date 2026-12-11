@@ -466,7 +466,16 @@
       "qr": "Código QR del conductor",
       "qrHint": "El conductor muestra este código en el gate. Vale solo para esta visita.",
       "cancelReason": "Cancelado: {reason}",
-      "pick": "Haga clic en un turno para ver los detalles."
+      "pick": "Haga clic en un turno para ver los detalles.",
+      "vins": "{n, plural, =1 {# vehículo en la madrina} other {# vehículos en la madrina}}",
+      "handover": "entrega firmada por {name} el {date}",
+      "vinHeld": "Bloqueado: {holds}",
+      "vinStatus": {
+        "pending": "Espera verificación en el gate",
+        "done": "Verificado",
+        "damaged": "Verificado con avería",
+        "refused": "Rechazado en el gate"
+      }
     },
     "via": {
       "web": "portal",
@@ -566,7 +575,10 @@
       "isoHint": "Dos contenedores solo si ambos son de 20' (tipo ISO que empieza con 2).",
       "isoFromYard": "en blanco = el del patio",
       "sealNumber": "Precinto de la naviera",
-      "vgmKg": "VGM declarado (kg)"
+      "vgmKg": "VGM declarado (kg)",
+      "vins": "VIN de la madrina (hasta {max})",
+      "vinsPlaceholder": "Un VIN por línea (o separados por coma)",
+      "vinsHint": "{n, plural, =0 {Ningún VIN informado} =1 {# VIN} other {# VIN}}"
     },
     "resourceStatus": {
       "pending": "identidad pendiente",
@@ -667,6 +679,17 @@
         "pciOk": "{unit}: PCI averbada ({number}).",
         "pciPending": "{unit}: averbación PCI {number} esperando a la terminal. El turno queda pendiente.",
         "noSteps": "Esta operación del SAV no exige pasos antes del turno."
+      },
+      "roro": {
+        "vinNotFound": "VIN {vin} no está registrado en esta terminal",
+        "vinAmbiguous": "{vin} coincide con más de un VIN: informe el VIN completo",
+        "vinNotImport": "{vin} no es de importación: no sale por retiro",
+        "vinNotExport": "{vin} no es de exportación: no entra por entrega",
+        "vinNotInYard": "{vin} no está en el patio ({status})",
+        "vinNotExpected": "{vin} ya fue recibido o no está avisado ({status})",
+        "vinHeld": "{vin} con bloqueo activo: {holds}",
+        "vinBooked": "{vin} ya está en el turno {ref}",
+        "vinsOk": "{n} de {total} VIN liberados para la madrina"
       }
     },
     "errors": {
@@ -681,7 +704,11 @@
       "sameContainer": "Contenedor repetido.",
       "noItems": "Informe la carga.",
       "notUpcoming": "Este turno ya no está activo.",
-      "noShowEarly": "Solo se puede marcar no-show después del fin de la ventana."
+      "noShowEarly": "Solo se puede marcar no-show después del fin de la ventana.",
+      "noVins": "Informe los VIN de la madrina.",
+      "tooManyVins": "Demasiados VIN para una madrina.",
+      "vinTwice": "VIN repetido en la lista.",
+      "vinsNotRoro": "La lista de VIN solo vale para operación de vehículos en una terminal de vehículos."
     }
   },
   "warehouse": {
@@ -2218,7 +2245,8 @@
       "keys": "Ro-Ro: custodia de las llaves",
       "inspect": "Ro-Ro: hacer inspecciones",
       "review": "Ro-Ro: aprobar inspecciones, plantillas y códigos",
-      "repair": "Ro-Ro: casos de daño"
+      "repair": "Ro-Ro: casos de daño",
+      "gate": "Ro-Ro: mesa de la madrina (verificación y entrega)"
     }
   },
   "facilities": {
@@ -3265,6 +3293,12 @@
         "toWeigh": "Pesar en la báscula (VGM declarado {vgm} kg)",
         "diverges": "Báscula {scale} kg × VGM {vgm} kg: diferencia de {diff} kg (más de {tol}%)",
         "ok": "Báscula {scale} kg coincide con el VGM {vgm} kg"
+      },
+      "roro": {
+        "pending": "{n, plural, =1 {# VIN aún sin verificar en la mesa de la madrina} other {# VIN aún sin verificar en la mesa de la madrina}}",
+        "noHandover": "Falta la entrega firmada por el conductor",
+        "held": "{vin} cargado con bloqueo activo: {holds}",
+        "ok": "{n, plural, =1 {# vehículo verificado y entregado} other {# vehículos verificados y entregados}}"
       }
     },
     "errors": {
@@ -6848,7 +6882,8 @@
       "troubles": "Incidencias",
       "inspections": "Inspecciones",
       "cases": "Daños",
-      "holds": "Bloqueos"
+      "holds": "Bloqueos",
+      "carriers": "Madrinas"
     },
     "hints": {
       "vehicles": "Cada vehículo se controla por el VIN, con historial completo del aviso a la salida. Busque por el VIN completo o por los últimos dígitos.",
@@ -6861,7 +6896,8 @@
       "troubles": "Vehículos que no se mueven normalmente: no arranca, pinchado, sin llave, dañado. Separadas de las excepciones del manifiesto.",
       "inspections": "Checklist por fabricante y momento, daños en el formato área · tipo · gravedad con fotos, firmas e informe en PDF.",
       "cases": "Casos de daño: del registro en la inspección a la reparación, piezas y liberación del vehículo.",
-      "holds": "Quién está bloqueado, por qué y desde cuándo. Aplique y libere en lote: cada bloqueo solo con el permiso de su tipo, todo en el historial del vehículo."
+      "holds": "Quién está bloqueado, por qué y desde cuándo. Aplique y libere en lote: cada bloqueo solo con el permiso de su tipo, todo en el historial del vehículo.",
+      "carriers": "Madrinas reservadas en el SAV: verifique cada VIN, recoja la firma del conductor e imprima el Transit Pass."
     },
     "search": "VIN, últimos dígitos, BL/booking o placa",
     "new": "Nuevo vehículo",
@@ -7070,7 +7106,8 @@
       "loaded": "Embarcado en el buque",
       "trouble": "Incidencia registrada",
       "short_shipped": "Short-shipped al cerrar el manifiesto",
-      "late_receipt": "Recepción tardía aceptada"
+      "late_receipt": "Recepción tardía aceptada",
+      "on_carrier": "Cargado en la madrina"
     },
     "toast": {
       "created": "{vin} avisado.",
@@ -7101,7 +7138,8 @@
       "codeSaved": "Código {code} guardado.",
       "caseOpened": "Caso {number} abierto.",
       "caseSaved": "Caso {number} guardado.",
-      "caseStatus": "Caso {number}: {status}."
+      "caseStatus": "Caso {number}: {status}.",
+      "handoverDone": "Entrega firmada."
     },
     "yard": {
       "add": "Nuevo parque, zona, bloque o carril",
@@ -7962,6 +8000,92 @@
         "none": "Elija al menos uno.",
         "tooMany": "Como máximo 500 por vez.",
         "justify": "Informe el documento o la justificación."
+      }
+    },
+    "carrierEvents": {
+      "loaded": "Cargado en la madrina {plate} · {ref}",
+      "delivered": "Salió de la terminal en la madrina {plate} · {ref}",
+      "received": "Recibido de la madrina {plate} · {ref}",
+      "checked": "Verificación {moment}: {result} · {ref}"
+    },
+    "carrier": {
+      "date": "Día",
+      "gateHint": "La entrada y salida del camión siguen en la pantalla Gate.",
+      "reference": "Turno",
+      "operation": "Operación",
+      "window": "Ventana",
+      "carrier": "Transportista",
+      "driver": "Conductor",
+      "plates": "Patentes",
+      "progress": "Verificación",
+      "status": "Situación",
+      "checkedOf": "{done} de {n}",
+      "handoverDone": "Entrega",
+      "empty": "Ninguna madrina reservada en este día.",
+      "directions": {
+        "in": "Entrega (exportación)",
+        "out": "Retiro (importación)"
+      },
+      "visit": {
+        "none": "No llegó",
+        "pre_gate": "En el pre-gate",
+        "in_yard": "Dentro de la terminal",
+        "completed": "Salió",
+        "rejected": "Rechazado en el gate",
+        "troubled": "Con problema en el gate"
+      },
+      "handoverLine": "firmado por {name} el {date}",
+      "keyReceipt": "recibo de llaves {number}",
+      "handoverPdf": "Acta de entrega (PDF)",
+      "transitPass": "Transit Pass",
+      "waitGate": "La verificación se abre cuando el camión pase por el gate de entrada.",
+      "readPlaceholder": "Leer VIN (o últimos dígitos)",
+      "handoverAfter": "{n, plural, =1 {Falta # VIN para la entrega.} other {Faltan # VIN para la entrega.}}",
+      "loadOk": "Cargado OK",
+      "receiveOk": "Recibido OK",
+      "damage": "Con avería",
+      "refuse": "Rechazar",
+      "damageNote": "Describa la avería",
+      "refuseNote": "Motivo del rechazo",
+      "confirm": "Confirmar",
+      "results": {
+        "ok": "OK",
+        "damage": "Avería",
+        "refused": "Rechazado",
+        "pending": "Pendiente"
+      },
+      "toast": {
+        "ok": "…{vin} verificado.",
+        "damage": "…{vin} verificado con avería.",
+        "refused": "…{vin} rechazado."
+      },
+      "handover": "Entrega",
+      "handoverOutText": "{n, plural, =1 {El conductor recibe # vehículo en el estado verificado arriba.} other {El conductor recibe # vehículos en el estado verificado arriba.}}",
+      "handoverInText": "{n, plural, =1 {La terminal recibe # vehículo en el estado verificado arriba.} other {La terminal recibe # vehículos en el estado verificado arriba.}}",
+      "signerName": "Nombre de quien firma",
+      "signerDoc": "Documento",
+      "signature": "Firma del conductor",
+      "transitHint": "{n, plural, =1 {# pase · 4 por hoja A4} other {# pases · 4 por hoja A4}}",
+      "print": "Imprimir",
+      "issued": "Emitido",
+      "handoverTitle": "Acta de entrega de la madrina",
+      "handoverAt": "Firmado el",
+      "result": "Verificación",
+      "note": "Observación",
+      "key": "Llave",
+      "handoverText": "{n, plural, =1 {Declaro que # vehículo fue verificado en el estado arriba.} other {Declaro que # vehículos fueron verificados en el estado arriba.}}",
+      "errors": {
+        "notFound": "Madrina no encontrada.",
+        "notInside": "El camión aún no pasó por el gate de entrada.",
+        "handedOver": "La entrega ya fue firmada.",
+        "checked": "Este VIN ya fue verificado.",
+        "held": "{vin} tiene bloqueo activo ({holds}): no se carga.",
+        "notInYard": "{vin} no está en el patio.",
+        "notExpected": "{vin} ya fue recibido.",
+        "pending": "{n, plural, =1 {Falta verificar # VIN.} other {Faltan verificar # VIN.}}",
+        "passOut": "El Transit Pass solo existe para retiro.",
+        "noHandover": "Firme la entrega antes.",
+        "noteRequired": "Describa el motivo."
       }
     }
   }

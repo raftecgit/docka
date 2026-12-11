@@ -53,6 +53,7 @@ A senha de todos é `Docka@2026!`.
 | `bruno@docka.dev` | Administrador de outro cliente. Não enxerga nada do Terminal Santos. |
 | `multi@docka.dev` | O mesmo e-mail em dois clientes: o sistema pergunta em qual entrar. |
 | `transportadora@docka.dev` | Gestor da transportadora Rodolog Sul no STS01: entra direto no **portal** e vê só os dados da própria empresa. |
+| `cegonha@docka.dev` | Rodolog Sul no terminal de veículos (STS03): agenda cegonhas com a lista de VINs, só para a própria empresa. |
 | `bloqueio@docka.dev` | Usado pelo teste automático de bloqueio por tentativas. |
 
 **App do motorista** (`/motorista`, no celular): CPF `742.951.368-91` (Rafael Souza, Rodolog Sul) e o código de 6 dígitos. Sem provedor de SMS, o código fica em Cadastros › Caixa de saída; com `DRIVER_CODE_ON_SCREEN=true` na API ele aparece na própria tela (só demonstração).
@@ -306,7 +307,18 @@ Operação de veículos por chassi (VIN), por fases. **R0 · Fundação** (migra
 - **Aduaneiro automático:** veículo de importação descarregado na rampa sem desembaraço recebe o bloqueio aduaneiro sozinho ("Aguardando desembaraço aduaneiro"). Desliga por terminal em `settings.roro.autoCustomsHold = false`.
 - **Limite desta fase:** a solicitação de liberação pelo despachante e a consulta de pendências pelo importador/exportador ficam para quando o portal externo for reaberto.
 
-- **Próximas fases:** R6 gate da cegonha, R7 serviços EPC/VPC/BMSB e R8 rastreamento e faturamento. A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
+**R6 · Gate da cegonha** (migração `035_roro_gate.sql`; menu Ro-Ro › Cegonhas):
+
+- **Agendamento no SAV:** no terminal de veículos, as operações "Veículos – carga" (retirada de importação) e "Veículos – descarga" (entrega de exportação) pedem a lista de VINs da cegonha (VIN completo ou os últimos dígitos; até 12 por cegonha, muda em `settings.roro.carrierMaxVins`). A transportadora agenda pela mesma tela, só para ela.
+- **Conferência de cada VIN no agendamento:** existe no terminal, fluxo certo (importação sai, exportação entra), situação certa (no pátio para retirar, avisado para entregar), sem bloqueio ativo e fora de outro agendamento. O detalhe do agendamento mostra os VINs e o handover.
+- **Gate:** entrada e saída continuam na tela Gate. A saída fica presa enquanto houver VIN sem conferência ou faltar o handover; na saída da retirada os veículos viram "Entregue".
+- **Mesa da cegonha:** cegonhas do dia, leitura pelo final do VIN, conferência OK / com avaria / recusado (avaria e recusa pedem descrição). Na retirada o veículo passa a "Na cegonha"; na entrega entra no pátio, e a avaria vira bloqueio de avaria.
+- **Handover:** assinatura do motorista na tela; na retirada as chaves saem num recibo para a transportadora. Termo de handover em PDF.
+- **Transit Pass:** 4 por folha A4, com QR por VIN (`DOCKA-TP:<agendamento>:<VIN>`), impresso pelo navegador.
+- **Permissão:** `roro.gate` (supervisor Ro-Ro e conferente). O supervisor Ro-Ro passa a agendar e os dois operam o gate.
+- **Dados de demonstração:** gate de veículos no STS03, janelas de cegonha todos os dias das 06h às 22h, três BYD desembaraçados e duas cegonhas da Rodolog Sul no dia (uma retirada, uma entrega). `cegonha@docka.dev` (Rodolog Sul, STS03) agenda as cegonhas da transportadora.
+
+- **Próximas fases:** R7 serviços EPC/VPC/BMSB e R8 rastreamento e faturamento. A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
 
 ### Armador, operador logístico e TRA (menu Consultas)
 

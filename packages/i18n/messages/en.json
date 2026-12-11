@@ -466,7 +466,16 @@
       "qr": "Driver QR code",
       "qrHint": "The driver shows this code at the gate. Valid for this visit only.",
       "cancelReason": "Cancelled: {reason}",
-      "pick": "Click an appointment to see its details."
+      "pick": "Click an appointment to see its details.",
+      "vins": "{n, plural, =1 {# vehicle on the carrier} other {# vehicles on the carrier}}",
+      "handover": "handover signed by {name} on {date}",
+      "vinHeld": "Held: {holds}",
+      "vinStatus": {
+        "pending": "Awaiting gate check",
+        "done": "Checked",
+        "damaged": "Checked with damage",
+        "refused": "Refused at the gate"
+      }
     },
     "via": {
       "web": "portal",
@@ -566,7 +575,10 @@
       "isoHint": "Two containers only if both are 20' (ISO type starting with 2).",
       "isoFromYard": "blank = the yard's",
       "sealNumber": "Line seal",
-      "vgmKg": "Declared VGM (kg)"
+      "vgmKg": "Declared VGM (kg)",
+      "vins": "Car-carrier VINs (up to {max})",
+      "vinsPlaceholder": "One VIN per line (or comma-separated)",
+      "vinsHint": "{n, plural, =0 {No VIN entered} =1 {# VIN} other {# VINs}}"
     },
     "resourceStatus": {
       "pending": "identity pending",
@@ -667,6 +679,17 @@
         "pciOk": "{unit}: PCI endorsed ({number}).",
         "pciPending": "{unit}: PCI endorsement {number} awaiting the terminal. The appointment stays pending.",
         "noSteps": "This SAV operation needs no steps before scheduling."
+      },
+      "roro": {
+        "vinNotFound": "VIN {vin} isn't registered at this terminal",
+        "vinAmbiguous": "{vin} matches more than one VIN: enter the full VIN",
+        "vinNotImport": "{vin} isn't an import: it can't be picked up",
+        "vinNotExport": "{vin} isn't an export: it can't be delivered in",
+        "vinNotInYard": "{vin} isn't in the yard ({status})",
+        "vinNotExpected": "{vin} was already received or isn't advised ({status})",
+        "vinHeld": "{vin} has an active hold: {holds}",
+        "vinBooked": "{vin} is already on appointment {ref}",
+        "vinsOk": "{n} of {total} VINs cleared for the carrier"
       }
     },
     "errors": {
@@ -681,7 +704,11 @@
       "sameContainer": "Container repeated.",
       "noItems": "Enter the cargo.",
       "notUpcoming": "This appointment is no longer active.",
-      "noShowEarly": "No-show can only be marked after the slot ends."
+      "noShowEarly": "No-show can only be marked after the slot ends.",
+      "noVins": "Enter the car-carrier VINs.",
+      "tooManyVins": "Too many VINs for one car carrier.",
+      "vinTwice": "VIN repeated in the list.",
+      "vinsNotRoro": "A VIN list only applies to vehicle operations at a vehicle terminal."
     }
   },
   "warehouse": {
@@ -2218,7 +2245,8 @@
       "keys": "Ro-Ro: key custody",
       "inspect": "Ro-Ro: carry out inspections",
       "review": "Ro-Ro: approve inspections, templates and codes",
-      "repair": "Ro-Ro: damage cases"
+      "repair": "Ro-Ro: damage cases",
+      "gate": "Ro-Ro: car-carrier desk (check and handover)"
     }
   },
   "facilities": {
@@ -3265,6 +3293,12 @@
         "toWeigh": "Weigh on the scale (declared VGM {vgm} kg)",
         "diverges": "Scale {scale} kg × VGM {vgm} kg: {diff} kg apart (over {tol}%)",
         "ok": "Scale {scale} kg matches VGM {vgm} kg"
+      },
+      "roro": {
+        "pending": "{n, plural, =1 {# VIN not yet checked at the carrier desk} other {# VINs not yet checked at the carrier desk}}",
+        "noHandover": "The driver-signed handover is missing",
+        "held": "{vin} loaded with an active hold: {holds}",
+        "ok": "{n, plural, =1 {# vehicle checked and handed over} other {# vehicles checked and handed over}}"
       }
     },
     "errors": {
@@ -6848,7 +6882,8 @@
       "troubles": "Troubles",
       "inspections": "Inspections",
       "cases": "Damages",
-      "holds": "Holds"
+      "holds": "Holds",
+      "carriers": "Car carriers"
     },
     "hints": {
       "vehicles": "Each vehicle is tracked by its VIN, with the full history from advice to departure. Search by the full VIN or its last digits.",
@@ -6861,7 +6896,8 @@
       "troubles": "Vehicles that can't be driven normally: won't start, flat tyre, no key, damaged. Kept apart from manifest exceptions.",
       "inspections": "Checklist per manufacturer and moment, damages as area · type · severity with photos, signatures and a PDF report.",
       "cases": "Damage cases: from the inspection record to repair, parts and vehicle release.",
-      "holds": "Who is held, why and since when. Apply and release in bulk: each hold only with its type's permission, all in the vehicle history."
+      "holds": "Who is held, why and since when. Apply and release in bulk: each hold only with its type's permission, all in the vehicle history.",
+      "carriers": "Car carriers booked in the SAV: check each VIN, take the driver's signature and print the Transit Pass."
     },
     "search": "VIN, last digits, BL/booking or plate",
     "new": "New vehicle",
@@ -7070,7 +7106,8 @@
       "loaded": "Loaded on the vessel",
       "trouble": "Trouble recorded",
       "short_shipped": "Short-shipped when the manifest closed",
-      "late_receipt": "Late receipt accepted"
+      "late_receipt": "Late receipt accepted",
+      "on_carrier": "Loaded on the car carrier"
     },
     "toast": {
       "created": "{vin} advised.",
@@ -7101,7 +7138,8 @@
       "codeSaved": "Code {code} saved.",
       "caseOpened": "Case {number} opened.",
       "caseSaved": "Case {number} saved.",
-      "caseStatus": "Case {number}: {status}."
+      "caseStatus": "Case {number}: {status}.",
+      "handoverDone": "Handover signed."
     },
     "yard": {
       "add": "New park, zone, block or lane",
@@ -7962,6 +8000,92 @@
         "none": "Pick at least one.",
         "tooMany": "At most 500 at a time.",
         "justify": "Give the document or a justification."
+      }
+    },
+    "carrierEvents": {
+      "loaded": "Loaded on car carrier {plate} · {ref}",
+      "delivered": "Left the terminal on car carrier {plate} · {ref}",
+      "received": "Received from car carrier {plate} · {ref}",
+      "checked": "{moment} check: {result} · {ref}"
+    },
+    "carrier": {
+      "date": "Day",
+      "gateHint": "Truck entry and exit stay on the Gate screen.",
+      "reference": "Appointment",
+      "operation": "Operation",
+      "window": "Slot",
+      "carrier": "Carrier",
+      "driver": "Driver",
+      "plates": "Plates",
+      "progress": "Check",
+      "status": "Status",
+      "checkedOf": "{done} of {n}",
+      "handoverDone": "Handover",
+      "empty": "No car carrier booked on this day.",
+      "directions": {
+        "in": "Delivery (export)",
+        "out": "Pickup (import)"
+      },
+      "visit": {
+        "none": "Not arrived",
+        "pre_gate": "At pre-gate",
+        "in_yard": "Inside the terminal",
+        "completed": "Left",
+        "rejected": "Rejected at the gate",
+        "troubled": "Trouble at the gate"
+      },
+      "handoverLine": "signed by {name} on {date}",
+      "keyReceipt": "key receipt {number}",
+      "handoverPdf": "Handover form (PDF)",
+      "transitPass": "Transit Pass",
+      "waitGate": "The check opens once the truck passes the entry gate.",
+      "readPlaceholder": "Read VIN (or last digits)",
+      "handoverAfter": "{n, plural, =1 {# VIN left before the handover.} other {# VINs left before the handover.}}",
+      "loadOk": "Loaded OK",
+      "receiveOk": "Received OK",
+      "damage": "Damaged",
+      "refuse": "Refuse",
+      "damageNote": "Describe the damage",
+      "refuseNote": "Refusal reason",
+      "confirm": "Confirm",
+      "results": {
+        "ok": "OK",
+        "damage": "Damage",
+        "refused": "Refused",
+        "pending": "Pending"
+      },
+      "toast": {
+        "ok": "…{vin} checked.",
+        "damage": "…{vin} checked with damage.",
+        "refused": "…{vin} refused."
+      },
+      "handover": "Handover",
+      "handoverOutText": "{n, plural, =1 {The driver takes # vehicle in the condition checked above.} other {The driver takes # vehicles in the condition checked above.}}",
+      "handoverInText": "{n, plural, =1 {The terminal takes # vehicle in the condition checked above.} other {The terminal takes # vehicles in the condition checked above.}}",
+      "signerName": "Signer's name",
+      "signerDoc": "ID document",
+      "signature": "Driver's signature",
+      "transitHint": "{n, plural, =1 {# pass · 4 per A4 sheet} other {# passes · 4 per A4 sheet}}",
+      "print": "Print",
+      "issued": "Issued",
+      "handoverTitle": "Car-carrier handover form",
+      "handoverAt": "Signed at",
+      "result": "Check",
+      "note": "Note",
+      "key": "Key",
+      "handoverText": "{n, plural, =1 {I confirm # vehicle was checked in the condition above.} other {I confirm # vehicles were checked in the condition above.}}",
+      "errors": {
+        "notFound": "Car carrier not found.",
+        "notInside": "The truck hasn't passed the entry gate yet.",
+        "handedOver": "The handover is already signed.",
+        "checked": "This VIN was already checked.",
+        "held": "{vin} has an active hold ({holds}): it can't be loaded.",
+        "notInYard": "{vin} isn't in the yard.",
+        "notExpected": "{vin} was already received.",
+        "pending": "{n, plural, =1 {# VIN still to check.} other {# VINs still to check.}}",
+        "passOut": "Transit Pass is only for pickups.",
+        "noHandover": "Sign the handover first.",
+        "noteRequired": "Describe the reason."
       }
     }
   }

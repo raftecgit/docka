@@ -28,6 +28,9 @@ export default function CheckList({ checks }: { checks: AppointmentCheck[] }) {
     }
     // avarias: códigos → nomes das partes
     if (typeof v.parts === 'string') out.parts = v.parts.split(',').map((p) => (t.has(`gate.damageParts.${p}`) ? t(`gate.damageParts.${p}`) : p)).join(', ');
+    // Ro-Ro: bloqueios e situação do veículo pelo nome
+    if (typeof v.holds === 'string') out.holds = v.holds.split(', ').map((h) => (t.has(`roro.holdTypes.${h}`) ? t(`roro.holdTypes.${h}`) : h)).join(', ');
+    if (typeof v.status === 'string' && t.has(`roro.status.${v.status}`)) out.status = t(`roro.status.${v.status}`);
     return out;
   };
   const sorted = [...checks].sort((a, b) => ORDER[a.level] - ORDER[b.level]);

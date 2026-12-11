@@ -466,7 +466,16 @@
       "qr": "QR Code do motorista",
       "qrHint": "O motorista mostra este código no gate. Vale só para esta visita.",
       "cancelReason": "Cancelado: {reason}",
-      "pick": "Clique num agendamento para ver os detalhes."
+      "pick": "Clique num agendamento para ver os detalhes.",
+      "vins": "{n, plural, =1 {# veículo na cegonha} other {# veículos na cegonha}}",
+      "handover": "handover assinado por {name} em {date}",
+      "vinHeld": "Bloqueado: {holds}",
+      "vinStatus": {
+        "pending": "Aguarda conferência no gate",
+        "done": "Conferido",
+        "damaged": "Conferido com avaria",
+        "refused": "Recusado no gate"
+      }
     },
     "via": {
       "web": "portal",
@@ -566,7 +575,10 @@
       "isoHint": "Dois contêineres só se os dois forem de 20' (tipo ISO começando com 2).",
       "isoFromYard": "em branco = o do pátio",
       "sealNumber": "Lacre do armador",
-      "vgmKg": "VGM declarado (kg)"
+      "vgmKg": "VGM declarado (kg)",
+      "vins": "VINs da cegonha (até {max})",
+      "vinsPlaceholder": "Um VIN por linha (ou separados por vírgula)",
+      "vinsHint": "{n, plural, =0 {Nenhum VIN informado} =1 {# VIN} other {# VINs}}"
     },
     "resourceStatus": {
       "pending": "identidade pendente",
@@ -667,6 +679,17 @@
         "pciOk": "{unit}: PCI averbada ({number}).",
         "pciPending": "{unit}: averbação PCI {number} aguardando o terminal. O agendamento fica pendente.",
         "noSteps": "Esta operação do SAV não pede passos antes do agendamento."
+      },
+      "roro": {
+        "vinNotFound": "VIN {vin} não está cadastrado neste terminal",
+        "vinAmbiguous": "{vin} bate com mais de um VIN: informe o VIN completo",
+        "vinNotImport": "{vin} não é de importação: não sai por retirada",
+        "vinNotExport": "{vin} não é de exportação: não entra por entrega",
+        "vinNotInYard": "{vin} não está no pátio ({status})",
+        "vinNotExpected": "{vin} já foi recebido ou não está avisado ({status})",
+        "vinHeld": "{vin} com bloqueio ativo: {holds}",
+        "vinBooked": "{vin} já está no agendamento {ref}",
+        "vinsOk": "{n} de {total} VINs liberados para a cegonha"
       }
     },
     "errors": {
@@ -681,7 +704,11 @@
       "sameContainer": "Contêiner repetido.",
       "noItems": "Informe a carga.",
       "notUpcoming": "Este agendamento não está mais ativo.",
-      "noShowEarly": "Só dá para marcar no-show depois do fim da janela."
+      "noShowEarly": "Só dá para marcar no-show depois do fim da janela.",
+      "noVins": "Informe os VINs da cegonha.",
+      "tooManyVins": "VINs demais para uma cegonha.",
+      "vinTwice": "VIN repetido na lista.",
+      "vinsNotRoro": "Lista de VINs só vale para operação de veículos num terminal de veículos."
     }
   },
   "warehouse": {
@@ -2218,7 +2245,8 @@
       "keys": "Ro-Ro: custódia das chaves",
       "inspect": "Ro-Ro: fazer vistorias",
       "review": "Ro-Ro: aprovar vistorias, modelos e códigos",
-      "repair": "Ro-Ro: casos de avaria"
+      "repair": "Ro-Ro: casos de avaria",
+      "gate": "Ro-Ro: mesa da cegonha (conferência e handover)"
     }
   },
   "facilities": {
@@ -3265,6 +3293,12 @@
         "toWeigh": "Pesar na balança (VGM declarado {vgm} kg)",
         "diverges": "Balança {scale} kg × VGM {vgm} kg: diferença de {diff} kg (acima de {tol}%)",
         "ok": "Balança {scale} kg confere com o VGM {vgm} kg"
+      },
+      "roro": {
+        "pending": "{n, plural, =1 {# VIN ainda sem conferência na mesa da cegonha} other {# VINs ainda sem conferência na mesa da cegonha}}",
+        "noHandover": "Falta o handover assinado pelo motorista",
+        "held": "{vin} carregado com bloqueio ativo: {holds}",
+        "ok": "{n, plural, =1 {# veículo conferido e entregue} other {# veículos conferidos e entregues}}"
       }
     },
     "errors": {
@@ -6848,7 +6882,8 @@
       "troubles": "Ocorrências",
       "inspections": "Vistorias",
       "cases": "Avarias",
-      "holds": "Bloqueios"
+      "holds": "Bloqueios",
+      "carriers": "Cegonhas"
     },
     "hints": {
       "vehicles": "Cada veículo é controlado pelo VIN, com histórico completo do aviso à saída. Busque pelo VIN inteiro ou pelos últimos dígitos.",
@@ -6861,7 +6896,8 @@
       "troubles": "Veículos que não andam normalmente: não liga, pneu furado, sem chave, avariado. Separadas das exceções do manifesto.",
       "inspections": "Checklist por montadora e momento, avarias no padrão área · tipo · gravidade com fotos, assinaturas e laudo em PDF.",
       "cases": "Casos de avaria: do registro na vistoria ao reparo, peças e liberação do veículo.",
-      "holds": "Quem está bloqueado, por quê e desde quando. Aplique e libere em lote: cada bloqueio só com a permissão do seu tipo, tudo no histórico do veículo."
+      "holds": "Quem está bloqueado, por quê e desde quando. Aplique e libere em lote: cada bloqueio só com a permissão do seu tipo, tudo no histórico do veículo.",
+      "carriers": "Cegonhas agendadas no SAV: confira cada VIN, colha a assinatura do motorista e imprima o Transit Pass."
     },
     "search": "VIN, últimos dígitos, BL/booking ou placa",
     "new": "Novo veículo",
@@ -7070,7 +7106,8 @@
       "loaded": "Embarcado no navio",
       "trouble": "Ocorrência registrada",
       "short_shipped": "Short-shipped no fechamento do manifesto",
-      "late_receipt": "Recebimento tardio aceito"
+      "late_receipt": "Recebimento tardio aceito",
+      "on_carrier": "Carregado na cegonha"
     },
     "toast": {
       "created": "{vin} avisado.",
@@ -7101,7 +7138,8 @@
       "codeSaved": "Código {code} salvo.",
       "caseOpened": "Caso {number} aberto.",
       "caseSaved": "Caso {number} salvo.",
-      "caseStatus": "Caso {number}: {status}."
+      "caseStatus": "Caso {number}: {status}.",
+      "handoverDone": "Handover assinado."
     },
     "yard": {
       "add": "Novo parque, zona, bloco ou faixa",
@@ -7962,6 +8000,92 @@
         "none": "Escolha ao menos um.",
         "tooMany": "No máximo 500 de cada vez.",
         "justify": "Informe o documento ou a justificativa."
+      }
+    },
+    "carrierEvents": {
+      "loaded": "Carregado na cegonha {plate} · {ref}",
+      "delivered": "Saiu do terminal na cegonha {plate} · {ref}",
+      "received": "Recebido da cegonha {plate} · {ref}",
+      "checked": "Conferência {moment}: {result} · {ref}"
+    },
+    "carrier": {
+      "date": "Dia",
+      "gateHint": "Entrada e saída do caminhão continuam na tela Gate.",
+      "reference": "Agendamento",
+      "operation": "Operação",
+      "window": "Janela",
+      "carrier": "Transportadora",
+      "driver": "Motorista",
+      "plates": "Placas",
+      "progress": "Conferência",
+      "status": "Situação",
+      "checkedOf": "{done} de {n}",
+      "handoverDone": "Handover",
+      "empty": "Nenhuma cegonha agendada neste dia.",
+      "directions": {
+        "in": "Entrega (exportação)",
+        "out": "Retirada (importação)"
+      },
+      "visit": {
+        "none": "Não chegou",
+        "pre_gate": "No pré-gate",
+        "in_yard": "Dentro do terminal",
+        "completed": "Saiu",
+        "rejected": "Recusado no gate",
+        "troubled": "Com problema no gate"
+      },
+      "handoverLine": "assinado por {name} em {date}",
+      "keyReceipt": "recibo de chaves {number}",
+      "handoverPdf": "Termo de handover (PDF)",
+      "transitPass": "Transit Pass",
+      "waitGate": "A conferência abre quando o caminhão passar pelo gate de entrada.",
+      "readPlaceholder": "Ler VIN (ou últimos dígitos)",
+      "handoverAfter": "{n, plural, =1 {Falta # VIN para o handover.} other {Faltam # VINs para o handover.}}",
+      "loadOk": "Carregado OK",
+      "receiveOk": "Recebido OK",
+      "damage": "Com avaria",
+      "refuse": "Recusar",
+      "damageNote": "Descreva a avaria",
+      "refuseNote": "Motivo da recusa",
+      "confirm": "Confirmar",
+      "results": {
+        "ok": "OK",
+        "damage": "Avaria",
+        "refused": "Recusado",
+        "pending": "Pendente"
+      },
+      "toast": {
+        "ok": "…{vin} conferido.",
+        "damage": "…{vin} conferido com avaria.",
+        "refused": "…{vin} recusado."
+      },
+      "handover": "Handover",
+      "handoverOutText": "{n, plural, =1 {O motorista recebe # veículo no estado conferido acima.} other {O motorista recebe # veículos no estado conferido acima.}}",
+      "handoverInText": "{n, plural, =1 {O terminal recebe # veículo no estado conferido acima.} other {O terminal recebe # veículos no estado conferido acima.}}",
+      "signerName": "Nome de quem assina",
+      "signerDoc": "Documento (CPF/CNH)",
+      "signature": "Assinatura do motorista",
+      "transitHint": "{n, plural, =1 {# passe · 4 por folha A4} other {# passes · 4 por folha A4}}",
+      "print": "Imprimir",
+      "issued": "Emitido",
+      "handoverTitle": "Termo de handover da cegonha",
+      "handoverAt": "Assinado em",
+      "result": "Conferência",
+      "note": "Observação",
+      "key": "Chave",
+      "handoverText": "{n, plural, =1 {Declaro que # veículo foi conferido no estado acima.} other {Declaro que # veículos foram conferidos no estado acima.}}",
+      "errors": {
+        "notFound": "Cegonha não encontrada.",
+        "notInside": "O caminhão ainda não passou pelo gate de entrada.",
+        "handedOver": "O handover já foi assinado.",
+        "checked": "Este VIN já foi conferido.",
+        "held": "{vin} tem bloqueio ativo ({holds}): não carrega.",
+        "notInYard": "{vin} não está no pátio.",
+        "notExpected": "{vin} já foi recebido.",
+        "pending": "{n, plural, =1 {Falta conferir # VIN.} other {Faltam conferir # VINs.}}",
+        "passOut": "Transit Pass só existe para retirada.",
+        "noHandover": "Assine o handover antes.",
+        "noteRequired": "Descreva o motivo."
       }
     }
   }
