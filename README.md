@@ -262,7 +262,40 @@ Operação de veículos por chassi (VIN), por fases. **R0 · Fundação** (migra
   - ocorrências abertas (não liga, pneu furado, avariado, sem chave) e uma resolvida;
   - a chave de um BYD está com a oficina (recibo `CH-DEMO-0001`).
 
-- **Próximas fases:** R4 vistoria e avarias, R5 painel de bloqueios, R6 gate da cegonha, R7 serviços EPC/VPC/BMSB e R8 rastreamento e faturamento. A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
+**R4 · Vistoria e avarias (PDI)** (migração `034_roro_vistoria.sql`; menu Ro-Ro › Vistorias e › Avarias):
+
+- **Modelos de vistoria** por montadora e momento (descarga, pátio, PDI, entrada, saída, embarque):
+  - itens do tipo OK/avaria, contagem, número, escolha, texto e sim/não;
+  - item condicional ("só aparece quando…");
+  - o modelo padrão do sistema traz o checklist da especificação (painéis, vidros, pneus, interior, chaves, hodômetro, marcas de embarque); o terminal copia e ajusta.
+- **Vistoria por VIN** (feita no celular):
+  - escolhe sozinha o modelo da montadora para o momento; retoma o rascunho se já houver;
+  - avarias no formato **área · tipo · gravidade**, com tamanho em cm (a gravidade é sugerida pelo tamanho), observação e até 8 fotos por avaria. As fotos são reduzidas no celular para JPEG de até 1600 px;
+  - assinatura do vistoriador (obrigatória) e do motorista (com nome), no próprio celular;
+  - para enviar: todas as respostas visíveis, avaria registrada para cada item marcado "avaria" e assinatura;
+  - ao enviar com avaria, aplica o **bloqueio de avaria** no veículo; a contagem de chaves atualiza o cadastro.
+- **Revisão:** o supervisor aprova o laudo ou devolve para correção (com observação). O vistoriador corrige e reenvia.
+- **Laudo em PDF:** contexto, checklist, avarias com as fotos, assinaturas e bloqueio aplicado.
+- **Indicadores:** vistorias, % com avaria, avarias por montadora, áreas e tipos mais comuns, casos em aberto. As respostas ficam gravadas como dados (por veículo, escala e montadora).
+- **Casos de avaria:** abertos a partir das avarias da vistoria (cada avaria em um caso aberto só), com reparo e peças usadas; aberto → em reparo → encerrado. Ao encerrar, quem tem a permissão de bloqueio de avaria pode liberar o bloqueio, desde que o veículo não tenha outro caso aberto.
+- **Códigos de avaria:** lista base no formato AIAG/ECG. **Não é a tabela oficial:** confira com a montadora; o terminal ajusta rótulos, acrescenta e desativa códigos.
+- **Permissões:**
+  - `roro.inspect`: fazer vistorias;
+  - `roro.review`: aprovar vistorias, manter modelos e códigos;
+  - `roro.repair`: casos de avaria.
+  Perfil novo **Vistoriador PDI** (`roro_surveyor`): consulta, vistorias, casos e bloqueio de avaria.
+- **Limites desta fase:**
+  - só online (sem rascunho offline no celular);
+  - fotos em outro formato que não JPEG ficam fora do PDF (aparecem no Docka);
+  - o laudo ainda não é consultado pelos perfis externos (consignatário, despachante): fica para quando o portal externo for reaberto;
+  - peças do reparo são só registro (sem baixa de estoque).
+- **Demonstração:**
+  - vistoriadora `vistoria@docka.dev` (senha padrão);
+  - 9 vistorias de descarga da GRAND MERIDIAN, uma com 3 avarias aguardando revisão;
+  - caso `AV-DEMO-0001` em reparo;
+  - um PDI em rascunho num VW da AUTO ESTRELA.
+
+- **Próximas fases:** R5 painel de bloqueios, R6 gate da cegonha, R7 serviços EPC/VPC/BMSB e R8 rastreamento e faturamento. A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
 
 ### Armador, operador logístico e TRA (menu Consultas)
 

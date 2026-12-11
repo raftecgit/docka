@@ -2402,3 +2402,60 @@ BEGIN
     VALUES (t, f, md5('ro-veh-imp-3')::uuid, 'key', now() - interval '6 hours', 'eeeeeeee-0000-0000-0000-000000000030', 'web',
             '{"action":"handed_over","from":"CLAV-2 · 3","to":"Auto Elétrica Porto","kind":"workshop","receipt":"CH-DEMO-0001","count":2}'::jsonb);
 END $yard$;
+
+-- Ro-Ro R4 (migração 034): vistoriadora, vistorias de descarga da GRAND MERIDIAN, uma com avarias e caso em reparo, um PDI em rascunho
+--   vistoria@docka.dev   vistoriador PDI
+DO $survey$
+DECLARE t uuid := '11111111-1111-1111-1111-111111111111'; f uuid := 'f1111111-0000-0000-0000-000000000003';
+        u uuid := 'eeeeeeee-0000-0000-0000-000000000032'; sup uuid := 'eeeeeeee-0000-0000-0000-000000000030';
+        tpl uuid := '0e0e0000-0000-0000-0000-00000000aa01'; items jsonb; ok jsonb; i uuid; c uuid := md5('ro-case-demo-1')::uuid; n int;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM facilities WHERE id = f) THEN RETURN; END IF;
+    INSERT INTO users (id, tenant_id, name, email, status, locale, password_hash, password_changed_at)
+    SELECT u, t, 'Lívia Castro (vistoriadora)', 'vistoria@docka.dev', 'active', 'pt-BR', password_hash, now() FROM users WHERE id = sup
+    ON CONFLICT (id) DO UPDATE SET password_hash = EXCLUDED.password_hash, status = 'active';
+    INSERT INTO user_roles (user_id, role_id, facility_id)
+    SELECT u, r.id, f FROM roles r WHERE r.tenant_id IS NULL AND r.code = 'roro_surveyor'
+       AND NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u AND ur.role_id = r.id);
+    IF EXISTS (SELECT 1 FROM roro_inspections WHERE facility_id = f) THEN RETURN; END IF;
+
+    SELECT x.items INTO items FROM roro_inspection_templates x WHERE x.id = tpl;
+    ok := '{"exterior":"ok","glass":"ok","tyres":"ok","interior":"ok","keys":2,"marks":"ok"}'::jsonb;
+    -- descarga: 8 sem avaria, aprovadas
+    FOR n IN 1..9 LOOP
+        CONTINUE WHEN n = 3;
+        i := md5('ro-insp-dis-' || n)::uuid;
+        INSERT INTO roro_inspections (id, tenant_id, facility_id, vehicle_id, number, moment, template_id, template_name, items, answers, status, inspector_id,
+                                      started_at, submitted_at, reviewed_by, reviewed_at)
+        VALUES (i, t, f, md5('ro-veh-imp-' || n)::uuid, 'VI-DEMO-' || lpad(n::text, 4, '0'), 'discharge', tpl, 'Checklist padrão', items,
+                ok || jsonb_build_object('odometer', 8 + n), 'approved', u, now() - interval '3 days' + n * interval '4 minutes',
+                now() - interval '3 days' + n * interval '4 minutes' + interval '3 minutes', sup, now() - interval '2 days');
+        INSERT INTO vehicle_events (tenant_id, facility_id, vehicle_id, event_type, occurred_at, user_id, source, data)
+        VALUES (t, f, md5('ro-veh-imp-' || n)::uuid, 'inspected', now() - interval '3 days' + n * interval '4 minutes' + interval '3 minutes', u, 'mobile',
+                jsonb_build_object('number', 'VI-DEMO-' || lpad(n::text, 4, '0'), 'moment', 'discharge', 'damages', 0, 'status', 'submitted'));
+    END LOOP;
+    -- descarga com avarias (o BYD já bloqueado por avaria), aguardando revisão
+    i := md5('ro-insp-dis-3')::uuid;
+    INSERT INTO roro_inspections (id, tenant_id, facility_id, vehicle_id, number, moment, template_id, template_name, items, answers, status, inspector_id,
+                                  started_at, submitted_at, driver_name, hold_applied)
+    VALUES (i, t, f, md5('ro-veh-imp-3')::uuid, 'VI-DEMO-0003', 'discharge', tpl, 'Checklist padrão', items,
+            ok || '{"exterior":"damage","glass":"damage","odometer":14,"marks":"missing","marks_note":"Etiqueta do para-brisa ausente"}'::jsonb,
+            'submitted', u, now() - interval '3 days', now() - interval '3 days' + interval '6 minutes', 'Marcos Silva', true);
+    INSERT INTO roro_damage_cases (id, tenant_id, facility_id, vehicle_id, number, status, description, repair, parts, opened_by, opened_at, repair_started_at)
+    VALUES (c, t, f, md5('ro-veh-imp-3')::uuid, 'AV-DEMO-0001', 'in_repair', 'Funilaria na porta dianteira esquerda e troca do farol',
+            'Desamassar e pintar a porta; farol encomendado', '[{"code":"BYD-HL-0217","description":"Farol dianteiro esquerdo","qty":1}]'::jsonb,
+            sup, now() - interval '2 days', now() - interval '1 day');
+    INSERT INTO roro_inspection_damages (tenant_id, inspection_id, vehicle_id, area_code, type_code, severity_code, size_cm, notes, case_id) VALUES
+     (t, i, md5('ro-veh-imp-3')::uuid, '05', '01', '3', 12, 'Amassado na altura da maçaneta', c),
+     (t, i, md5('ro-veh-imp-3')::uuid, '17', '05', '2', 5, 'Trinca na lente do farol esquerdo', c),
+     (t, i, md5('ro-veh-imp-3')::uuid, '12', '02', '1', 2, NULL, NULL);
+    INSERT INTO vehicle_events (tenant_id, facility_id, vehicle_id, event_type, occurred_at, user_id, source, data) VALUES
+     (t, f, md5('ro-veh-imp-3')::uuid, 'inspected', now() - interval '3 days' + interval '6 minutes', u, 'mobile',
+      '{"number":"VI-DEMO-0003","moment":"discharge","damages":3,"status":"submitted"}'::jsonb),
+     (t, f, md5('ro-veh-imp-3')::uuid, 'repair', now() - interval '2 days', sup, 'web', '{"action":"opened","number":"AV-DEMO-0001"}'::jsonb),
+     (t, f, md5('ro-veh-imp-3')::uuid, 'repair', now() - interval '1 day', sup, 'web', '{"action":"in_repair","number":"AV-DEMO-0001"}'::jsonb);
+    -- PDI de exportação em rascunho
+    INSERT INTO roro_inspections (id, tenant_id, facility_id, vehicle_id, number, moment, template_id, template_name, items, answers, status, inspector_id, started_at)
+    VALUES (md5('ro-insp-pdi-1')::uuid, t, f, md5('ro-veh-exp-1')::uuid, 'VI-DEMO-0101', 'pdi', tpl, 'Checklist padrão', items,
+            '{"exterior":"ok","glass":"ok","keys":2}'::jsonb, 'draft', u, now() - interval '20 minutes');
+END $survey$;

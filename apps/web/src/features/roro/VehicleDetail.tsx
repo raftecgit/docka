@@ -20,6 +20,7 @@ import { useLoader, useTr } from '@/components/registry/hooks';
 import { Drawer } from '@/features/sav/ui';
 import { Field, HoldTags, StatusBadge, Vin, useApiErrors } from './ui';
 import MafiSection from './MafiSection';
+import type { DamageCase, InspectionRow } from '@docka/shared';
 import { TroubleForm } from './MoveScreen';
 import { HandoverForm, MissingForm, StoreKeyForm } from './KeysScreen';
 import { ResolveForm } from './TroublesScreen';
@@ -248,6 +249,7 @@ export default function VehicleDetail({
             {panel === 'trouble' && <TroubleForm v={{ id: v.id, troubles: v.troubles.filter((x) => !x.resolvedAt).map((x) => x.kind) }} source="web" onDone={done} onCancel={() => setPanel(null)} />}
             {panel && typeof panel === 'object' && 'resolve' in panel && <ResolveForm id={panel.resolve.id} kind={panel.resolve.kind} onDone={done} onCancel={() => setPanel(null)} />}
           </section>
+          <VehicleSurvey vehicleId={v.id} facilityId={v.facilityId} />
           <MafiSection v={v} canRamp={permissions.includes('roro.tally')} onChanged={(msg) => (void d.reload(), onChanged(msg))} />
           <section>
             <h3 className="section-title">{t('detail.holds')}</h3>
@@ -310,6 +312,11 @@ function eventText(e: RoroEvent, t: T): string {
     case 'key':
       if (x.action) return t(`keyEvents.${x.action}`, { box: `${x.box ?? ''} · ${x.slot ?? ''}`, from: String(x.from ?? '—'), to: String(x.to ?? '—'), receipt: String(x.receipt ?? '') });
       return t('events.key', { fields: Object.keys(x.changes ?? {}).map((k) => (t.has(`fields.${k}`) ? t(`fields.${k}`) : k)).join(', ') });
+    case 'inspected':
+      if (!x.number) return t('events.inspected');
+      return t(`surveyEvents.${x.status ?? 'submitted'}`, { number: String(x.number), moment: t(`survey.moments.${x.moment}`), n: Number(x.damages ?? 0), notes: String(x.notes ?? '') });
+    case 'repair':
+      return t(`repairEvents.${x.action}`, { number: String(x.number ?? '') });
     case 'trouble':
       if (!x.kind) return t('events.trouble');
       return t(x.resolved ? 'troubleEvents.resolved' : 'troubleEvents.opened', { kind: t(`trouble.kinds.${x.kind}`), text: String((x.resolved ? x.resolution : x.notes) ?? '') });
@@ -536,5 +543,44 @@ function CancelPanel({ v, onDone, onClose }: { v: RoroVehicle; onDone: (m: strin
         </button>
       </div>
     </div>
+  );
+}
+
+/** Vistorias e casos de avaria do veículo (consulta; a edição fica na aba Vistorias). */
+function VehicleSurvey({ vehicleId, facilityId }: { vehicleId: string; facilityId: string }) {
+  const t = useTranslations('roro');
+  const locale = useLocale();
+  const fmt = useFormatter();
+  const ins = useLoader<InspectionRow[]>(() => apiRequest(locale, `/roro/inspections?facilityId=${facilityId}&vehicleId=${vehicleId}`), [locale, vehicleId]);
+  const cases = useLoader<DamageCase[]>(() => apiRequest(locale, `/roro/damage-cases?facilityId=${facilityId}&vehicleId=${vehicleId}&status=all`), [locale, vehicleId]);
+  const dt = (x: string | null) => (x ? fmt.dateTime(new Date(x), { dateStyle: 'short', timeStyle: 'short' }) : '—');
+  return (
+    <section>
+      <h3 className="section-title">{t('survey.vehicleSection')}</h3>
+      {ins.data?.length === 0 && cases.data?.length === 0 && <p className="muted small">{t('survey.noneForVehicle')}</p>}
+      <ul className="roro-holdlist">
+        {ins.data?.map((i) => (
+          <li key={i.id} className="roro-holdlist__item">
+            <div>
+              <b className="mono">{i.number}</b> · {t(`survey.moments.${i.moment}`)} · {t(`survey.statuses.${i.status}`)} · {t('survey.damagesShort', { n: i.damages })}
+              <div className="muted small">
+                {dt(i.startedAt)} · {i.inspector ?? '—'}
+              </div>
+            </div>
+            <a className="btn btn-small" href={`/api/roro/inspections/${i.id}/report.pdf`} target="_blank" rel="noreferrer">
+              {t('survey.reportPdf')}
+            </a>
+          </li>
+        ))}
+        {cases.data?.map((c) => (
+          <li key={c.id} className={c.status === 'closed' ? 'roro-holdlist__item roro-holdlist__item--released' : 'roro-holdlist__item'}>
+            <div>
+              <b className="mono">{c.number}</b> · {t(`cases.statuses.${c.status}`)} — {c.description}
+              <div className="muted small">{dt(c.openedAt)}</div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

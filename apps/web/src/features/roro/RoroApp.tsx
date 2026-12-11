@@ -14,6 +14,8 @@ import TallyScreen from './TallyScreen';
 import MoveScreen from './MoveScreen';
 import KeysScreen from './KeysScreen';
 import TroublesScreen from './TroublesScreen';
+import InspectionsScreen from './InspectionsScreen';
+import DamageCasesScreen from './DamageCasesScreen';
 
 const SLUGS = {
   vehicles: 'veiculos',
@@ -24,6 +26,8 @@ const SLUGS = {
   move: 'movimentacao',
   keys: 'chaves',
   troubles: 'ocorrencias',
+  inspections: 'vistorias',
+  cases: 'avarias',
 } as const;
 /** Abas que dependem de uma permissão além de roro.view. */
 const NEEDS: Partial<Record<keyof typeof SLUGS, string>> = { tally: 'roro.tally', move: 'roro.edit' };
@@ -92,6 +96,8 @@ export default function RoroApp({ slug, me }: { slug: string | null; me: RoroMe 
         {facility && active === 'move' && <MoveScreen key={facility.id} facility={facility} canEdit={me.permissions.includes('roro.edit')} />}
         {facility && active === 'keys' && <KeysScreen key={facility.id} facility={facility} me={me} />}
         {facility && active === 'troubles' && <TroublesScreen key={facility.id} facility={facility} me={me} />}
+        {facility && active === 'inspections' && <InspectionsScreen key={facility.id} facility={facility} me={me} />}
+        {facility && active === 'cases' && <DamageCasesScreen key={facility.id} facility={facility} me={me} />}
       </section>
     </div>
   );

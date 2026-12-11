@@ -29,8 +29,30 @@ export interface PdfColumn {
   align?: 'left' | 'right';
 }
 
+/** Dimensões e componentes de um JPEG (para embutir com DCTDecode, sem decodificar). */
+export function jpegInfo(buf: Buffer): { w: number; h: number; comps: number } | null {
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 9 < buf.length) {
+    if (buf[i] !== 0xff) return null;
+    const m = buf[i + 1];
+    if (m === 0xd8 || (m >= 0xd0 && m <= 0xd7) || m === 0x01) {
+      i += 2;
+      continue;
+    }
+    const len = buf.readUInt16BE(i + 2);
+    if ((m >= 0xc0 && m <= 0xc3) || (m >= 0xc5 && m <= 0xc7) || (m >= 0xc9 && m <= 0xcb) || (m >= 0xcd && m <= 0xcf)) {
+      return { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7), comps: buf[i + 9] };
+    }
+    i += 2 + len;
+  }
+  return null;
+}
+
 export class PdfReport {
   private pages: string[][] = [];
+  private imgs: { name: string; buf: Buffer; w: number; h: number; comps: number }[] = [];
+  private pageImgs: Set<string>[] = [];
   private y = 0;
   private cur: string[] = [];
 
@@ -45,6 +67,7 @@ export class PdfReport {
   private newPage() {
     this.cur = [];
     this.pages.push(this.cur);
+    this.pageImgs.push(new Set());
     this.y = H - M;
     this.text(this.header, M, this.y, 8, false, '0.4 0.45 0.5');
     this.y -= 18;
@@ -128,6 +151,43 @@ export class PdfReport {
     const tx = align === 'right' ? x + w - 3 - this.textWidth(t, size, bold) : x + 3;
     this.text(t, tx, this.y - size - 1.5, size, bold);
   }
+  /**
+   * Fotos/assinaturas JPEG em linha, todas com a mesma altura, quebrando a linha quando não cabem.
+   * Imagens que não são JPEG são ignoradas (a legenda indica). Retorna quantas entraram.
+   */
+  images(list: { buf: Buffer; caption?: string }[], height = 110) {
+    const gap = 8;
+    let x = M;
+    let placed = 0;
+    const capH = list.some((l) => l.caption) ? 11 : 0;
+    this.ensure(height + capH + 4);
+    for (const it of list) {
+      const info = jpegInfo(it.buf);
+      if (!info || !info.w || !info.h) continue;
+      let w = (info.w / info.h) * height;
+      let h = height;
+      if (w > W - 2 * M) {
+        w = W - 2 * M;
+        h = (info.h / info.w) * w;
+      }
+      if (x + w > W - M && x > M) {
+        x = M;
+        this.y -= height + capH + gap;
+        this.ensure(height + capH + 4);
+      }
+      const name = `Im${this.imgs.length + 1}`;
+      this.imgs.push({ name, buf: it.buf, ...info });
+      this.pageImgs[this.pageImgs.length - 1].add(name);
+      this.cur.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(this.y - h).toFixed(2)} cm /${name} Do Q`);
+      this.cur.push(`0.8 0.83 0.86 RG 0.5 w ${x.toFixed(2)} ${(this.y - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
+      if (it.caption) this.text(this.fit(it.caption, w, 7.5), x, this.y - h - 9, 7.5, false, '0.35 0.4 0.45');
+      x += w + gap;
+      placed++;
+    }
+    if (placed) this.y -= height + capH + gap;
+    return placed;
+  }
+
   space(h = 8) {
     this.y -= h;
     return this;
@@ -141,6 +201,16 @@ export class PdfReport {
     add(''); // páginas: preenchido depois
     const f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
     const f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    const imgObj = new Map<string, number>();
+    for (const im of this.imgs) {
+      const cs = im.comps === 1 ? '/DeviceGray' : im.comps === 4 ? '/DeviceCMYK /Decode [1 0 1 0 1 0 1 0]' : '/DeviceRGB';
+      imgObj.set(
+        im.name,
+        add(
+          `<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace ${cs} /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.buf.length} >>\nstream\n${im.buf.toString('latin1')}\nendstream`,
+        ),
+      );
+    }
     const kids: number[] = [];
     this.pages.forEach((ops, i) => {
       const foot = [
@@ -149,7 +219,7 @@ export class PdfReport {
       ];
       const stream = [...ops, ...foot].join('\n');
       const content = add(`<< /Length ${Buffer.byteLength(stream, 'latin1')} >>\nstream\n${stream}\nendstream`);
-      kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${content} 0 R >>`));
+      kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${this.pageImgs[i].size ? ` /XObject << ${[...this.pageImgs[i]].map((n) => `/${n} ${imgObj.get(n)} 0 R`).join(' ')} >>` : ''} >> /Contents ${content} 0 R >>`));
     });
     objs[1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] /Count ${kids.length} >>`;
     let out = '%PDF-1.4\n';
