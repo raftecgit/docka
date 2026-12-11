@@ -14,11 +14,12 @@ export const NOTIFY_EVENTS = [
   'slot_notice',
   'driver_pending',
   'request_update',
+  'roro_wash_auth',
 ] as const;
 export type NotifyEvent = (typeof NOTIFY_EVENTS)[number];
 
 /** Avisos que, sem preferência gravada, também vão por e-mail. Os demais ficam só no sininho. */
-export const EMAIL_BY_DEFAULT: readonly NotifyEvent[] = ['appointment_cancelled', 'appointment_rescheduled', 'gate_reject', 'slot_notice', 'request_update'];
+export const EMAIL_BY_DEFAULT: readonly NotifyEvent[] = ['appointment_cancelled', 'appointment_rescheduled', 'gate_reject', 'slot_notice', 'request_update', 'roro_wash_auth'];
 
 export interface InboxItem {
   id: string;

@@ -2246,7 +2246,11 @@
       "inspect": "Ro-Ro: carry out inspections",
       "review": "Ro-Ro: approve inspections, templates and codes",
       "repair": "Ro-Ro: damage cases",
-      "gate": "Ro-Ro: car-carrier desk (check and handover)"
+      "gate": "Ro-Ro: car-carrier desk (check and handover)",
+      "services": "Ro-Ro: open and follow EPC/VPC, wash and BMSB service orders",
+      "execute": "Ro-Ro: carry out service order steps",
+      "phyto": "Ro-Ro: BMSB phytosanitary clearance",
+      "assets": "Ro-Ro: support inventory and crew certifications"
     }
   },
   "facilities": {
@@ -4727,7 +4731,8 @@
       "account_locked": "Access locked after failed attempts",
       "driver_otp": "Driver access code (SMS)",
       "go_to_gate": "Call to the gate",
-      "request_update": "Terminal answer to a request"
+      "request_update": "Terminal answer to a request",
+      "roro_wash_auth": "Vehicle wash needs authorization"
     },
     "eventHints": {
       "appointment_confirmed": "When one of your company's appointments is confirmed.",
@@ -4737,7 +4742,8 @@
       "gate_reject": "When entry is refused at the gate, with the reason.",
       "slot_notice": "Restrictions, closures and terminal notices about slots with your appointments.",
       "driver_pending": "When a carrier registers a driver through the portal.",
-      "request_update": "When the terminal accepts, asks for a correction, refuses or completes one of your requests."
+      "request_update": "When the terminal accepts, asks for a correction, refuses or completes one of your requests.",
+      "roro_wash_auth": "When one of your company's vehicles fails the destination cleanliness rules and the terminal needs your authorization to wash it."
     },
     "prefs": {
       "title": "Notifications",
@@ -6883,7 +6889,10 @@
       "inspections": "Inspections",
       "cases": "Damages",
       "holds": "Holds",
-      "carriers": "Car carriers"
+      "carriers": "Car carriers",
+      "services": "Services",
+      "bmsb": "BMSB",
+      "support": "Support and crew"
     },
     "hints": {
       "vehicles": "Each vehicle is tracked by its VIN, with the full history from advice to departure. Search by the full VIN or its last digits.",
@@ -6897,7 +6906,10 @@
       "inspections": "Checklist per manufacturer and moment, damages as area · type · severity with photos, signatures and a PDF report.",
       "cases": "Damage cases: from the inspection record to repair, parts and vehicle release.",
       "holds": "Who is held, why and since when. Apply and release in bulk: each hold only with its type's permission, all in the vehicle history.",
-      "carriers": "Car carriers booked in the SAV: check each VIN, take the driver's signature and print the Transit Pass."
+      "carriers": "Car carriers booked in the SAV: check each VIN, take the driver's signature and print the Transit Pass.",
+      "services": "EPC/VPC and wash service orders per VIN, opened by the terminal on the customer's behalf and carried out in sequence.",
+      "bmsb": "Exports to Australia and New Zealand: treatment, phytosanitary clearance and the deadline to loading.",
+      "support": "Yard boosters, tools and consumables; crew certifications with expiry."
     },
     "search": "VIN, last digits, BL/booking or plate",
     "new": "New vehicle",
@@ -7107,7 +7119,8 @@
       "trouble": "Trouble recorded",
       "short_shipped": "Short-shipped when the manifest closed",
       "late_receipt": "Late receipt accepted",
-      "on_carrier": "Loaded on the car carrier"
+      "on_carrier": "Loaded on the car carrier",
+      "service": "Service"
     },
     "toast": {
       "created": "{vin} advised.",
@@ -7499,7 +7512,12 @@
         "notInYard": "Do not load: the vehicle isn't in the yard",
         "wrong_port": "Wrong port: set aside and call the supervisor",
         "not_on_manifest": "Not on this call's manifest: set aside and call the supervisor",
-        "extra_unit": "Extra unit (no advice): set aside and call the supervisor"
+        "extra_unit": "Extra unit (no advice): set aside and call the supervisor",
+        "bmsb": {
+          "missing": "Do not load: destination requires BMSB and the vehicle was not treated",
+          "expired": "Do not load: the BMSB treatment window has expired",
+          "notReleased": "Do not load: BMSB treated, phytosanitary clearance missing"
+        }
       },
       "stowagePdf": "Stowage plan (PDF)",
       "stowageCsv": "Stowage plan for the discharge port (CSV)",
@@ -8086,6 +8104,302 @@
         "passOut": "Transit Pass is only for pickups.",
         "noHandover": "Sign the handover first.",
         "noteRequired": "Describe the reason."
+      }
+    },
+    "services": {
+      "days": "{d} d {h} h",
+      "hours": "{h} h",
+      "left": "{time} left",
+      "ago": "expired {time} ago",
+      "statuses": {
+        "awaiting_auth": "Awaiting customer",
+        "pending": "Pending",
+        "in_progress": "In progress",
+        "done": "Done",
+        "refused": "Refused by customer",
+        "cancelled": "Cancelled",
+        "waived": "Waived"
+      },
+      "kpi": {
+        "open": "Open orders",
+        "awaitingAuth": "Awaiting customer",
+        "inProgress": "In progress",
+        "doneToday": "Done today",
+        "bmsbAtRisk": "BMSB without valid treatment"
+      },
+      "search": "VIN, order no. or customer reference",
+      "kind": "Type",
+      "allKinds": "All",
+      "status": "Status",
+      "filter": {
+        "open": "Open",
+        "awaiting_auth": "Awaiting customer",
+        "pending": "Pending",
+        "in_progress": "In progress",
+        "done": "Done",
+        "closed": "Closed",
+        "all": "All"
+      },
+      "new": "New service order",
+      "number": "Order",
+      "client": "Customer",
+      "progress": "Steps",
+      "due": "Due",
+      "empty": "No service orders match these filters.",
+      "stepsOf": "{done} of {n}",
+      "kinds": {
+        "epc": "EPC / VPC",
+        "wash": "Wash",
+        "bmsb": "BMSB"
+      },
+      "steps": {
+        "preservation": "Preservation / Fluid Film",
+        "customization": "Customization",
+        "accessorization": "Accessorization",
+        "homologation": "Homologation",
+        "fueling": "Fueling",
+        "tire_change": "Tire change",
+        "ev_charge": "EV battery charge",
+        "wash": "Wash",
+        "bmsb_heat": "BMSB heat treatment",
+        "bmsb_fumigation": "BMSB fumigation"
+      },
+      "stepStatus": {
+        "pending": "Pending",
+        "in_progress": "In progress",
+        "done": "Done"
+      },
+      "washTypes": {
+        "car_wash": "Light vehicle car wash",
+        "high_pressure": "High pressure (machinery)"
+      },
+      "compliances": {
+        "compliant": "Meets destination rules",
+        "non_compliant": "Fails destination rules",
+        "unknown": "Not assessed"
+      },
+      "regulations": {
+        "dawr_au": "DAWR · Australia",
+        "mpi_nz": "MPI · New Zealand"
+      },
+      "methods": {
+        "heat": "Heat · covered facility",
+        "fumigation": "Fumigation · shed or OOG area"
+      },
+      "channels": {
+        "email": "Email",
+        "phone": "Phone",
+        "portal": "Portal",
+        "other": "Other"
+      },
+      "toast": {
+        "created": "Order {number} opened.",
+        "started": "Step started: {step}.",
+        "finished": "Step done: {step}.",
+        "authorized": "Customer authorization recorded.",
+        "refused": "Customer refusal recorded.",
+        "released": "Phytosanitary clearance recorded.",
+        "cancelled": "Order cancelled."
+      },
+      "vehicle": "Vehicle",
+      "vinPlaceholder": "VIN or last digits",
+      "notFound": "No vehicle found.",
+      "sequence": "Services, in execution order",
+      "sequenceHint": "Click them in the order they must be done.",
+      "washType": "Wash type",
+      "compliance": "Destination cleanliness rules",
+      "complianceHint": "The customer is notified and the wash waits for authorization.",
+      "method": "Method",
+      "methodHint": "Heat for cars and smaller machines; fumigation for project cargo and large machines.",
+      "methodAuto": "By vehicle type",
+      "clientHint": "Blank: the vehicle's exporter or importer.",
+      "clientAuto": "From the vehicle",
+      "clientRef": "Customer reference",
+      "notes": "Note",
+      "open": "Open order",
+      "authAsked": "{n, plural, =0 {Authorization asked on {date} (no company user to notify)} =1 {Authorization asked on {date} · # person notified} other {Authorization asked on {date} · # people notified}}",
+      "authBy": "authorized by {name} ({channel}) on {date}",
+      "authRefusedBy": "refused by {name} ({channel}) on {date}",
+      "treatedAt": "Treated on {date}",
+      "validUntil": "valid until {date}",
+      "phytoBy": "Cleared by {name} on {date} · certificate {cert}",
+      "awaitingPhyto": "Awaiting phytosanitary clearance.",
+      "waivedBecause": "Waived: {reason}",
+      "cancelledBecause": "Cancelled: {reason}",
+      "startedAt": "started {date} ({name})",
+      "finishedAt": "finished {date} ({name})",
+      "nextStep": "Next step: {step}",
+      "runningStep": "In progress: {step}",
+      "stepNote": "Step note (optional)",
+      "start": "Start step",
+      "finish": "Finish step",
+      "registerAuth": "Record customer answer",
+      "release": "Phytosanitary clearance",
+      "cancel": "Cancel order",
+      "cancelReason": "Cancellation reason",
+      "authName": "Who answered",
+      "authChannel": "Channel",
+      "authApprove": "Customer authorized",
+      "authRefuse": "Customer refused",
+      "certificate": "Phytosanitary certificate no.",
+      "releaseConfirm": "Clear",
+      "vehicleSection": "Services",
+      "errors": {
+        "notFound": "Service order not found.",
+        "noServices": "Pick at least one service.",
+        "serviceTwice": "Service repeated in the sequence.",
+        "vehicleClosed": "{vin} has already left the terminal or was cancelled.",
+        "openExists": "Order {number} of this type is already open for the vehicle.",
+        "notExport": "{vin} isn't an export: BMSB only applies to loading.",
+        "notBmsbDest": "{vin}: destination {pod} does not require BMSB.",
+        "notAwaiting": "The order isn't awaiting the customer.",
+        "awaitingAuth": "The wash is still awaiting customer authorization.",
+        "closed": "The order is already closed.",
+        "stepRunning": "Finish the running step first.",
+        "noRunning": "No step in progress.",
+        "notBmsb": "The order isn't a BMSB order.",
+        "notTreated": "The treatment isn't finished yet.",
+        "released": "Already cleared.",
+        "expired": "The treatment window has expired: open a new order."
+      }
+    },
+    "serviceEvents": {
+      "opened": "Order {number} opened ({kind})",
+      "authorized": "Order {number}: customer authorized ({text})",
+      "refused": "Order {number}: customer refused ({text})",
+      "started": "Order {number}: {step} started",
+      "stepDone": "Order {number}: {step} done",
+      "done": "Order {number} done ({step})",
+      "cancelled": "Order {number} cancelled: {text}",
+      "phyto": "Order {number}: phytosanitary clearance, certificate {text}",
+      "waived": "BMSB waived ({number}): {text}"
+    },
+    "bmsb": {
+      "season": "BMSB season ({countries}) from {from} to {to}: vehicles for these destinations load only with a finished, cleared treatment done less than {hours} h before.",
+      "offSeason": "Outside the BMSB season ({countries}, {from} to {to}): loading isn't blocked.",
+      "states": {
+        "none": "Not treated",
+        "expired": "Expired",
+        "risk": "Expires before sailing",
+        "open": "Being treated",
+        "treated": "Awaiting clearance",
+        "valid": "Cleared",
+        "waived": "Waived"
+      },
+      "stateHints": {
+        "none": "Open a treatment order",
+        "expired": "Treat again",
+        "risk": "Window ends before ETD",
+        "open": "Order open or in the chamber",
+        "treated": "Needs the phytosanitary officer",
+        "valid": "Can be loaded",
+        "waived": "Loads with justification"
+      },
+      "openN": "{n, plural, =0 {Open BMSB orders} =1 {Open a BMSB order for # vehicle} other {Open BMSB orders for # vehicles}}",
+      "openHint": "Tick the untreated or expired vehicles.",
+      "created": "{n, plural, =0 {No order opened.} =1 {# order opened.} other {# orders opened.}}",
+      "failed": "Couldn't open the orders.",
+      "select": "Select",
+      "selectVin": "Select {vin}",
+      "destination": "Destination",
+      "treatment": "Treatment",
+      "deadline": "Deadline to loading",
+      "state": "Status",
+      "cert": "certificate {cert}",
+      "waive": "Waive",
+      "waiveTitle": "Waive BMSB",
+      "waived": "BMSB waived.",
+      "waiveText": "The vehicle may be loaded without treatment. The reason stays in the vehicle history.",
+      "waiveReason": "Reason",
+      "waiveConfirm": "Waive the treatment",
+      "empty": "No vehicles for these destinations."
+    },
+    "support": {
+      "assets": "Support inventory",
+      "addAsset": "New item",
+      "code": "Code",
+      "name": "Description",
+      "kind": "Type",
+      "stock": "Status / stock",
+      "lastMove": "Last movement",
+      "low": "below minimum ({min})",
+      "statuses": {
+        "available": "Available",
+        "in_use": "In use",
+        "maintenance": "In maintenance"
+      },
+      "with": "with {holder} since {date}",
+      "moves": {
+        "in": "In",
+        "out": "Out",
+        "checkout": "Checked out",
+        "return": "Returned",
+        "maintenance": "Maintenance"
+      },
+      "actions": {
+        "in": "Stock in",
+        "out": "Stock out",
+        "checkout": "Check out",
+        "return": "Return",
+        "maintenance": "Send to maintenance"
+      },
+      "kinds": {
+        "jump_start": "Jump-start unit",
+        "tool": "Tool",
+        "consumable": "Consumable"
+      },
+      "certifications": "Crew certifications",
+      "certSummary": "{expired} expired · {expiring} expiring within 30 days",
+      "addCert": "New certification",
+      "person": "Person",
+      "personDoc": "ID document",
+      "competence": "Competence",
+      "document": "Certificate no.",
+      "issuedOn": "Issued on",
+      "validUntil": "Valid until",
+      "certState": "Status",
+      "certStates": {
+        "valid": "Valid",
+        "expiring": "Expires in {days} days",
+        "expired": "Expired {days} days ago"
+      },
+      "renew": "Renew / edit",
+      "competences": {
+        "ramp_driver": "Ramp driver",
+        "yard_driver": "Yard driver",
+        "forklift": "Forklift",
+        "ev_handling": "EV handling",
+        "fumigation": "Fumigation",
+        "pdi_surveyor": "PDI surveyor",
+        "lashing": "Lashing"
+      },
+      "toast": {
+        "assetAdded": "{code} added.",
+        "certSaved": "{name}'s certification saved.",
+        "in": "Stock in recorded for {code}.",
+        "out": "Stock out recorded for {code}.",
+        "checkout": "{code} checked out.",
+        "return": "{code} returned.",
+        "maintenance": "{code} in maintenance."
+      },
+      "unit": "Unit",
+      "qty": "Quantity",
+      "minQty": "Minimum stock",
+      "save": "Save",
+      "party": "Who takes it",
+      "reason": "Reason / use",
+      "deactivate": "Deactivate",
+      "errors": {
+        "assetNotFound": "Item not found.",
+        "certNotFound": "Certification not found.",
+        "codeTaken": "An item with code {code} already exists.",
+        "inUse": "In use with {holder}.",
+        "inMaintenance": "Item in maintenance.",
+        "notOut": "The item is already available.",
+        "notConsumable": "Stock in/out only for consumables.",
+        "consumable": "Consumables aren't checked out: record a stock out.",
+        "noStock": "Not enough stock: {qty} {unit} left.",
+        "validBeforeIssue": "Expiry can't be before the issue date."
       }
     }
   }

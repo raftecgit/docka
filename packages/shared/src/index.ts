@@ -39,3 +39,4 @@ export * from './roro-yard';
 export * from './roro-survey';
 export * from './roro-holds';
 export * from './roro-gate';
+export * from './roro-services';

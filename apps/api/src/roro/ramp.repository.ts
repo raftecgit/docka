@@ -17,6 +17,7 @@ import {
   type TallyResult,
   type TallyRow,
 } from '@docka/shared';
+import { bmsbBlock } from './services.repository';
 import { AppError } from '../common/errors';
 import { RoroRepository } from './roro.repository';
 
@@ -269,6 +270,8 @@ export class RampRepository {
     if (!['in_yard', 'discharged'].includes(v.status)) return result('blocked', v.status === 'loaded_on_vessel' ? 'roro.ramp.tally.alreadyLoaded' : 'roro.ramp.tally.notInYard', { vehicle: vehicleOf(v) });
     const holds = (await this.db.query(`SELECT hold_type FROM vehicle_holds WHERE vehicle_id = $1 AND released_at IS NULL ORDER BY 1`, [v.id])).rows.map((h) => h.hold_type);
     if (holds.length) return result('blocked', 'roro.ramp.tally.held', { vehicle: vehicleOf(v), holds });
+    const bmsb = await bmsbBlock(this.db, v);
+    if (bmsb) return result('blocked', `roro.ramp.tally.bmsb.${bmsb}`, { vehicle: vehicleOf(v) });
     if (i.laneId) await this.checkLane(o.vessel_visit_id, i.laneId, v.id, [v]);
     await this.count(o, v, i, r);
     await this.db.query(`UPDATE cargo_vehicles SET status = 'loaded_on_vessel', storage_unit_id = NULL, departed_at = now() WHERE id = $1`, [v.id]);
@@ -373,6 +376,8 @@ export class RampRepository {
       } else {
         const holds = (await this.db.query(`SELECT 1 FROM vehicle_holds WHERE vehicle_id = $1 AND released_at IS NULL`, [vid])).rowCount;
         if (holds) throw conflict('roro.ramp.tally.held');
+        const bmsb = await bmsbBlock(this.db, v);
+        if (bmsb) throw conflict(`roro.ramp.tally.bmsb.${bmsb}`);
         await this.db.query(`UPDATE cargo_vehicles SET status = 'loaded_on_vessel', storage_unit_id = NULL, departed_at = now() WHERE id = $1`, [vid]);
         await this.roro.event(vid!, o.facility_id, 'loaded', { ramp: o.ramp_mode, gang: e.gang, op: o.id, exception: e.kind }, null, v.storage_unit_id, 'web');
       }

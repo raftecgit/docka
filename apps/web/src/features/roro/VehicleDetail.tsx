@@ -20,7 +20,7 @@ import { useLoader, useTr } from '@/components/registry/hooks';
 import { Drawer } from '@/features/sav/ui';
 import { Field, HoldTags, StatusBadge, Vin, useApiErrors } from './ui';
 import MafiSection from './MafiSection';
-import type { DamageCase, InspectionRow } from '@docka/shared';
+import type { BmsbState, DamageCase, InspectionRow, ServiceOrderRow } from '@docka/shared';
 import { TroubleForm } from './MoveScreen';
 import { HandoverForm, MissingForm, StoreKeyForm } from './KeysScreen';
 import { ResolveForm } from './TroublesScreen';
@@ -250,6 +250,7 @@ export default function VehicleDetail({
             {panel && typeof panel === 'object' && 'resolve' in panel && <ResolveForm id={panel.resolve.id} kind={panel.resolve.kind} onDone={done} onCancel={() => setPanel(null)} />}
           </section>
           <VehicleSurvey vehicleId={v.id} facilityId={v.facilityId} />
+          <VehicleServices vehicleId={v.id} />
           <MafiSection v={v} canRamp={permissions.includes('roro.tally')} onChanged={(msg) => (void d.reload(), onChanged(msg))} />
           <section>
             <h3 className="section-title">{t('detail.holds')}</h3>
@@ -324,6 +325,13 @@ function eventText(e: RoroEvent, t: T): string {
       if (!x.number && x.result) return t('carrierEvents.checked', { moment: t(`survey.moments.${x.moment}`), result: t(`carrier.results.${x.result}`), ref: String(x.appointment ?? '') });
       if (!x.number) return t('events.inspected');
       return t(`surveyEvents.${x.status ?? 'submitted'}`, { number: String(x.number), moment: t(`survey.moments.${x.moment}`), n: Number(x.damages ?? 0), notes: String(x.notes ?? '') });
+    case 'service':
+      return t(`serviceEvents.${x.action}`, {
+        number: String(x.number ?? ''),
+        kind: x.kind ? t(`services.kinds.${x.kind}`) : '',
+        step: x.step ? t(`services.steps.${x.step}`) : '',
+        text: String(x.reason ?? x.by ?? x.certificate ?? ''),
+      });
     case 'repair':
       return t(`repairEvents.${x.action}`, { number: String(x.number ?? '') });
     case 'trouble':
@@ -586,6 +594,37 @@ function VehicleSurvey({ vehicleId, facilityId }: { vehicleId: string; facilityI
             <div>
               <b className="mono">{c.number}</b> · {t(`cases.statuses.${c.status}`)} — {c.description}
               <div className="muted small">{dt(c.openedAt)}</div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function VehicleServices({ vehicleId }: { vehicleId: string }) {
+  const t = useTranslations('roro');
+  const locale = useLocale();
+  const fmt = useFormatter();
+  const d = useLoader<{ orders: ServiceOrderRow[]; bmsb: BmsbState | null }>(() => apiRequest(locale, `/roro/services/vehicle/${vehicleId}`), [locale, vehicleId]);
+  const dt = (x: string | null) => (x ? fmt.dateTime(new Date(x), { dateStyle: 'short', timeStyle: 'short' }) : '—');
+  if (!d.data || (!d.data.orders.length && !d.data.bmsb)) return null;
+  return (
+    <section>
+      <h3 className="section-title">
+        {t('services.vehicleSection')}
+        {d.data.bmsb && <span className={`badge roro-bmsb roro-bmsb--${d.data.bmsb}`}> BMSB: {t(`bmsb.states.${d.data.bmsb}`)}</span>}
+      </h3>
+      <ul className="roro-holdlist">
+        {d.data.orders.map((o) => (
+          <li key={o.id} className={['done', 'cancelled', 'refused', 'waived'].includes(o.status) ? 'roro-holdlist__item roro-holdlist__item--released' : 'roro-holdlist__item'}>
+            <div>
+              <b className="mono">{o.number}</b> · {t(`services.kinds.${o.kind}`)} · {t(`services.statuses.${o.status}`)} · {t('services.stepsOf', { done: o.stepsDone, n: o.stepsTotal })}
+              {o.current && ` · ${t(`services.steps.${o.current}`)}`}
+              <div className="muted small">
+                {dt(o.createdAt)}
+                {o.validUntil && ` · ${t('services.validUntil', { date: dt(o.validUntil) })}`}
+              </div>
             </div>
           </li>
         ))}

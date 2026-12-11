@@ -2246,7 +2246,11 @@
       "inspect": "Ro-Ro: hacer inspecciones",
       "review": "Ro-Ro: aprobar inspecciones, plantillas y códigos",
       "repair": "Ro-Ro: casos de daño",
-      "gate": "Ro-Ro: mesa de la madrina (verificación y entrega)"
+      "gate": "Ro-Ro: mesa de la madrina (verificación y entrega)",
+      "services": "Ro-Ro: abrir y seguir órdenes de servicio EPC/VPC, lavado y BMSB",
+      "execute": "Ro-Ro: ejecutar las etapas de las órdenes de servicio",
+      "phyto": "Ro-Ro: liberación fitosanitaria del BMSB",
+      "assets": "Ro-Ro: inventario de apoyo y habilitaciones del equipo"
     }
   },
   "facilities": {
@@ -4727,7 +4731,8 @@
       "account_locked": "Acceso bloqueado por intentos",
       "driver_otp": "Código de acceso del conductor (SMS)",
       "go_to_gate": "Llamado al gate",
-      "request_update": "Respuesta de la terminal a una solicitud"
+      "request_update": "Respuesta de la terminal a una solicitud",
+      "roro_wash_auth": "Lavado de vehículo pide autorización"
     },
     "eventHints": {
       "appointment_confirmed": "Cuando se confirma un turno de su empresa.",
@@ -4737,7 +4742,8 @@
       "gate_reject": "Cuando se rechaza el ingreso en el gate, con el motivo.",
       "slot_notice": "Restricciones, cierres y avisos de la terminal sobre ventanas con turnos suyos.",
       "driver_pending": "Cuando un transportista registra un conductor en el portal.",
-      "request_update": "Cuando la terminal acepta, pide corrección, rechaza o concluye un pedido suyo."
+      "request_update": "Cuando la terminal acepta, pide corrección, rechaza o concluye un pedido suyo.",
+      "roro_wash_auth": "Cuando un vehículo de su empresa no cumple la norma de limpieza del destino y la terminal necesita su autorización para lavarlo."
     },
     "prefs": {
       "title": "Notificaciones",
@@ -6883,7 +6889,10 @@
       "inspections": "Inspecciones",
       "cases": "Daños",
       "holds": "Bloqueos",
-      "carriers": "Madrinas"
+      "carriers": "Madrinas",
+      "services": "Servicios",
+      "bmsb": "BMSB",
+      "support": "Apoyo y equipo"
     },
     "hints": {
       "vehicles": "Cada vehículo se controla por el VIN, con historial completo del aviso a la salida. Busque por el VIN completo o por los últimos dígitos.",
@@ -6897,7 +6906,10 @@
       "inspections": "Checklist por fabricante y momento, daños en el formato área · tipo · gravedad con fotos, firmas e informe en PDF.",
       "cases": "Casos de daño: del registro en la inspección a la reparación, piezas y liberación del vehículo.",
       "holds": "Quién está bloqueado, por qué y desde cuándo. Aplique y libere en lote: cada bloqueo solo con el permiso de su tipo, todo en el historial del vehículo.",
-      "carriers": "Madrinas reservadas en el SAV: verifique cada VIN, recoja la firma del conductor e imprima el Transit Pass."
+      "carriers": "Madrinas reservadas en el SAV: verifique cada VIN, recoja la firma del conductor e imprima el Transit Pass.",
+      "services": "Órdenes de servicio EPC/VPC y lavado por VIN, abiertas por la terminal en nombre del cliente y ejecutadas en secuencia.",
+      "bmsb": "Exportación a Australia y Nueva Zelanda: tratamiento, liberación fitosanitaria y plazo hasta el embarque.",
+      "support": "Boosters, herramientas y consumibles del patio; habilitaciones del equipo con vigencia."
     },
     "search": "VIN, últimos dígitos, BL/booking o placa",
     "new": "Nuevo vehículo",
@@ -7107,7 +7119,8 @@
       "trouble": "Incidencia registrada",
       "short_shipped": "Short-shipped al cerrar el manifiesto",
       "late_receipt": "Recepción tardía aceptada",
-      "on_carrier": "Cargado en la madrina"
+      "on_carrier": "Cargado en la madrina",
+      "service": "Servicio"
     },
     "toast": {
       "created": "{vin} avisado.",
@@ -7499,7 +7512,12 @@
         "notInYard": "No embarcar: el vehículo no está en el patio",
         "wrong_port": "Puerto equivocado: separar y llamar al supervisor",
         "not_on_manifest": "Fuera del manifiesto de esta escala: separar y llamar al supervisor",
-        "extra_unit": "Unidad extra (sin aviso): separar y llamar al supervisor"
+        "extra_unit": "Unidad extra (sin aviso): separar y llamar al supervisor",
+        "bmsb": {
+          "missing": "No embarcar: el destino exige BMSB y el vehículo no fue tratado",
+          "expired": "No embarcar: venció el plazo del tratamiento BMSB",
+          "notReleased": "No embarcar: BMSB tratado, falta la liberación fitosanitaria"
+        }
       },
       "stowagePdf": "Plan de estiba (PDF)",
       "stowageCsv": "Plan de estiba para el puerto de descarga (CSV)",
@@ -8086,6 +8104,302 @@
         "passOut": "El Transit Pass solo existe para retiro.",
         "noHandover": "Firme la entrega antes.",
         "noteRequired": "Describa el motivo."
+      }
+    },
+    "services": {
+      "days": "{d} d {h} h",
+      "hours": "{h} h",
+      "left": "faltan {time}",
+      "ago": "venció hace {time}",
+      "statuses": {
+        "awaiting_auth": "Espera al cliente",
+        "pending": "Pendiente",
+        "in_progress": "En ejecución",
+        "done": "Concluida",
+        "refused": "Rechazada por el cliente",
+        "cancelled": "Cancelada",
+        "waived": "Dispensada"
+      },
+      "kpi": {
+        "open": "Órdenes abiertas",
+        "awaitingAuth": "Esperando al cliente",
+        "inProgress": "En ejecución",
+        "doneToday": "Concluidas hoy",
+        "bmsbAtRisk": "BMSB sin tratamiento válido"
+      },
+      "search": "VIN, nº de orden o referencia del cliente",
+      "kind": "Tipo",
+      "allKinds": "Todos",
+      "status": "Situación",
+      "filter": {
+        "open": "Abiertas",
+        "awaiting_auth": "Esperando al cliente",
+        "pending": "Pendientes",
+        "in_progress": "En ejecución",
+        "done": "Concluidas",
+        "closed": "Cerradas",
+        "all": "Todas"
+      },
+      "new": "Nueva orden de servicio",
+      "number": "Orden",
+      "client": "Cliente",
+      "progress": "Etapas",
+      "due": "Plazo",
+      "empty": "Ninguna orden de servicio con estos filtros.",
+      "stepsOf": "{done} de {n}",
+      "kinds": {
+        "epc": "EPC / VPC",
+        "wash": "Lavado",
+        "bmsb": "BMSB"
+      },
+      "steps": {
+        "preservation": "Preservación / Fluid Film",
+        "customization": "Personalización",
+        "accessorization": "Accesorios",
+        "homologation": "Homologación",
+        "fueling": "Abastecimiento",
+        "tire_change": "Cambio de neumáticos",
+        "ev_charge": "Recarga de batería EV",
+        "wash": "Lavado",
+        "bmsb_heat": "Tratamiento térmico BMSB",
+        "bmsb_fumigation": "Fumigación BMSB"
+      },
+      "stepStatus": {
+        "pending": "Pendiente",
+        "in_progress": "En ejecución",
+        "done": "Concluida"
+      },
+      "washTypes": {
+        "car_wash": "Lavado de vehículo liviano",
+        "high_pressure": "Alta presión (máquinas)"
+      },
+      "compliances": {
+        "compliant": "Cumple la norma del destino",
+        "non_compliant": "No cumple la norma del destino",
+        "unknown": "No evaluado"
+      },
+      "regulations": {
+        "dawr_au": "DAWR · Australia",
+        "mpi_nz": "MPI · Nueva Zelanda"
+      },
+      "methods": {
+        "heat": "Calor · instalación cubierta",
+        "fumigation": "Fumigación · galpón o área OOG"
+      },
+      "channels": {
+        "email": "Correo",
+        "phone": "Teléfono",
+        "portal": "Portal",
+        "other": "Otro"
+      },
+      "toast": {
+        "created": "Orden {number} abierta.",
+        "started": "Etapa iniciada: {step}.",
+        "finished": "Etapa concluida: {step}.",
+        "authorized": "Autorización del cliente registrada.",
+        "refused": "Rechazo del cliente registrado.",
+        "released": "Liberación fitosanitaria registrada.",
+        "cancelled": "Orden cancelada."
+      },
+      "vehicle": "Vehículo",
+      "vinPlaceholder": "VIN o últimos dígitos",
+      "notFound": "Ningún vehículo encontrado.",
+      "sequence": "Servicios, en orden de ejecución",
+      "sequenceHint": "Haga clic en el orden en que deben hacerse.",
+      "washType": "Tipo de lavado",
+      "compliance": "Norma de limpieza del destino",
+      "complianceHint": "El cliente recibe un aviso y el lavado espera la autorización.",
+      "method": "Método",
+      "methodHint": "Calor para autos y máquinas menores; fumigación para carga de proyecto y máquinas grandes.",
+      "methodAuto": "Por el tipo de vehículo",
+      "clientHint": "En blanco: el exportador o importador del vehículo.",
+      "clientAuto": "Del vehículo",
+      "clientRef": "Referencia del cliente",
+      "notes": "Observación",
+      "open": "Abrir orden",
+      "authAsked": "{n, plural, =0 {Autorización pedida el {date} (sin usuario de la empresa para avisar)} =1 {Autorización pedida el {date} · # persona avisada} other {Autorización pedida el {date} · # personas avisadas}}",
+      "authBy": "autorizada por {name} ({channel}) el {date}",
+      "authRefusedBy": "rechazada por {name} ({channel}) el {date}",
+      "treatedAt": "Tratado el {date}",
+      "validUntil": "vale hasta {date}",
+      "phytoBy": "Liberado por {name} el {date} · certificado {cert}",
+      "awaitingPhyto": "Espera la liberación fitosanitaria.",
+      "waivedBecause": "Dispensado: {reason}",
+      "cancelledBecause": "Cancelada: {reason}",
+      "startedAt": "inicio {date} ({name})",
+      "finishedAt": "fin {date} ({name})",
+      "nextStep": "Próxima etapa: {step}",
+      "runningStep": "En ejecución: {step}",
+      "stepNote": "Observación de la etapa (opcional)",
+      "start": "Iniciar etapa",
+      "finish": "Concluir etapa",
+      "registerAuth": "Registrar respuesta del cliente",
+      "release": "Liberación fitosanitaria",
+      "cancel": "Cancelar orden",
+      "cancelReason": "Motivo de la cancelación",
+      "authName": "Quién respondió",
+      "authChannel": "Por dónde",
+      "authApprove": "El cliente autorizó",
+      "authRefuse": "El cliente rechazó",
+      "certificate": "Nº del certificado fitosanitario",
+      "releaseConfirm": "Liberar",
+      "vehicleSection": "Servicios",
+      "errors": {
+        "notFound": "Orden de servicio no encontrada.",
+        "noServices": "Elija al menos un servicio.",
+        "serviceTwice": "Servicio repetido en la secuencia.",
+        "vehicleClosed": "{vin} ya salió de la terminal o fue cancelado.",
+        "openExists": "Ya existe la orden {number} abierta de este tipo para el vehículo.",
+        "notExport": "{vin} no es de exportación: BMSB solo vale para embarque.",
+        "notBmsbDest": "{vin}: el destino {pod} no exige BMSB.",
+        "notAwaiting": "La orden no espera al cliente.",
+        "awaitingAuth": "El lavado aún espera la autorización del cliente.",
+        "closed": "La orden ya está cerrada.",
+        "stepRunning": "Concluya primero la etapa en ejecución.",
+        "noRunning": "Ninguna etapa en ejecución.",
+        "notBmsb": "La orden no es de BMSB.",
+        "notTreated": "El tratamiento aún no fue concluido.",
+        "released": "Ya liberado.",
+        "expired": "Venció el plazo del tratamiento: abra una nueva orden."
+      }
+    },
+    "serviceEvents": {
+      "opened": "Orden {number} abierta ({kind})",
+      "authorized": "Orden {number}: el cliente autorizó ({text})",
+      "refused": "Orden {number}: el cliente rechazó ({text})",
+      "started": "Orden {number}: comenzó {step}",
+      "stepDone": "Orden {number}: concluyó {step}",
+      "done": "Orden {number} concluida ({step})",
+      "cancelled": "Orden {number} cancelada: {text}",
+      "phyto": "Orden {number}: liberación fitosanitaria, certificado {text}",
+      "waived": "BMSB dispensado ({number}): {text}"
+    },
+    "bmsb": {
+      "season": "Temporada BMSB ({countries}) del {from} al {to}: los vehículos a estos destinos solo embarcan con tratamiento concluido, liberado y hecho hace menos de {hours} h.",
+      "offSeason": "Fuera de la temporada BMSB ({countries}, del {from} al {to}): el embarque no se bloquea.",
+      "states": {
+        "none": "Sin tratamiento",
+        "expired": "Vencido",
+        "risk": "Vence antes del buque",
+        "open": "En tratamiento",
+        "treated": "Espera liberación",
+        "valid": "Liberado",
+        "waived": "Dispensado"
+      },
+      "stateHints": {
+        "none": "Abrir orden de tratamiento",
+        "expired": "Tratar de nuevo",
+        "risk": "El plazo termina antes del ETD",
+        "open": "Orden abierta o en estufa",
+        "treated": "Falta el inspector fitosanitario",
+        "valid": "Puede embarcar",
+        "waived": "Embarca con justificación"
+      },
+      "openN": "{n, plural, =0 {Abrir órdenes de BMSB} =1 {Abrir orden de BMSB para # vehículo} other {Abrir órdenes de BMSB para # vehículos}}",
+      "openHint": "Marque los vehículos sin tratamiento o vencidos.",
+      "created": "{n, plural, =0 {Ninguna orden abierta.} =1 {# orden abierta.} other {# órdenes abiertas.}}",
+      "failed": "No fue posible abrir las órdenes.",
+      "select": "Seleccionar",
+      "selectVin": "Seleccionar {vin}",
+      "destination": "Destino",
+      "treatment": "Tratamiento",
+      "deadline": "Plazo hasta el embarque",
+      "state": "Situación",
+      "cert": "certificado {cert}",
+      "waive": "Dispensar",
+      "waiveTitle": "Dispensar el BMSB",
+      "waived": "BMSB dispensado.",
+      "waiveText": "El vehículo podrá embarcar sin tratamiento. La justificación queda en el historial del vehículo.",
+      "waiveReason": "Justificación",
+      "waiveConfirm": "Dispensar el tratamiento",
+      "empty": "Ningún vehículo para estos destinos."
+    },
+    "support": {
+      "assets": "Inventario de apoyo",
+      "addAsset": "Nuevo ítem",
+      "code": "Código",
+      "name": "Descripción",
+      "kind": "Tipo",
+      "stock": "Situación / saldo",
+      "lastMove": "Último movimiento",
+      "low": "debajo del mínimo ({min})",
+      "statuses": {
+        "available": "Disponible",
+        "in_use": "En uso",
+        "maintenance": "En mantenimiento"
+      },
+      "with": "con {holder} desde {date}",
+      "moves": {
+        "in": "Entrada",
+        "out": "Salida",
+        "checkout": "Retiro",
+        "return": "Devolución",
+        "maintenance": "Mantenimiento"
+      },
+      "actions": {
+        "in": "Entrada",
+        "out": "Salida",
+        "checkout": "Retirar",
+        "return": "Devolver",
+        "maintenance": "Enviar a mantenimiento"
+      },
+      "kinds": {
+        "jump_start": "Booster de arranque",
+        "tool": "Herramienta",
+        "consumable": "Consumible"
+      },
+      "certifications": "Habilitaciones del equipo",
+      "certSummary": "{expired} vencida(s) · {expiring} por vencer en 30 días",
+      "addCert": "Nueva habilitación",
+      "person": "Colaborador",
+      "personDoc": "Documento",
+      "competence": "Competencia",
+      "document": "Nº de habilitación",
+      "issuedOn": "Emitida el",
+      "validUntil": "Vigencia",
+      "certState": "Situación",
+      "certStates": {
+        "valid": "Vigente",
+        "expiring": "Vence en {days} días",
+        "expired": "Vencida hace {days} días"
+      },
+      "renew": "Renovar / editar",
+      "competences": {
+        "ramp_driver": "Conductor de rampa",
+        "yard_driver": "Conductor de patio",
+        "forklift": "Montacargas",
+        "ev_handling": "Manejo de eléctricos",
+        "fumigation": "Fumigación",
+        "pdi_surveyor": "Inspector PDI",
+        "lashing": "Trincado"
+      },
+      "toast": {
+        "assetAdded": "{code} registrado.",
+        "certSaved": "Habilitación de {name} guardada.",
+        "in": "Entrada registrada en {code}.",
+        "out": "Salida registrada en {code}.",
+        "checkout": "{code} retirado.",
+        "return": "{code} devuelto.",
+        "maintenance": "{code} en mantenimiento."
+      },
+      "unit": "Unidad",
+      "qty": "Cantidad",
+      "minQty": "Stock mínimo",
+      "save": "Guardar",
+      "party": "Con quién queda",
+      "reason": "Motivo / uso",
+      "deactivate": "Desactivar",
+      "errors": {
+        "assetNotFound": "Ítem no encontrado.",
+        "certNotFound": "Habilitación no encontrada.",
+        "codeTaken": "Ya existe un ítem con el código {code}.",
+        "inUse": "En uso con {holder}.",
+        "inMaintenance": "Ítem en mantenimiento.",
+        "notOut": "El ítem ya está disponible.",
+        "notConsumable": "Entrada y salida solo para consumibles.",
+        "consumable": "Un consumible no se retira ni devuelve: registre la salida.",
+        "noStock": "Saldo insuficiente: hay {qty} {unit}.",
+        "validBeforeIssue": "La vigencia no puede ser anterior a la emisión."
       }
     }
   }

@@ -18,6 +18,9 @@ import InspectionsScreen from './InspectionsScreen';
 import DamageCasesScreen from './DamageCasesScreen';
 import HoldsScreen from './HoldsScreen';
 import CarriersScreen from './CarriersScreen';
+import ServicesScreen from './ServicesScreen';
+import BmsbScreen from './BmsbScreen';
+import SupportScreen from './SupportScreen';
 
 const SLUGS = {
   vehicles: 'veiculos',
@@ -30,6 +33,9 @@ const SLUGS = {
   move: 'movimentacao',
   keys: 'chaves',
   troubles: 'ocorrencias',
+  services: 'servicos',
+  bmsb: 'bmsb',
+  support: 'apoio',
   inspections: 'vistorias',
   cases: 'avarias',
 } as const;
@@ -102,6 +108,9 @@ export default function RoroApp({ slug, me }: { slug: string | null; me: RoroMe 
         {facility && active === 'troubles' && <TroublesScreen key={facility.id} facility={facility} me={me} />}
         {facility && active === 'inspections' && <InspectionsScreen key={facility.id} facility={facility} me={me} />}
         {facility && active === 'cases' && <DamageCasesScreen key={facility.id} facility={facility} me={me} />}
+        {facility && active === 'services' && <ServicesScreen key={facility.id} facility={facility} me={me} />}
+        {facility && active === 'bmsb' && <BmsbScreen key={facility.id} facility={facility} me={me} />}
+        {facility && active === 'support' && <SupportScreen key={facility.id} facility={facility} me={me} />}
         {facility && active === 'carriers' && <CarriersScreen key={facility.id} facility={facility} me={me} />}
         {facility && active === 'holds' && <HoldsScreen key={facility.id} facility={facility} me={me} />}
       </section>

@@ -2522,3 +2522,119 @@ BEGIN
     SELECT t, a, md5('ro-veh-exp-' || g)::uuid, 'unload', 'pending', g - 59
       FROM generate_series(60, 63) g WHERE EXISTS (SELECT 1 FROM cargo_vehicles WHERE id = md5('ro-veh-exp-' || g)::uuid AND status = 'expected');
 END $cegonha$;
+
+-- Ro-Ro R7 (migração 036): serviços EPC/VPC, lavagem e BMSB; inventário de apoio e habilitações
+--   vpc@docka.dev              operador de pátio / VPC (executa as ordens)
+--   fitossanitario@docka.dev   fiscal fitossanitário (libera o BMSB)
+--   seis veículos para Melbourne e Auckland no AUTO EAGLE, com o BMSB em situações diferentes (prazos refeitos a cada carga do seed)
+DO $servicos$
+DECLARE t uuid := '11111111-1111-1111-1111-111111111111'; f uuid := 'f1111111-0000-0000-0000-000000000003';
+        sup uuid := 'eeeeeeee-0000-0000-0000-000000000030'; vpc uuid := 'eeeeeeee-0000-0000-0000-000000000041'; fito uuid := 'eeeeeeee-0000-0000-0000-000000000042';
+        base record; k int; o uuid; yy text := to_char(now(), 'YY');
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM facilities WHERE id = f) OR NOT EXISTS (SELECT 1 FROM users WHERE id = sup) THEN RETURN; END IF;
+    INSERT INTO users (id, tenant_id, name, email, status, locale, password_hash, password_changed_at)
+    SELECT x.id, t, x.name, x.email, 'active', 'pt-BR', u.password_hash, now() FROM users u,
+           (VALUES (vpc, 'Diego Ramos (pátio / VPC)', 'vpc@docka.dev'), (fito, 'Helena Prado (fiscal fitossanitária)', 'fitossanitario@docka.dev')) x(id, name, email)
+     WHERE u.id = sup
+    ON CONFLICT (id) DO UPDATE SET password_hash = EXCLUDED.password_hash, status = 'active';
+    INSERT INTO user_roles (user_id, role_id, facility_id)
+    SELECT x.u, r.id, f FROM roles r JOIN (VALUES (vpc, 'roro_vpc'), (fito, 'roro_phyto')) x(u, code) ON r.code = x.code AND r.tenant_id IS NULL
+     WHERE NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = x.u AND ur.role_id = r.id);
+
+    -- seis exportações para a Oceania (5 carros para Melbourne, uma colheitadeira para Auckland)
+    SELECT vessel_visit_id, owner_company_id, shipping_line_id INTO base FROM cargo_vehicles WHERE id = md5('ro-veh-exp-1')::uuid;
+    IF base IS NULL THEN RETURN; END IF;
+    FOR k IN 1..5 LOOP
+        INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, brand, model, color, unit_type, length_m, width_m, height_m, weight_t, ceu, flow,
+                                    vessel_visit_id, pol_unlocode, pod_unlocode, bl_booking, owner_company_id, shipper_company_id, shipping_line_id, free_days,
+                                    key_tag, key_location, key_count, storage_unit_id, status, arrived_at, created_at)
+        VALUES (md5('ro-veh-oce-' || k)::uuid, t, f, pg_temp.vin_fix('9BWDB45U0SP' || lpad((400100 + k)::text, 6, '0')), 'Volkswagen', 'Amarok V6',
+                (ARRAY['Branco Cristal','Prata Sirius','Preto Ninja','Cinza Platinum','Azul Biscay'])[k], 'car', 5.35, 1.94, 1.83, 2.2,
+                round((5.35 * 1.94 / (4.125 * 1.55))::numeric, 2), 'export', base.vessel_visit_id, 'BRSSZ', 'AUMEL', 'BKAUES031-AU', base.owner_company_id,
+                base.owner_company_id, base.shipping_line_id, 7, 'KT-AU' || k, 'Claviculário 1 · gancho AU' || k, 2, md5('ro-EXP-A2-05')::uuid, 'in_yard',
+                now() - interval '3 days', now() - interval '6 days')
+        ON CONFLICT DO NOTHING;
+    END LOOP;
+    INSERT INTO cargo_vehicles (id, tenant_id, facility_id, vin, temp_id, brand, model, unit_type, length_m, width_m, height_m, weight_t, ceu, flow, vessel_visit_id,
+                                pol_unlocode, pod_unlocode, bl_booking, owner_company_id, shipper_company_id, shipping_line_id, free_days, no_key, storage_unit_id, status, arrived_at, created_at)
+    VALUES (md5('ro-veh-oce-6')::uuid, t, f, 'MAQ-2026-0006', true, 'Agrícola', 'Colheitadeira S790', 'high_heavy', 11.1, 3.6, 3.95, 17.2, round((11.1 * 3.6 / (4.125 * 1.55))::numeric, 2),
+            'export', base.vessel_visit_id, 'BRSSZ', 'NZAKL', 'BKAUES031-NZ', base.owner_company_id, base.owner_company_id, base.shipping_line_id, 7, true,
+            md5('ro-EXP-B1-02')::uuid, 'in_yard', now() - interval '2 days', now() - interval '6 days')
+    ON CONFLICT DO NOTHING;
+
+    -- BMSB: 1 válido e liberado, 2 tratado aguardando o fiscal, 3 em estufa agora, 4 vencido, 5 e 6 sem tratamento
+    FOR k IN 1..4 LOOP
+        o := md5('ro-svc-bmsb-' || k)::uuid;
+        INSERT INTO roro_service_orders (id, tenant_id, facility_id, number, kind, vehicle_id, client_company_id, status, bmsb_method, regulation,
+                                         treated_at, valid_until, done_at, phyto_released_at, phyto_released_by, certificate_no, requested_by, created_at)
+        VALUES (o, t, f, 'OS' || yy || '-90010' || k, 'bmsb', md5('ro-veh-oce-' || k)::uuid, base.owner_company_id,
+                CASE k WHEN 3 THEN 'in_progress' ELSE 'done' END, 'heat', 'dawr_au',
+                CASE k WHEN 1 THEN now() - interval '20 hours' WHEN 2 THEN now() - interval '6 hours' WHEN 4 THEN now() - interval '6 days' END,
+                CASE k WHEN 1 THEN now() + interval '100 hours' WHEN 2 THEN now() + interval '114 hours' WHEN 4 THEN now() - interval '1 day' END,
+                CASE k WHEN 1 THEN now() - interval '20 hours' WHEN 2 THEN now() - interval '6 hours' WHEN 4 THEN now() - interval '6 days' END,
+                CASE k WHEN 1 THEN now() - interval '18 hours' END, CASE k WHEN 1 THEN fito END, CASE k WHEN 1 THEN 'MAPA-PH-' || yy || '-0418' END,
+                sup, now() - interval '2 days')
+        ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, treated_at = EXCLUDED.treated_at, valid_until = EXCLUDED.valid_until, done_at = EXCLUDED.done_at,
+                                       phyto_released_at = EXCLUDED.phyto_released_at, certificate_no = EXCLUDED.certificate_no, cancelled_at = NULL, cancel_reason = NULL
+            WHERE roro_service_orders.status <> 'cancelled' OR roro_service_orders.cancel_reason LIKE 'e2e%';
+        INSERT INTO roro_service_steps (tenant_id, order_id, seq, service, status, started_at, finished_at, started_by, finished_by)
+        VALUES (t, o, 1, 'bmsb_heat', CASE k WHEN 3 THEN 'in_progress' ELSE 'done' END,
+                CASE k WHEN 1 THEN now() - interval '24 hours' WHEN 2 THEN now() - interval '10 hours' WHEN 3 THEN now() - interval '2 hours' ELSE now() - interval '6 days 4 hours' END,
+                CASE k WHEN 1 THEN now() - interval '20 hours' WHEN 2 THEN now() - interval '6 hours' WHEN 4 THEN now() - interval '6 days' END, vpc, CASE WHEN k <> 3 THEN vpc END)
+        ON CONFLICT (order_id, seq) DO UPDATE SET status = EXCLUDED.status, started_at = EXCLUDED.started_at, finished_at = EXCLUDED.finished_at;
+    END LOOP;
+
+    IF EXISTS (SELECT 1 FROM roro_service_orders WHERE id = md5('ro-svc-epc-1')::uuid) THEN RETURN; END IF;
+    -- EPC: preservação + acessórios + homologação em andamento; recarga EV + pneus pendente
+    INSERT INTO roro_service_orders (id, tenant_id, facility_id, number, kind, vehicle_id, client_company_id, client_ref, status, due_at, requested_by, created_at)
+    VALUES (md5('ro-svc-epc-1')::uuid, t, f, 'OS' || yy || '-900201', 'epc', md5('ro-veh-exp-2')::uuid, base.owner_company_id, 'PO-4471', 'in_progress', now() + interval '1 day', sup, now() - interval '1 day'),
+           (md5('ro-svc-epc-2')::uuid, t, f, 'OS' || yy || '-900202', 'epc', md5('ro-veh-exp-7')::uuid, base.owner_company_id, 'PO-4472', 'pending', now() + interval '2 days', sup, now() - interval '3 hours');
+    INSERT INTO roro_service_steps (tenant_id, order_id, seq, service, status, started_at, finished_at, started_by, finished_by) VALUES
+     (t, md5('ro-svc-epc-1')::uuid, 1, 'preservation', 'done', now() - interval '20 hours', now() - interval '19 hours', vpc, vpc),
+     (t, md5('ro-svc-epc-1')::uuid, 2, 'accessorization', 'in_progress', now() - interval '1 hour', NULL, vpc, NULL),
+     (t, md5('ro-svc-epc-1')::uuid, 3, 'homologation', 'pending', NULL, NULL, NULL, NULL),
+     (t, md5('ro-svc-epc-2')::uuid, 1, 'ev_charge', 'pending', NULL, NULL, NULL, NULL),
+     (t, md5('ro-svc-epc-2')::uuid, 2, 'tire_change', 'pending', NULL, NULL, NULL, NULL);
+    -- lavagem: uma esperando autorização do cliente (fora da norma), uma concluída
+    INSERT INTO roro_service_orders (id, tenant_id, facility_id, number, kind, vehicle_id, client_company_id, status, wash_type, dest_compliance, auth_requested_at,
+                                     notes, done_at, requested_by, created_at)
+    VALUES (md5('ro-svc-wash-1')::uuid, t, f, 'OS' || yy || '-900301', 'wash', md5('ro-veh-oce-5')::uuid, base.owner_company_id, 'awaiting_auth', 'car_wash', 'non_compliant',
+            now() - interval '2 hours', 'Barro nas caixas de roda', NULL, sup, now() - interval '2 hours'),
+           (md5('ro-svc-wash-2')::uuid, t, f, 'OS' || yy || '-900302', 'wash', md5('ro-veh-oce-6')::uuid, base.owner_company_id, 'done', 'high_pressure', 'non_compliant',
+            now() - interval '2 days', 'Restos de palha na plataforma', now() - interval '1 day', sup, now() - interval '2 days');
+    UPDATE roro_service_orders SET auth_by_name = 'Carla Menezes', auth_channel = 'email', auth_at = now() - interval '47 hours' WHERE id = md5('ro-svc-wash-2')::uuid;
+    INSERT INTO roro_service_steps (tenant_id, order_id, seq, service, status, started_at, finished_at, started_by, finished_by) VALUES
+     (t, md5('ro-svc-wash-1')::uuid, 1, 'wash', 'pending', NULL, NULL, NULL, NULL),
+     (t, md5('ro-svc-wash-2')::uuid, 1, 'wash', 'done', now() - interval '26 hours', now() - interval '1 day', vpc, vpc);
+    PERFORM setval('roro_service_seq', greatest((SELECT last_value FROM roro_service_seq), 10));
+
+    -- inventário de apoio
+    INSERT INTO roro_support_assets (tenant_id, facility_id, kind, code, name, unit, qty, min_qty, status, holder, holder_at) VALUES
+     (t, f, 'jump_start', 'BOOST-01', 'Booster de partida 12 V', NULL, 1, NULL, 'in_use', 'Diego Ramos', now() - interval '40 minutes'),
+     (t, f, 'jump_start', 'BOOST-02', 'Booster de partida 12 V', NULL, 1, NULL, 'available', NULL, NULL),
+     (t, f, 'jump_start', 'BOOST-03', 'Booster de partida 24 V (pesados)', NULL, 1, NULL, 'maintenance', NULL, now() - interval '3 days'),
+     (t, f, 'tool', 'TORQ-01', 'Torquímetro 40–200 N·m', NULL, 1, NULL, 'available', NULL, NULL),
+     (t, f, 'tool', 'CARR-EV-01', 'Carregador portátil EV 22 kW', NULL, 1, NULL, 'available', NULL, NULL),
+     (t, f, 'consumable', 'FLUID-FILM', 'Fluid Film (preservação)', 'L', 46, 20, 'available', NULL, NULL),
+     (t, f, 'consumable', 'CAPA-BANCO', 'Capa plástica de banco', 'un', 8, 50, 'available', NULL, NULL),
+     (t, f, 'consumable', 'TAPETE-PAP', 'Tapete de papel', 'un', 320, 100, 'available', NULL, NULL)
+    ON CONFLICT (facility_id, code) DO NOTHING;
+    INSERT INTO roro_asset_moves (tenant_id, asset_id, kind, qty, party, reason, user_id, at)
+    SELECT t, a.id, x.kind, x.qty, x.party, x.reason, sup, now() - x.ago FROM roro_support_assets a JOIN (VALUES
+       ('BOOST-01', 'checkout', NULL::numeric, 'Diego Ramos', 'Amarok sem bateria na faixa EXP-A2-05', interval '40 minutes'),
+       ('BOOST-03', 'maintenance', NULL, NULL, 'Cabo positivo danificado', interval '3 days'),
+       ('FLUID-FILM', 'in', 60, NULL, 'Saldo inicial', interval '10 days'),
+       ('FLUID-FILM', 'out', 14, NULL, 'Preservação OS' || yy || '-900201', interval '19 hours'),
+       ('CAPA-BANCO', 'in', 8, NULL, 'Saldo inicial', interval '10 days')) x(code, kind, qty, party, reason, ago) ON a.code = x.code AND a.facility_id = f;
+
+    -- habilitações (uma vencida, uma vencendo)
+    INSERT INTO roro_certifications (tenant_id, facility_id, person_name, person_doc, user_id, competence, document_no, issued_on, valid_until) VALUES
+     (t, f, 'Diego Ramos', NULL, vpc, 'yard_driver', 'HAB-PAT-0112', current_date - 300, current_date + 430),
+     (t, f, 'Diego Ramos', NULL, vpc, 'ev_handling', 'NR10-EV-2291', current_date - 200, current_date + 18),
+     (t, f, 'Marcos Teixeira', '123.456.789-00', NULL, 'ramp_driver', 'HAB-RMP-0457', current_date - 720, current_date - 5),
+     (t, f, 'Paulo Henrique Souza', NULL, NULL, 'ramp_driver', 'HAB-RMP-0458', current_date - 100, current_date + 265),
+     (t, f, 'Ana Beatriz Lima', NULL, NULL, 'lashing', 'LSH-0031', current_date - 60, current_date + 670),
+     (t, f, 'Rogério Nunes', NULL, NULL, 'fumigation', 'MAPA-FUM-118', current_date - 400, current_date + 330),
+     (t, f, 'Lívia Castro', NULL, 'eeeeeeee-0000-0000-0000-000000000032', 'pdi_surveyor', 'PDI-AIAG-77', current_date - 150, current_date + 580);
+END $servicos$;

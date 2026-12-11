@@ -1845,3 +1845,39 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   .tp-page { box-shadow: none; break-after: page; }
   .tp-page:last-child { break-after: auto; }
 }
+
+/* Ro-Ro R7: serviços, BMSB, apoio */
+.roro-kpi-btn { text-align: left; font: inherit; cursor: pointer; border: 1px solid var(--line); }
+.roro-kpi-btn:disabled { cursor: default; color: inherit; }
+.roro-kpi--alert { border-color: #b42318; background: #fff5f4; }
+.roro-svc { white-space: nowrap; }
+.roro-svc--awaiting_auth { background: #fdf1dc; color: #7a4f0e; }
+.roro-svc--pending { background: #eef1f5; color: #3d4b5c; }
+.roro-svc--in_progress { background: #e3eefc; color: #1d4f91; }
+.roro-svc--done { background: #e3f4ea; color: #1f5f3a; }
+.roro-svc--refused, .roro-svc--cancelled { background: #fde7e5; color: #8a1c13; }
+.roro-svc--waived { background: #f1e9fb; color: #5b2a86; }
+.roro-bmsb { white-space: nowrap; }
+.roro-bmsb--none, .roro-bmsb--expired { background: #fde7e5; color: #8a1c13; }
+.roro-bmsb--risk { background: #fdf1dc; color: #7a4f0e; }
+.roro-bmsb--open { background: #e3eefc; color: #1d4f91; }
+.roro-bmsb--treated { background: #eef1f5; color: #3d4b5c; }
+.roro-bmsb--valid { background: #e3f4ea; color: #1f5f3a; }
+.roro-bmsb--waived { background: #f1e9fb; color: #5b2a86; }
+.roro-bmsb-box--bad { border-color: #b42318; }
+.roro-bad { color: #b42318; font-weight: 600; }
+.roro-row--warn td { background: #fffaf2; }
+.roro-cert--valid { background: #e3f4ea; color: #1f5f3a; }
+.roro-cert--expiring { background: #fdf1dc; color: #7a4f0e; }
+.roro-cert--expired { background: #fde7e5; color: #8a1c13; }
+.roro-seq { display: flex; flex-wrap: wrap; gap: 6px; }
+.roro-seq__n { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; margin-right: 6px; }
+.roro-steps { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 6px; }
+.roro-steps__item { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 10px; border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 6px; }
+.roro-steps__item .muted { grid-column: 1 / -1; }
+.roro-steps__item--in_progress { border-left-color: #1d4f91; }
+.roro-steps__item--done { border-left-color: #2e7d4f; }
+.roro-svc-detail { display: grid; gap: 10px; }
+.roro-support { margin-bottom: 24px; }
+.roro-support .ext-filters h2 { margin: 0; }
+.roro-form { display: grid; gap: 12px; }

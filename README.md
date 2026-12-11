@@ -53,6 +53,8 @@ A senha de todos é `Docka@2026!`.
 | `bruno@docka.dev` | Administrador de outro cliente. Não enxerga nada do Terminal Santos. |
 | `multi@docka.dev` | O mesmo e-mail em dois clientes: o sistema pergunta em qual entrar. |
 | `transportadora@docka.dev` | Gestor da transportadora Rodolog Sul no STS01: entra direto no **portal** e vê só os dados da própria empresa. |
+| `vpc@docka.dev` | Operador de pátio / VPC no STS03: executa as ordens de serviço, lavagem e BMSB. |
+| `fitossanitario@docka.dev` | Fiscal fitossanitário no STS03: liberação do BMSB. |
 | `cegonha@docka.dev` | Rodolog Sul no terminal de veículos (STS03): agenda cegonhas com a lista de VINs, só para a própria empresa. |
 | `bloqueio@docka.dev` | Usado pelo teste automático de bloqueio por tentativas. |
 
@@ -318,7 +320,22 @@ Operação de veículos por chassi (VIN), por fases. **R0 · Fundação** (migra
 - **Permissão:** `roro.gate` (supervisor Ro-Ro e conferente). O supervisor Ro-Ro passa a agendar e os dois operam o gate.
 - **Dados de demonstração:** gate de veículos no STS03, janelas de cegonha todos os dias das 06h às 22h, três BYD desembaraçados e duas cegonhas da Rodolog Sul no dia (uma retirada, uma entrega). `cegonha@docka.dev` (Rodolog Sul, STS03) agenda as cegonhas da transportadora.
 
-- **Próximas fases:** R7 serviços EPC/VPC/BMSB e R8 rastreamento e faturamento. A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
+**R7 · Serviços EPC/VPC, lavagem e BMSB** (migração `036_roro_servicos.sql`; menu Ro-Ro › Serviços, BMSB, Apoio e equipe):
+
+- **Ordem de serviço por VIN**, aberta pelo terminal em nome do cliente (o exportador ou importador do veículo, ou outro escolhido), com a referência do cliente e o prazo. Uma ordem aberta de cada tipo por veículo.
+- **EPC / VPC:** sequência de serviços (preservação / Fluid Film, customização, acessorização, homologação, abastecimento, troca de pneus, recarga EV). A equipe executa uma etapa por vez, na ordem: iniciar e concluir, com quem e quando. A última etapa conclui a ordem.
+- **Lavagem (Clean Cargo Policy):** veículo leve ou alta pressão. Fora da norma do destino, a ordem fica "aguarda o cliente" e os usuários da empresa do cliente recebem aviso no sininho e por e-mail (com SMTP configurado). O terminal registra quem autorizou ou recusou e por onde; só então a lavagem começa.
+- **BMSB (Austrália e Nova Zelândia):** painel com os veículos de exportação para esses destinos, o navio e o ETD, e a situação de cada um: sem tratamento, vencido, vence antes do navio, em tratamento, aguarda liberação, liberado, dispensado. Ordens em lote. Método por tipo de unidade (calor para carros, fumigação para MAFI, estáticos e máquinas grandes) e regulamento pelo país do POD.
+  - **Prazo:** conta a partir do fim do tratamento (120 h).
+  - **Trava na rampa:** na temporada, o veículo só embarca com o tratamento concluído, a liberação fitossanitária e dentro do prazo; o supervisor pode dispensar com justificativa (fica no histórico).
+  - **Configuração por terminal** em `settings.roro.bmsb` (`countries`, `seasonStart`, `seasonEnd`, `windowHours`; padrão AU/NZ, 01/09 a 30/04, 120 h).
+- **Liberação fitossanitária:** pelo perfil interno "Fiscal fitossanitário" (MAPA), com o número do certificado. Não há integração com sistema do MAPA.
+- **Inventário de apoio:** boosters de partida e ferramentas (retirada com quem fica, devolução, manutenção) e consumíveis (entrada, saída, saldo mínimo).
+- **Habilitações da equipe:** competência (rampa, pátio, empilhadeira, elétricos, fumigação, vistoriador PDI, peação), número e validade; vencidas e vencendo em 30 dias destacadas. É acompanhamento: a habilitação não trava a rampa.
+- **Permissões:** `roro.services` (abrir, autorizar, cancelar, dispensar), `roro.execute` (executar etapas, retirar e devolver booster), `roro.phyto` (liberação fitossanitária), `roro.assets` (inventário e habilitações). Perfis novos: "Operador de pátio / VPC" e "Fiscal fitossanitário".
+- **Dados de demonstração:** `vpc@docka.dev` (operador de pátio / VPC) e `fitossanitario@docka.dev` (fiscal); seis exportações para Melbourne e Auckland com o BMSB em situações diferentes (prazos refeitos a cada carga do seed), duas ordens EPC, duas lavagens (uma esperando o cliente), inventário com item abaixo do mínimo e habilitações vencida e vencendo.
+
+- **Próximas fases:** R8 rastreamento e faturamento. A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
 
 ### Armador, operador logístico e TRA (menu Consultas)
 
