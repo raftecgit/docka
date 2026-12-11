@@ -260,6 +260,7 @@ export class RampRepository {
       }
       await this.db.query(`UPDATE cargo_vehicles SET status = 'discharged', arrived_at = COALESCE(arrived_at, now()) WHERE id = $1`, [v.id]);
       await this.roro.event(v.id, o.facility_id, 'discharged', { ramp: o.ramp_mode, gang: i.gang, driver: i.driverName, op: id }, null, null, 'mobile');
+      await this.roro.customsOnArrival(v.id);
       if (i.damaged) await this.damage(v, o, i.damageNote);
       return result('ok', 'roro.ramp.tally.discharged', { vehicle: vehicleOf(v) });
     }
@@ -368,6 +369,7 @@ export class RampRepository {
       if (o.operation === 'discharge') {
         if (v.status === 'expected') await this.db.query(`UPDATE cargo_vehicles SET status = 'discharged', arrived_at = COALESCE(arrived_at, now()) WHERE id = $1`, [vid]);
         await this.roro.event(vid!, o.facility_id, 'discharged', { ramp: o.ramp_mode, gang: e.gang, op: o.id, exception: e.kind }, null, null, 'web');
+        await this.roro.customsOnArrival(vid!);
       } else {
         const holds = (await this.db.query(`SELECT 1 FROM vehicle_holds WHERE vehicle_id = $1 AND released_at IS NULL`, [vid])).rowCount;
         if (holds) throw conflict('roro.ramp.tally.held');

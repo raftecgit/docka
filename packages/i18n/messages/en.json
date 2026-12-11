@@ -6847,7 +6847,8 @@
       "keys": "Keys",
       "troubles": "Troubles",
       "inspections": "Inspections",
-      "cases": "Damages"
+      "cases": "Damages",
+      "holds": "Holds"
     },
     "hints": {
       "vehicles": "Each vehicle is tracked by its VIN, with the full history from advice to departure. Search by the full VIN or its last digits.",
@@ -6859,7 +6860,8 @@
       "keys": "Key cabinets, where each key is and who has it. Handing keys over produces a receipt to sign.",
       "troubles": "Vehicles that can't be driven normally: won't start, flat tyre, no key, damaged. Kept apart from manifest exceptions.",
       "inspections": "Checklist per manufacturer and moment, damages as area · type · severity with photos, signatures and a PDF report.",
-      "cases": "Damage cases: from the inspection record to repair, parts and vehicle release."
+      "cases": "Damage cases: from the inspection record to repair, parts and vehicle release.",
+      "holds": "Who is held, why and since when. Apply and release in bulk: each hold only with its type's permission, all in the vehicle history."
     },
     "search": "VIN, last digits, BL/booking or plate",
     "new": "New vehicle",
@@ -7906,6 +7908,61 @@
       "noReleasePermission": "The damage hold stays: it is released by someone with the damage hold permission.",
       "vehicleHeld": "Vehicle under damage hold",
       "holdReleased": "Hold released on closing"
+    },
+    "holds": {
+      "type": "Hold",
+      "status": "Status",
+      "statuses": {
+        "active": "Active",
+        "released": "Released",
+        "all": "All"
+      },
+      "active": "Active",
+      "released": "Released",
+      "reason": "Reason",
+      "appliedAt": "Applied",
+      "appliedBy": "Applied by",
+      "releasedAt": "Released at",
+      "releasedBy": "Released by",
+      "docType": "Document type",
+      "docNumber": "Document",
+      "notes": "Justification",
+      "sheet": "Holds",
+      "system": "automatic",
+      "auto": "automatic",
+      "ageHours": "{n, plural, =0 {under 1 h} other {# h ago}}",
+      "ageDays": "{n, plural, =1 {# day ago} other {# days ago}}",
+      "oldest": "Oldest: {age}",
+      "noneActive": "None active",
+      "today": "Today: +{applied} / −{released}",
+      "search": "VIN last digits, BL or document",
+      "allVessels": "All",
+      "allFlows": "All",
+      "apply": "Apply hold",
+      "applyN": "{n, plural, =1 {Apply to # vehicle} other {Apply to # vehicles}}",
+      "releaseN": "{n, plural, =0 {Release selected} =1 {Release # hold} other {Release # holds}}",
+      "releaseConfirm": "{n, plural, =1 {Release # hold} other {Release # holds}}",
+      "exportXlsx": "Excel",
+      "total": "{n, plural, =0 {no holds} =1 {# hold} other {# holds}}",
+      "appliedN": "{n, plural, =0 {No holds applied.} =1 {# hold applied.} other {# holds applied.}}",
+      "releasedN": "{n, plural, =0 {No holds released.} =1 {# hold released.} other {# holds released.}}",
+      "failedN": "{n, plural, =1 {# failed:} other {# failed:}}",
+      "empty": "No holds match these filters.",
+      "selectAll": "Select the page",
+      "selectVin": "Select {vin}",
+      "list": "Vehicles",
+      "listHint": "Paste VINs, last digits (6 or more) or BL/booking numbers, one per line or comma-separated.",
+      "check": "Check list",
+      "foundN": "{n, plural, =0 {No vehicles found} =1 {# vehicle found} other {# vehicles found}}",
+      "notFoundN": "{n, plural, =1 {# not matched} other {# not matched}}",
+      "more": "and {n} more",
+      "alreadyN": "{n, plural, =1 {# already has this hold and will show as not applied.} other {# already have this hold and will show as not applied.}}",
+      "justifyHint": "Give the supporting document or a justification. Only holds of the types you may release are released.",
+      "errors": {
+        "none": "Pick at least one.",
+        "tooMany": "At most 500 at a time.",
+        "justify": "Give the document or a justification."
+      }
     }
   }
 }

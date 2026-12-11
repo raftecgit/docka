@@ -37,3 +37,4 @@ export * from './roro-manifest';
 export * from './roro-ramp';
 export * from './roro-yard';
 export * from './roro-survey';
+export * from './roro-holds';

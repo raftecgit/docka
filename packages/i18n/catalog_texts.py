@@ -5865,3 +5865,63 @@ RORO_SURVEY = {
 _dupeRS = set(C) & set(RORO_SURVEY)
 assert not _dupeRS, ('chaves repetidas', _dupeRS)
 C.update(RORO_SURVEY)
+
+# ---------------------------------------------------------------------------
+# Ro-Ro R5: painel de bloqueios
+# ---------------------------------------------------------------------------
+RORO_HOLDS = {
+"roro.tabs.holds": ("Bloqueios", "Bloqueos", "Holds"),
+"roro.hints.holds": ("Quem está bloqueado, por quê e desde quando. Aplique e libere em lote: cada bloqueio só com a permissão do seu tipo, tudo no histórico do veículo.", "Quién está bloqueado, por qué y desde cuándo. Aplique y libere en lote: cada bloqueo solo con el permiso de su tipo, todo en el historial del vehículo.", "Who is held, why and since when. Apply and release in bulk: each hold only with its type's permission, all in the vehicle history."),
+"roro.holds.type": ("Bloqueio", "Bloqueo", "Hold"),
+"roro.holds.status": ("Situação", "Situación", "Status"),
+"roro.holds.statuses.active": ("Ativos", "Activos", "Active"),
+"roro.holds.statuses.released": ("Liberados", "Liberados", "Released"),
+"roro.holds.statuses.all": ("Todos", "Todos", "All"),
+"roro.holds.active": ("Ativo", "Activo", "Active"),
+"roro.holds.released": ("Liberado", "Liberado", "Released"),
+"roro.holds.reason": ("Motivo", "Motivo", "Reason"),
+"roro.holds.appliedAt": ("Aplicado em", "Aplicado el", "Applied"),
+"roro.holds.appliedBy": ("Aplicado por", "Aplicado por", "Applied by"),
+"roro.holds.releasedAt": ("Liberado em", "Liberado el", "Released at"),
+"roro.holds.releasedBy": ("Liberado por", "Liberado por", "Released by"),
+"roro.holds.docType": ("Tipo do documento", "Tipo de documento", "Document type"),
+"roro.holds.docNumber": ("Documento", "Documento", "Document"),
+"roro.holds.notes": ("Justificativa", "Justificación", "Justification"),
+"roro.holds.sheet": ("Bloqueios", "Bloqueos", "Holds"),
+"roro.holds.system": ("automático", "automático", "automatic"),
+"roro.holds.auto": ("automático", "automático", "automatic"),
+"roro.holds.ageHours": ("{n, plural, =0 {menos de 1 h} other {há # h}}", "{n, plural, =0 {menos de 1 h} other {hace # h}}", "{n, plural, =0 {under 1 h} other {# h ago}}"),
+"roro.holds.ageDays": ("{n, plural, =1 {há # dia} other {há # dias}}", "{n, plural, =1 {hace # día} other {hace # días}}", "{n, plural, =1 {# day ago} other {# days ago}}"),
+"roro.holds.oldest": ("Mais antigo: {age}", "Más antiguo: {age}", "Oldest: {age}"),
+"roro.holds.noneActive": ("Nenhum ativo", "Ninguno activo", "None active"),
+"roro.holds.today": ("Hoje: +{applied} / −{released}", "Hoy: +{applied} / −{released}", "Today: +{applied} / −{released}"),
+"roro.holds.search": ("Últimos dígitos do VIN, BL ou documento", "Últimos dígitos del VIN, BL o documento", "VIN last digits, BL or document"),
+"roro.holds.allVessels": ("Todos", "Todos", "All"),
+"roro.holds.allFlows": ("Todos", "Todos", "All"),
+"roro.holds.apply": ("Aplicar bloqueio", "Aplicar bloqueo", "Apply hold"),
+"roro.holds.applyN": ("{n, plural, =1 {Aplicar em # veículo} other {Aplicar em # veículos}}", "{n, plural, =1 {Aplicar a # vehículo} other {Aplicar a # vehículos}}", "{n, plural, =1 {Apply to # vehicle} other {Apply to # vehicles}}"),
+"roro.holds.releaseN": ("{n, plural, =0 {Liberar selecionados} =1 {Liberar # bloqueio} other {Liberar # bloqueios}}", "{n, plural, =0 {Liberar seleccionados} =1 {Liberar # bloqueo} other {Liberar # bloqueos}}", "{n, plural, =0 {Release selected} =1 {Release # hold} other {Release # holds}}"),
+"roro.holds.releaseConfirm": ("{n, plural, =1 {Liberar # bloqueio} other {Liberar # bloqueios}}", "{n, plural, =1 {Liberar # bloqueo} other {Liberar # bloqueos}}", "{n, plural, =1 {Release # hold} other {Release # holds}}"),
+"roro.holds.exportXlsx": ("Excel", "Excel", "Excel"),
+"roro.holds.total": ("{n, plural, =0 {nenhum bloqueio} =1 {# bloqueio} other {# bloqueios}}", "{n, plural, =0 {ningún bloqueo} =1 {# bloqueo} other {# bloqueos}}", "{n, plural, =0 {no holds} =1 {# hold} other {# holds}}"),
+"roro.holds.appliedN": ("{n, plural, =0 {Nenhum bloqueio aplicado.} =1 {# bloqueio aplicado.} other {# bloqueios aplicados.}}", "{n, plural, =0 {Ningún bloqueo aplicado.} =1 {# bloqueo aplicado.} other {# bloqueos aplicados.}}", "{n, plural, =0 {No holds applied.} =1 {# hold applied.} other {# holds applied.}}"),
+"roro.holds.releasedN": ("{n, plural, =0 {Nenhum bloqueio liberado.} =1 {# bloqueio liberado.} other {# bloqueios liberados.}}", "{n, plural, =0 {Ningún bloqueo liberado.} =1 {# bloqueo liberado.} other {# bloqueos liberados.}}", "{n, plural, =0 {No holds released.} =1 {# hold released.} other {# holds released.}}"),
+"roro.holds.failedN": ("{n, plural, =1 {# não foi:} other {# não foram:}}", "{n, plural, =1 {# no se pudo:} other {# no se pudieron:}}", "{n, plural, =1 {# failed:} other {# failed:}}"),
+"roro.holds.empty": ("Nenhum bloqueio com estes filtros.", "Ningún bloqueo con estos filtros.", "No holds match these filters."),
+"roro.holds.selectAll": ("Selecionar a página", "Seleccionar la página", "Select the page"),
+"roro.holds.selectVin": ("Selecionar {vin}", "Seleccionar {vin}", "Select {vin}"),
+"roro.holds.list": ("Veículos", "Vehículos", "Vehicles"),
+"roro.holds.listHint": ("Cole VINs, últimos dígitos (6 ou mais) ou números de BL/booking, um por linha ou separados por vírgula.", "Pegue VIN, últimos dígitos (6 o más) o números de BL/booking, uno por línea o separados por coma.", "Paste VINs, last digits (6 or more) or BL/booking numbers, one per line or comma-separated."),
+"roro.holds.check": ("Conferir lista", "Verificar lista", "Check list"),
+"roro.holds.foundN": ("{n, plural, =0 {Nenhum veículo encontrado} =1 {# veículo encontrado} other {# veículos encontrados}}", "{n, plural, =0 {Ningún vehículo encontrado} =1 {# vehículo encontrado} other {# vehículos encontrados}}", "{n, plural, =0 {No vehicles found} =1 {# vehicle found} other {# vehicles found}}"),
+"roro.holds.notFoundN": ("{n, plural, =1 {# sem correspondência} other {# sem correspondência}}", "{n, plural, =1 {# sin coincidencia} other {# sin coincidencia}}", "{n, plural, =1 {# not matched} other {# not matched}}"),
+"roro.holds.more": ("e mais {n}", "y {n} más", "and {n} more"),
+"roro.holds.alreadyN": ("{n, plural, =1 {# já tem este bloqueio e vai aparecer como não aplicado.} other {# já têm este bloqueio e vão aparecer como não aplicados.}}", "{n, plural, =1 {# ya tiene este bloqueo y aparecerá como no aplicado.} other {# ya tienen este bloqueo y aparecerán como no aplicados.}}", "{n, plural, =1 {# already has this hold and will show as not applied.} other {# already have this hold and will show as not applied.}}"),
+"roro.holds.justifyHint": ("Informe o documento comprobatório ou uma justificativa. Só são liberados os bloqueios dos tipos que você pode liberar.", "Informe el documento comprobatorio o una justificación. Solo se liberan los bloqueos de los tipos que usted puede liberar.", "Give the supporting document or a justification. Only holds of the types you may release are released."),
+"roro.holds.errors.none": ("Escolha ao menos um.", "Elija al menos uno.", "Pick at least one."),
+"roro.holds.errors.tooMany": ("No máximo 500 de cada vez.", "Como máximo 500 por vez.", "At most 500 at a time."),
+"roro.holds.errors.justify": ("Informe o documento ou a justificativa.", "Informe el documento o la justificación.", "Give the document or a justification."),
+}
+_dupeRH = set(C) & set(RORO_HOLDS)
+assert not _dupeRH, ('chaves repetidas', _dupeRH)
+C.update(RORO_HOLDS)

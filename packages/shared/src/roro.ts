@@ -295,6 +295,8 @@ export interface RoroFacility {
   port: string | null;
   bumperGapM: number;
   requireCheckDigit: boolean;
+  /** R5: importação descarregada sem desembaraço recebe o bloqueio aduaneiro sozinha (settings.roro.autoCustomsHold, padrão ligado). */
+  autoCustomsHold: boolean;
 }
 export interface RoroHold {
   id: string;

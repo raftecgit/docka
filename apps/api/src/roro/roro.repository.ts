@@ -85,7 +85,7 @@ export class RoroRepository {
   }
   private facilityOf(f: any): RoroFacility {
     const s = f.settings?.roro ?? {};
-    return { id: f.id, code: f.code, name: f.name, port: s.port ?? null, bumperGapM: Number(s.bumperGapM ?? DEFAULT_BUMPER_GAP_M), requireCheckDigit: s.requireCheckDigit !== false };
+    return { id: f.id, code: f.code, name: f.name, port: s.port ?? null, bumperGapM: Number(s.bumperGapM ?? DEFAULT_BUMPER_GAP_M), requireCheckDigit: s.requireCheckDigit !== false, autoCustomsHold: s.autoCustomsHold !== false };
   }
   async facility(id: string): Promise<RoroFacility> {
     const f = (await this.db.query(`SELECT id, code, name, settings FROM facilities WHERE id = $1 AND facility_type = 'roro_terminal'`, [id])).rows[0];
@@ -448,6 +448,19 @@ export class RoroRepository {
     if (type === 'customs') await this.db.query(`UPDATE cargo_vehicles SET customs_released = false WHERE id = $1`, [id]);
     await this.event(id, v.facility_id, 'held', { holdType: type, reason });
     return r.rows[0].id as string;
+  }
+  /** Importação que chega sem desembaraço: bloqueio aduaneiro preventivo (não pode ser entregue até a liberação). */
+  async customsOnArrival(vehicleId: string) {
+    const v = (await this.db.query(`SELECT id, facility_id, flow, customs_released FROM cargo_vehicles WHERE id = $1`, [vehicleId])).rows[0];
+    if (!v || v.flow !== 'import' || v.customs_released) return false;
+    if (!(await this.facility(v.facility_id)).autoCustomsHold) return false;
+    const reason = 'Aguardando desembaraço aduaneiro';
+    const r = await this.db.query(
+      `INSERT INTO vehicle_holds (tenant_id, vehicle_id, hold_type, reason, applied_by, source) VALUES (${TENANT}, $1, 'customs', $2, NULL, 'system') ON CONFLICT DO NOTHING RETURNING id`,
+      [v.id, reason],
+    );
+    if (r.rowCount) await this.event(v.id, v.facility_id, 'held', { holdType: 'customs', reason, auto: true }, null, null, 'system');
+    return !!r.rowCount;
   }
   async releaseHold(holdId: string, docType: string | null, docNumber: string | null, notes: string | null) {
     const h = (await this.db.query(`SELECT * FROM vehicle_holds WHERE id = $1 FOR UPDATE`, [holdId])).rows[0];

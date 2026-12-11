@@ -6847,7 +6847,8 @@
       "keys": "Chaves",
       "troubles": "Ocorrências",
       "inspections": "Vistorias",
-      "cases": "Avarias"
+      "cases": "Avarias",
+      "holds": "Bloqueios"
     },
     "hints": {
       "vehicles": "Cada veículo é controlado pelo VIN, com histórico completo do aviso à saída. Busque pelo VIN inteiro ou pelos últimos dígitos.",
@@ -6859,7 +6860,8 @@
       "keys": "Claviculários, onde está cada chave e quem está com ela. A entrega gera recibo para assinatura.",
       "troubles": "Veículos que não andam normalmente: não liga, pneu furado, sem chave, avariado. Separadas das exceções do manifesto.",
       "inspections": "Checklist por montadora e momento, avarias no padrão área · tipo · gravidade com fotos, assinaturas e laudo em PDF.",
-      "cases": "Casos de avaria: do registro na vistoria ao reparo, peças e liberação do veículo."
+      "cases": "Casos de avaria: do registro na vistoria ao reparo, peças e liberação do veículo.",
+      "holds": "Quem está bloqueado, por quê e desde quando. Aplique e libere em lote: cada bloqueio só com a permissão do seu tipo, tudo no histórico do veículo."
     },
     "search": "VIN, últimos dígitos, BL/booking ou placa",
     "new": "Novo veículo",
@@ -7906,6 +7908,61 @@
       "noReleasePermission": "O bloqueio de avaria continua: quem libera é quem tem a permissão de bloqueio de avaria.",
       "vehicleHeld": "Veículo com bloqueio de avaria",
       "holdReleased": "Bloqueio liberado no encerramento"
+    },
+    "holds": {
+      "type": "Bloqueio",
+      "status": "Situação",
+      "statuses": {
+        "active": "Ativos",
+        "released": "Liberados",
+        "all": "Todos"
+      },
+      "active": "Ativo",
+      "released": "Liberado",
+      "reason": "Motivo",
+      "appliedAt": "Aplicado em",
+      "appliedBy": "Aplicado por",
+      "releasedAt": "Liberado em",
+      "releasedBy": "Liberado por",
+      "docType": "Tipo do documento",
+      "docNumber": "Documento",
+      "notes": "Justificativa",
+      "sheet": "Bloqueios",
+      "system": "automático",
+      "auto": "automático",
+      "ageHours": "{n, plural, =0 {menos de 1 h} other {há # h}}",
+      "ageDays": "{n, plural, =1 {há # dia} other {há # dias}}",
+      "oldest": "Mais antigo: {age}",
+      "noneActive": "Nenhum ativo",
+      "today": "Hoje: +{applied} / −{released}",
+      "search": "Últimos dígitos do VIN, BL ou documento",
+      "allVessels": "Todos",
+      "allFlows": "Todos",
+      "apply": "Aplicar bloqueio",
+      "applyN": "{n, plural, =1 {Aplicar em # veículo} other {Aplicar em # veículos}}",
+      "releaseN": "{n, plural, =0 {Liberar selecionados} =1 {Liberar # bloqueio} other {Liberar # bloqueios}}",
+      "releaseConfirm": "{n, plural, =1 {Liberar # bloqueio} other {Liberar # bloqueios}}",
+      "exportXlsx": "Excel",
+      "total": "{n, plural, =0 {nenhum bloqueio} =1 {# bloqueio} other {# bloqueios}}",
+      "appliedN": "{n, plural, =0 {Nenhum bloqueio aplicado.} =1 {# bloqueio aplicado.} other {# bloqueios aplicados.}}",
+      "releasedN": "{n, plural, =0 {Nenhum bloqueio liberado.} =1 {# bloqueio liberado.} other {# bloqueios liberados.}}",
+      "failedN": "{n, plural, =1 {# não foi:} other {# não foram:}}",
+      "empty": "Nenhum bloqueio com estes filtros.",
+      "selectAll": "Selecionar a página",
+      "selectVin": "Selecionar {vin}",
+      "list": "Veículos",
+      "listHint": "Cole VINs, últimos dígitos (6 ou mais) ou números de BL/booking, um por linha ou separados por vírgula.",
+      "check": "Conferir lista",
+      "foundN": "{n, plural, =0 {Nenhum veículo encontrado} =1 {# veículo encontrado} other {# veículos encontrados}}",
+      "notFoundN": "{n, plural, =1 {# sem correspondência} other {# sem correspondência}}",
+      "more": "e mais {n}",
+      "alreadyN": "{n, plural, =1 {# já tem este bloqueio e vai aparecer como não aplicado.} other {# já têm este bloqueio e vão aparecer como não aplicados.}}",
+      "justifyHint": "Informe o documento comprobatório ou uma justificativa. Só são liberados os bloqueios dos tipos que você pode liberar.",
+      "errors": {
+        "none": "Escolha ao menos um.",
+        "tooMany": "No máximo 500 de cada vez.",
+        "justify": "Informe o documento ou a justificativa."
+      }
     }
   }
 }

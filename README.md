@@ -295,7 +295,18 @@ Operação de veículos por chassi (VIN), por fases. **R0 · Fundação** (migra
   - caso `AV-DEMO-0001` em reparo;
   - um PDI em rascunho num VW da AUTO ESTRELA.
 
-- **Próximas fases:** R5 painel de bloqueios, R6 gate da cegonha, R7 serviços EPC/VPC/BMSB e R8 rastreamento e faturamento. A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
+**R5 · Painel de bloqueios** (sem migração nova; menu Ro-Ro › Bloqueios):
+
+- **Resumo por tipo** (aduaneiro, avaria, armador, financeiro, polícia): ativos, o mais antigo e o que entrou e saiu hoje. Clicar no tipo filtra a lista.
+- **Lista por VIN:** BL/booking, veículo, navio, tipo, motivo, quem aplicou e há quanto tempo; liberados com quem liberou, documento e justificativa. Filtros por situação, navio/viagem, fluxo e busca por últimos dígitos, BL ou número do documento. Exporta Excel e CSV.
+- **Aplicar em lote:** cola VINs, últimos dígitos (6 ou mais) ou BLs; o sistema confere a lista (mostra o que achou e o que não achou) e aplica o tipo escolhido com o motivo.
+- **Liberar em lote:** com o documento comprobatório (DI, DSI, DTA, DUIMP, DUE, PCI) ou uma justificativa. O aduaneiro continua exigindo o número do documento.
+- **Cada item é conferido sozinho:** o que falha (já tem o bloqueio, sem permissão para o tipo, aduaneiro sem documento) aparece na lista de falhas e não desfaz os outros.
+- **Permissões:** aplicar exige a permissão do tipo (`roro.hold.customs`, `roro.hold.damage`, `roro.hold.line`, `roro.hold.payment`, `roro.hold.police`); liberar em lote só libera os tipos que o usuário pode. Quem só tem `roro.view` consulta.
+- **Aduaneiro automático:** veículo de importação descarregado na rampa sem desembaraço recebe o bloqueio aduaneiro sozinho ("Aguardando desembaraço aduaneiro"). Desliga por terminal em `settings.roro.autoCustomsHold = false`.
+- **Limite desta fase:** a solicitação de liberação pelo despachante e a consulta de pendências pelo importador/exportador ficam para quando o portal externo for reaberto.
+
+- **Próximas fases:** R6 gate da cegonha, R7 serviços EPC/VPC/BMSB e R8 rastreamento e faturamento. A tela ADE02 - Veículos da RFB fica com as demais telas da RFB.
 
 ### Armador, operador logístico e TRA (menu Consultas)
 
